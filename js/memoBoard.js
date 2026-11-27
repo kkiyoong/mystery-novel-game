@@ -377,11 +377,8 @@ export class MemoBoard {
       item.y = pos.y;
     });
 
-    this.panX = 0;
-    this.panY = 20;
-    this.scale = 0.88;
     this._evaluateAdjacencies();
-    this.render();
+    this.fitToScreen();
   }
 
   exitFocusMode() {
@@ -824,7 +821,11 @@ export class MemoBoard {
       this.pinnedId = null;
     }
 
-    if (!this.clues.length) {
+    const nodesToFit = this.focusedKeywordId
+      ? Array.from(this.detachedNodes.values()).concat(this.clues.filter((c) => c.id === this.focusedKeywordId))
+      : this.clues;
+
+    if (!nodesToFit.length) {
       this.panX = 0;
       this.panY = 0;
       this.scale = 1;
@@ -832,25 +833,25 @@ export class MemoBoard {
       return;
     }
 
-    const minX = Math.min(...this.clues.map((clue) => clue.x - this.R));
-    const maxX = Math.max(...this.clues.map((clue) => clue.x + this.R));
-    const minY = Math.min(...this.clues.map((clue) => clue.y - this.R));
-    const maxY = Math.max(...this.clues.map((clue) => clue.y + this.R));
+    const minX = Math.min(...nodesToFit.map((n) => (n.x ?? 0) - this.R));
+    const maxX = Math.max(...nodesToFit.map((n) => (n.x ?? 0) + this.R));
+    const minY = Math.min(...nodesToFit.map((n) => (n.y ?? 0) - this.R));
+    const maxY = Math.max(...nodesToFit.map((n) => (n.y ?? 0) + this.R));
     const viewBox = this.svg.viewBox.baseVal;
-    const width = viewBox.width;
-    const height = viewBox.height;
-    const padding = 12;
+    const width = viewBox.width || 540;
+    const height = viewBox.height || 460;
+    const padding = 24;
     const fitScale = Math.min(
-      1,
-      (width - padding * 2) / (maxX - minX),
-      (height - padding * 2) / (maxY - minY)
+      1.0,
+      (width - padding * 2) / Math.max(1, maxX - minX),
+      (height - padding * 2) / Math.max(1, maxY - minY)
     );
     const contentCenterX = (minX + maxX) / 2;
     const contentCenterY = (minY + maxY) / 2;
 
-    this.scale = fitScale;
-    this.panX = viewBox.x + width / 2 - contentCenterX * this.scale;
-    this.panY = viewBox.y + height / 2 - contentCenterY * this.scale;
+    this.scale = Math.max(0.65, fitScale);
+    this.panX = (viewBox.x + width / 2) - contentCenterX * this.scale;
+    this.panY = (viewBox.y + height / 2) - contentCenterY * this.scale;
     this.render();
   }
 

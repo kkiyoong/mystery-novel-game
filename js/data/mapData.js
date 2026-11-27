@@ -417,7 +417,7 @@ export const INVESTIGATION_SCENES = {
           "y": 80
         },
         "icon": "images/elena_avatar.png",
-        "monologue": "선배인가?",
+        "monologue": "",
         "characterName": "에밀리",
         "characterRole": "네블라 홀에서 만난 선배.",
         "hideIfFlags": [
@@ -1012,7 +1012,7 @@ export const EPISODE_DATA = {
               "y": 80
             },
             "icon": "images/elena_avatar.png",
-            "monologue": "선배인가?",
+            "monologue": "",
             "characterName": "에밀리",
             "characterRole": "네블라 홀에서 만난 선배.",
             "hideIfFlags": [
