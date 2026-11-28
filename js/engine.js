@@ -36,6 +36,7 @@ export class GameEngine {
     this.initAudio();
     this.initExplanationModal();
     this.initBookReader();
+    this.initBulletinBoard();
   }
 
   initExplanationModal() {
@@ -174,6 +175,36 @@ export class GameEngine {
         gain.connect(this.audioCtx.destination);
         osc.start(now);
         osc.stop(now + 0.1);
+      } else if (type === 'puzzleSlide') {
+        const osc = this.audioCtx.createOscillator();
+        const gain = this.audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(280, now);
+        osc.frequency.exponentialRampToValueAtTime(140, now + 0.05);
+
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+
+        osc.connect(gain);
+        gain.connect(this.audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.05);
+      } else if (type === 'puzzleSolve') {
+        const notes = [440, 554.37, 659.25, 880];
+        notes.forEach((freq, idx) => {
+          const osc = this.audioCtx.createOscillator();
+          const gain = this.audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+
+          gain.gain.setValueAtTime(0.12, now + idx * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.3);
+
+          osc.connect(gain);
+          gain.connect(this.audioCtx.destination);
+          osc.start(now + idx * 0.08);
+          osc.stop(now + idx * 0.08 + 0.3);
+        });
       }
     } catch (e) {
       console.warn('Audio playback error:', e);
@@ -297,6 +328,42 @@ export class GameEngine {
     return { status: 'unvisited', label: '미방문' };
   }
 
+  resolveLocationIdForStoryNode(nodeId, node = null) {
+    const n = node || (typeof STORY_NODES !== 'undefined' ? STORY_NODES[nodeId] : null);
+    if (!n) return null;
+
+    // 1. Explicit location on node
+    if (n.locationId) return n.locationId;
+
+    // 2. Direct match with MAP_LOCATIONS targetStoryNode
+    if (typeof MAP_LOCATIONS !== 'undefined' && Array.isArray(MAP_LOCATIONS)) {
+      const directMatch = MAP_LOCATIONS.find((loc) => loc.targetStoryNode === nodeId || loc.targetStoryNode === n.id);
+      if (directMatch) return directMatch.id;
+    }
+
+    // 3. Resolve by chapter / title keywords
+    const chapter = n.chapter || '';
+    const title = n.title || '';
+    const text = `${chapter} ${title}`;
+
+    if (text.includes('네블라')) return 'loc_nebula';
+    if (text.includes('도서관')) return 'loc_library';
+    if (text.includes('정원')) return 'loc_garden';
+    if (text.includes('연구실') || text.includes('연구관') || text.includes('연금술')) return 'loc_lab';
+    if (text.includes('기숙사 복도')) return 'loc_dormitory_hallway';
+    if (text.includes('복도')) return 'loc_main_hallway';
+    if (text.includes('계단')) return 'loc_main_stairs';
+    if (text.includes('약초학') || text.includes('강의실')) return 'loc_main_classroom';
+    if (text.includes('기숙사')) return 'loc_dormitory';
+    if (text.includes('시계탑')) return 'loc_clocktower';
+    if (text.includes('본관')) return 'loc_main';
+
+    // 4. Fallback based on episode
+    const epId = n.episodeId || (typeof state !== 'undefined' && state.getCurrentEpisodeId ? state.getCurrentEpisodeId() : 'ep1');
+    if (epId === 'ep2') return 'loc_dormitory';
+    return 'loc_main_classroom';
+  }
+
   renderStoryNode(nodeId) {
     if (nodeId === 'story_1795180010121' && this.isNebulaChoiceCompleted() && !window.authorEditor?.panel?.classList.contains('is-visible')) {
       state.setCurrentLocationId('loc_nebula');
@@ -309,6 +376,12 @@ export class GameEngine {
     if (!node) {
       console.error(`Story node not found: ${nodeId}`);
       return;
+    }
+
+    const resolvedLocId = this.resolveLocationIdForStoryNode(nodeId, node);
+    if (resolvedLocId) {
+      this.currentLocationId = resolvedLocId;
+      state.setCurrentLocationId(resolvedLocId);
     }
 
     if (node.grantsPocket) {
@@ -400,7 +473,7 @@ export class GameEngine {
     }
 
     if (isHub && !hasInlineBriefing) {
-      html += this.renderBriefingCardHtml('story_1795161633215', 'clue_herb_quiz');
+      html += this.renderBriefingCardHtml('', '');
     }
 
     const totalChoices = node.choices || [];
@@ -545,13 +618,50 @@ export class GameEngine {
       `;
     }
 
+    if (node.nextEpisodeId && STORY_EPISODES[node.nextEpisodeId]) {
+      const nextEp = STORY_EPISODES[node.nextEpisodeId];
+      html += `
+        <section class="story-choices-container next-episode-container" style="margin-top: 14px;">
+          <div class="choices-list">
+            <button type="button" class="story-choice-btn next-episode-btn is-conclusion-ready" data-hub-action="goto-next-episode" data-next-episode-id="${escapeHtml(nextEp.id)}">
+              <div class="choice-main">
+                <span class="choice-marker">⏭️</span>
+                <span class="choice-text">다음 회차로 이동: ${escapeHtml(nextEp.title || nextEp.id)}</span>
+              </div>
+              <div class="choice-desc-subline">
+                <span class="choice-desc-icon">📖</span>
+                <span class="choice-desc-text">${escapeHtml(nextEp.chapter || '다음 에피소드로 이어집니다.')}</span>
+              </div>
+            </button>
+          </div>
+        </section>
+      `;
+    }
+
     contentContainer.innerHTML = html;
 
     const hubActionBtns = contentContainer.querySelectorAll('[data-hub-action]');
     hubActionBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         const action = btn.dataset.hubAction;
-        if (action === 'return-to-hub') {
+        if (action === 'goto-next-episode') {
+          const nextEpId = btn.dataset.nextEpisodeId;
+          const nextEp = STORY_EPISODES[nextEpId];
+          if (nextEp) {
+            if (node.episodeId && !state.isEpisodeCompleted(node.episodeId)) {
+              state.setEpisodeCompleted(node.episodeId, true);
+            }
+            state.setCurrentEpisodeId(nextEpId);
+            loadEpisodeToLive(nextEpId);
+            const startNodeId = nextEp.startNode || Object.values(STORY_NODES).find((n) => n.episodeId === nextEpId)?.id;
+            if (startNodeId && STORY_NODES[startNodeId]) {
+              state.setMode('story');
+              state.setCurrentNode(startNodeId);
+              this.renderStoryNode(startNodeId);
+              this.showToast(`📖 ${nextEp.title || nextEpId} 회차를 시작합니다!`, 'success', '✨');
+            }
+          }
+        } else if (action === 'return-to-hub') {
           this.returnToExplorationHub(node.locationName || node.locationId);
         } else if (action === 'open-deduction') {
           const topic = btn.dataset.deductionTopic || 'clue_herb_quiz';
@@ -1208,25 +1318,64 @@ export class GameEngine {
     runSequenceFrom(firstTwBlockIdx);
   }
 
-  renderBriefingCardHtml(conclusionNodeId = 'story_1795161633215', deductionTopicQuery = 'clue_herb_quiz') {
-    const existingTopic = CODEX_DATA.find(
-      (c) => c.id === deductionTopicQuery || c.title === deductionTopicQuery || (c.keywords && c.keywords.includes(deductionTopicQuery))
-    ) || CODEX_DATA.find((c) => c.category === 'clue');
-    const topicId = existingTopic ? existingTopic.id : 'clue_herb_quiz';
+  renderBriefingCardHtml(conclusionNodeId = '', deductionTopicQuery = '') {
+    const currentEpId = (state.getCurrentEpisodeId && state.getCurrentEpisodeId()) || 'ep1';
+    const currentEp = STORY_EPISODES[currentEpId] || {};
+    const hubConfig = currentEp.hubConfig || {};
 
-    let targetConclusionNode = conclusionNodeId || 'story_1795161633215';
-    if (!STORY_NODES[targetConclusionNode]) {
+    const effectiveTopicQuery = deductionTopicQuery || hubConfig.deductionTopic || (currentEpId === 'ep1' ? 'clue_herb_quiz' : '');
+    const existingTopic = effectiveTopicQuery
+      ? (CODEX_DATA.find(
+          (c) => c.id === effectiveTopicQuery || c.title === effectiveTopicQuery || (c.keywords && c.keywords.includes(effectiveTopicQuery))
+        ) || CODEX_DATA.find((c) => c.category === 'clue'))
+      : null;
+    const topicId = existingTopic ? existingTopic.id : (effectiveTopicQuery || '');
+
+    let targetConclusionNode = conclusionNodeId || hubConfig.conclusionNode || (currentEpId === 'ep1' ? 'story_1795161633215' : '');
+    if (targetConclusionNode && !STORY_NODES[targetConclusionNode]) {
       const matchedNode = Object.values(STORY_NODES).find((n) => n.title === targetConclusionNode || n.id === targetConclusionNode);
-      targetConclusionNode = matchedNode ? matchedNode.id : 'story_1795161633215';
+      targetConclusionNode = matchedNode ? matchedNode.id : '';
     }
 
-    const hubLocations = [
-      { id: 'loc_nebula', name: '네블라 홀', icon: '🔭', storyNode: this.isNebulaChoiceCompleted() ? '' : 'story_1795180010121' },
-      { id: 'loc_library', name: '도서관', icon: '📚' },
-      { id: 'loc_lab', name: '연구관', icon: '🧪' },
-      { id: 'loc_garden', name: '정원', icon: '🌿' }
-    ];
+    let hubLocations = [];
+    const configuredIds = Array.isArray(hubConfig.locations) && hubConfig.locations.length > 0
+      ? hubConfig.locations
+      : null;
 
+    if (configuredIds) {
+      hubLocations = configuredIds.map((locId) => {
+        const found = (MAP_LOCATIONS || []).find((l) => l.id === locId);
+        const storyNode = locId === 'loc_nebula'
+          ? (this.isNebulaChoiceCompleted() ? '' : 'story_1795180010121')
+          : (found?.targetStoryNode || '');
+        return {
+          id: locId,
+          name: found?.name || locId,
+          icon: found?.icon || '📍',
+          storyNode
+        };
+      });
+    } else if (currentEpId === 'ep1') {
+      hubLocations = [
+        { id: 'loc_nebula', name: '네블라 홀', icon: '🔭', storyNode: this.isNebulaChoiceCompleted() ? '' : 'story_1795180010121' },
+        { id: 'loc_library', name: '도서관', icon: '📚' },
+        { id: 'loc_lab', name: '연구관', icon: '🧪' },
+        { id: 'loc_garden', name: '정원', icon: '🌿' }
+      ];
+    } else {
+      hubLocations = (MAP_LOCATIONS || [])
+        .filter((l) => l.unlocked && l.hasInvestigation)
+        .map((l) => ({
+          id: l.id,
+          name: l.name,
+          icon: l.icon || '📍',
+          storyNode: l.targetStoryNode || ''
+        }));
+    }
+
+    const cardTitle = hubConfig.title || (currentEpId === 'ep1' ? '아카데미 탐사 상황 브리핑' : `${currentEp.title || '회차'} 탐사 상황 브리핑`);
+    const cardDesc = hubConfig.desc || '조사할 구역을 클릭하면 즉시 이동합니다. 단서를 모은 뒤 추론 모드에서 조합하거나 정답을 맞추러 갈 수 있습니다.';
+    const conclusionBtnText = hubConfig.conclusionButtonText || '알아냈다! 정답을 맞추러 가자';
     const isDeductionSolved = Boolean(state.getFlag('deduction_any_solved'));
 
     let html = `
@@ -1234,8 +1383,8 @@ export class GameEngine {
         <div class="hub-dashboard-header">
           <span class="hub-dashboard-icon">🧭</span>
           <div class="hub-dashboard-titles">
-            <h4 class="hub-dashboard-title">아카데미 탐사 상황 브리핑</h4>
-            <p class="hub-dashboard-desc">조사할 구역을 클릭하면 즉시 이동합니다. 단서를 모은 뒤 추론 모드에서 조합하거나 정답을 맞추러 갈 수 있습니다.</p>
+            <h4 class="hub-dashboard-title">${escapeHtml(cardTitle)}</h4>
+            <p class="hub-dashboard-desc">${escapeHtml(cardDesc)}</p>
           </div>
         </div>
         <div class="hub-loc-chips">
@@ -1256,27 +1405,31 @@ export class GameEngine {
     html += `
         </div>
         <div class="hub-action-row">
+          ${topicId ? `
           <button type="button" class="hub-action-btn btn-open-deduction" data-hub-action="open-deduction" data-deduction-topic="${escapeHtml(topicId)}">
             <span aria-hidden="true">🧩</span>
             <span>수첩에서 단서들 짜맞춰보기 (추론 모드)</span>
           </button>
+          ` : ''}
           <button type="button" class="hub-action-btn btn-open-map" data-hub-action="open-map">
             <span aria-hidden="true">🗺️</span>
             <span>지도 펼치기</span>
           </button>
         </div>
+        ${(targetConclusionNode && STORY_NODES[targetConclusionNode]) ? `
         <div class="hub-conclusion-row" style="margin-top: 10px;">
           <button type="button" class="story-choice-btn hub-conclusion-btn ${isDeductionSolved ? 'is-conclusion-ready' : ''}" data-hub-action="goto-conclusion" data-conclusion-node="${escapeHtml(targetConclusionNode)}" style="width: 100%; margin: 0;">
             <div class="choice-main">
               <span class="choice-marker">${isDeductionSolved ? '✨' : '💡'}</span>
-              <span class="choice-text">${isDeductionSolved ? '✨ 알아냈다! 정답을 맞추러 가자 (결론 도출 완료)' : '알아냈다! 정답을 맞추러 가자'}</span>
+              <span class="choice-text">${isDeductionSolved ? `✨ ${escapeHtml(conclusionBtnText)} (결론 도출 완료)` : escapeHtml(conclusionBtnText)}</span>
             </div>
             <div class="choice-desc-subline">
               <span class="choice-desc-icon">💬</span>
-              <span class="choice-desc-text">${isDeductionSolved ? '수첩에서 단서들을 모두 맞춰냈습니다! 이제 교실로 가서 정답을 제출하세요.' : '단서들을 종합하여 답을 알아냈다면 정답을 적으러 갈 수 있습니다.'}</span>
+              <span class="choice-desc-text">${isDeductionSolved ? '수첩에서 단서들을 모두 맞춰냈습니다! 이제 정답을 제출하세요.' : '단서들을 종합하여 답을 알아냈다면 정답을 적으러 갈 수 있습니다.'}</span>
             </div>
           </button>
         </div>
+        ` : ''}
       </section>
     `;
 
@@ -1301,13 +1454,37 @@ export class GameEngine {
       trimmed = content.trim();
     }
 
+    // 0.4. Check inline Next Episode tag: [다음회차: ep2 | 다음 회차로 이동하기]
+    const nextEpMatch = trimmed.match(/^\[(?:다음회차|다음 회차|다음화|NEXT_EPISODE)\s*:\s*(.+?)\]$/i);
+    if (nextEpMatch) {
+      const parts = nextEpMatch[1].split('|').map((s) => s.trim());
+      const epId = parts[0] || 'ep2';
+      const nextEp = STORY_EPISODES[epId];
+      const btnText = parts[1] || `다음 회차로 이동: ${nextEp?.title || epId}`;
+      const subText = nextEp?.chapter || nextEp?.title || '다음 에피소드로 이어집니다.';
+      return `
+        <div class="story-next-episode-inline" style="margin: 18px 0;">
+          <button type="button" class="story-choice-btn next-episode-btn is-conclusion-ready" data-hub-action="goto-next-episode" data-next-episode-id="${escapeHtml(epId)}" style="width: 100%;">
+            <div class="choice-main">
+              <span class="choice-marker">⏭️</span>
+              <span class="choice-text">${escapeHtml(btnText)}</span>
+            </div>
+            <div class="choice-desc-subline">
+              <span class="choice-desc-icon">📖</span>
+              <span class="choice-desc-text">${escapeHtml(subText)}</span>
+            </div>
+          </button>
+        </div>
+      `;
+    }
+
     // 0.5. Check Exploration Hub Briefing Card tag: [브리핑카드] or [브리핑카드: 정답장면ID | 추론주제]
     const briefingMatch = trimmed.match(/^\[(?:브리핑카드|브리핑 카드|탐사브리핑|탐사 브리핑|탐사허브|BRIEFING)(?:\s*:\s*(.*?))?\]$/i);
     if (briefingMatch) {
       const rawArgs = (briefingMatch[1] || '').trim();
       const parts = rawArgs ? rawArgs.split('|').map((s) => s.trim()) : [];
-      const conclusionNodeId = parts[0] || 'story_1795161633215';
-      const deductionTopic = parts[1] || 'clue_herb_quiz';
+      const conclusionNodeId = parts[0] || '';
+      const deductionTopic = parts[1] || '';
       return this.renderBriefingCardHtml(conclusionNodeId, deductionTopic);
     }
 
@@ -2605,6 +2782,10 @@ export class GameEngine {
       return;
     }
 
+    this.currentLocationId = locationId;
+    state.setCurrentLocationId(locationId);
+    state.setMode('investigation', locationId);
+
     if (this.leaveTimeoutId !== null) {
       clearTimeout(this.leaveTimeoutId);
       this.leaveTimeoutId = null;
@@ -2633,7 +2814,7 @@ export class GameEngine {
       leaveButton.onclick = () => {
         this.playAudio('click');
         if (typeof this.onOpenMap === 'function') {
-          this.onOpenMap();
+          this.onOpenMap(locationId);
         }
       };
     }
@@ -2819,9 +3000,9 @@ export class GameEngine {
       spot.dataset.id = hs.id;
       spot.setAttribute('aria-label', hs.type === 'character'
         ? `${hs.characterName || hs.title} (${isCharDeparted ? '대화 완료' : '대화하기'})`
-        : `${hs.title} (${isCollected ? '조사 완료' : '조사하기'})`);
+        : (hs.type === 'board' ? `${hs.title} (게시판 살펴보기)` : `${hs.title} (${isCollected ? '조사 완료' : '조사하기'})`));
 
-      let icon = hs.icon || '🔍';
+      let icon = hs.icon || (hs.type === 'board' ? '📌' : '🔍');
       if (isCollected) {
         icon = '✓';
       }
@@ -2847,7 +3028,7 @@ export class GameEngine {
         `;
 
       const tooltipTitle = hs.type === 'character' ? (hs.characterName || hs.title) : hs.title;
-      const tooltipAction = hs.type === 'character' ? '대화하기' : '조사하기';
+      const tooltipAction = hs.type === 'character' ? '대화하기' : (hs.type === 'board' ? '살펴보기' : '조사하기');
       const isRightEdge = hs.coords?.x > 75;
       const isLeftEdge = hs.coords?.x < 25;
       const alignClass = isRightEdge ? 'align-right' : (isLeftEdge ? 'align-left' : '');
@@ -2879,6 +3060,12 @@ export class GameEngine {
         const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
         const isTouchPointer = e.pointerType === 'touch';
         const isMobileLike = isTouchDevice || isTouchPointer;
+
+        if (hs.type === 'board' || hs.type === 'book') {
+          // Direct interaction for boards and books without requiring two taps
+          doInteract();
+          return;
+        }
 
         if (isMobileLike) {
           // If already selected or fast double-tap (<500ms) -> interact!
@@ -3023,6 +3210,19 @@ export class GameEngine {
       }
     }
 
+    if (hs.type === 'board') {
+      if (linkedMemoId && state.unlockCodex(linkedMemoId)) {
+        this.playAudio('codexUnlock');
+      }
+      if (!isCollected) {
+        state.collectHotspot(hs.id);
+        this.showToast(`[${hs.title}] 게시판을 살펴봅니다.`, 'success', (hs.icon && !hs.icon.includes('/')) ? hs.icon : '📌');
+        this.markHotspotCollectedInDOM(spotElement);
+      }
+      this.openBulletinBoard(hs);
+      return;
+    }
+
     if (hs.type === 'book') {
       if (linkedMemoId && state.unlockCodex(linkedMemoId)) {
         this.playAudio('codexUnlock');
@@ -3113,6 +3313,10 @@ export class GameEngine {
     }
 
     if (hs.type === 'inspect') {
+      if (hs.dialogueTree && Object.keys(hs.dialogueTree).length > 0) {
+        this.openCharacterDialogue(hs, false);
+        return;
+      }
       if (linkedMemoId && state.unlockCodex(linkedMemoId)) {
         this.playAudio('codexUnlock');
       }
@@ -3718,15 +3922,24 @@ export class GameEngine {
           ? `<span class="opt-lock-hint">(${escapeHtml(evaluation.reason)})</span>`
           : '';
 
+        const puzzleBadgeHtml = opt.puzzleId
+          ? `<span class="opt-puzzle-badge">🧩 퍼즐</span>`
+          : '';
+
         btn.innerHTML = `
-          <span class="opt-bullet">${evaluation.met ? '💬' : '🔒'}</span>
+          <span class="opt-bullet">${opt.puzzleId ? '🧩' : (evaluation.met ? '💬' : '🔒')}</span>
           <span class="opt-text">${escapeHtml(opt.text)}</span>
+          ${puzzleBadgeHtml}
           ${reqBadgeHtml}
           ${lockHintHtml}
         `;
 
         btn.addEventListener('click', () => {
           this.playAudio('click');
+          if (opt.puzzleId) {
+            this.openSlidingPuzzle(opt);
+            return;
+          }
           if (opt.nextNode === 'exit') {
             this.finishCharacterDialogue(true);
           } else {
@@ -3742,6 +3955,60 @@ export class GameEngine {
     }
   }
 
+  openSlidingPuzzle(opt) {
+    const puzzle = window.slidingPuzzle || this.slidingPuzzle;
+    if (!puzzle) {
+      console.error('Sliding puzzle module not ready');
+      return;
+    }
+
+    puzzle.open(opt.puzzleId, {
+      onSuccess: () => {
+        if (opt.rewardMemoId) {
+          const unlocked = state.unlockCodex(opt.rewardMemoId);
+          if (unlocked) {
+            this.playAudio('codexUnlock');
+            this.showToast('새로운 단서가 수첩에 기록되었습니다!', 'success', '📝');
+          }
+        }
+        if (opt.rewardItemId) {
+          const item = INVENTORY_ITEMS.find((it) => it.id === opt.rewardItemId) || {
+            id: opt.rewardItemId,
+            name: '잠금장치 해제 보상',
+            icon: '🔑',
+            category: 'key',
+            desc: '퍼즐을 풀고 획득한 보상입니다.'
+          };
+          state.addItem(item);
+          this.playAudio('itemPickup');
+          this.showToast(`[${item.name}] 소지품을 획득했습니다!`, 'success', item.icon || '📦');
+        }
+
+        const nextKey = opt.onSuccessNode || opt.nextNode || 'start';
+        if (nextKey === 'exit') {
+          this.finishCharacterDialogue(true);
+        } else {
+          this.dialogueHadInteraction = true;
+          this.currentDialoguePromptText = opt.text || '';
+          this.currentDialogueNodeKey = nextKey;
+          this.renderDialogueStep();
+        }
+      },
+      onSkip: () => {
+        this.showToast('퍼즐을 포기하고 대화를 이어갑니다.', 'info', '🏳️');
+        const nextKey = opt.onSkipNode || opt.nextNode || 'start';
+        if (nextKey === 'exit') {
+          this.finishCharacterDialogue(true);
+        } else {
+          this.dialogueHadInteraction = true;
+          this.currentDialoguePromptText = opt.text || '';
+          this.currentDialogueNodeKey = nextKey;
+          this.renderDialogueStep();
+        }
+      }
+    });
+  }
+
   finishCharacterDialogue(markCompleted = true) {
     const hs = this.currentDialogueHotspot;
     this.closeCharacterDialogue();
@@ -3753,7 +4020,9 @@ export class GameEngine {
       // 장면 내 인물 버튼 요소 제거 또는 비활성화
       const spotEl = this.hotspotsLayer?.querySelector(`[data-id="${hs.id}"]`);
       if (spotEl) {
-        if (hs.hideAfterDialogue !== false) {
+        if (hs.type !== 'character') {
+          this.markHotspotCollectedInDOM(spotEl);
+        } else if (hs.hideAfterDialogue !== false) {
           spotEl.classList.add('hotspot-departing');
           setTimeout(() => {
             if (spotEl.parentNode) spotEl.remove();
@@ -3992,5 +4261,201 @@ export class GameEngine {
       const windowEl = this.bookReaderModal?.querySelector('.book-reader-window');
       if (windowEl) windowEl.scrollTop = 0;
     }
+  }
+
+  /* ==========================================================================
+     BULLETIN BOARD (#bulletin-board-modal) & LARGE DETAIL POPUP (#bulletin-note-modal)
+     ========================================================================== */
+
+  initBulletinBoard() {
+    this.bulletinBoardModal = document.getElementById('bulletin-board-modal');
+    this.bulletinNoteModal = document.getElementById('bulletin-note-modal');
+    if (!this.bulletinBoardModal || !this.bulletinNoteModal) return;
+
+    this.bulletinBoardTitleEl = document.getElementById('bulletin-board-title');
+    this.bulletinBoardSubtitleEl = document.getElementById('bulletin-board-subtitle');
+    this.bulletinBoardBgEl = document.getElementById('bulletin-board-bg');
+    this.bulletinBoardNotesContainer = document.getElementById('bulletin-board-notes');
+
+    this.bulletinNoteTitleEl = document.getElementById('bulletin-note-title');
+    this.bulletinNoteTextEl = document.getElementById('bulletin-note-text');
+    this.bulletinNoteImageBox = document.getElementById('bulletin-note-image-box');
+    this.bulletinNoteImageEl = document.getElementById('bulletin-note-image');
+    this.bulletinNoteMemoBanner = document.getElementById('bulletin-note-memo-banner');
+    this.bulletinNoteMemoText = document.getElementById('bulletin-note-memo-text');
+
+    const boardCloseBtn = document.getElementById('bulletin-board-close-btn');
+    const boardCloseBottomBtn = document.getElementById('bulletin-board-close-bottom-btn');
+    const boardBackdrop = this.bulletinBoardModal.querySelector('.bulletin-board-backdrop');
+
+    if (boardCloseBtn) boardCloseBtn.addEventListener('click', () => this.closeBulletinBoard());
+    if (boardCloseBottomBtn) boardCloseBottomBtn.addEventListener('click', () => this.closeBulletinBoard());
+    if (boardBackdrop) boardBackdrop.addEventListener('click', () => this.closeBulletinBoard());
+
+    const noteCloseBtn = document.getElementById('bulletin-note-close-btn');
+    const noteCloseBottomBtn = document.getElementById('bulletin-note-close-bottom-btn');
+    const noteBackdrop = this.bulletinNoteModal.querySelector('.bulletin-note-backdrop');
+
+    if (noteCloseBtn) noteCloseBtn.addEventListener('click', () => this.closeBulletinNote());
+    if (noteCloseBottomBtn) noteCloseBottomBtn.addEventListener('click', () => this.closeBulletinNote());
+    if (noteBackdrop) noteBackdrop.addEventListener('click', () => this.closeBulletinNote());
+
+    // Close on Escape key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (this.bulletinNoteModal && !this.bulletinNoteModal.classList.contains('hidden')) {
+          this.closeBulletinNote();
+        } else if (this.bulletinBoardModal && !this.bulletinBoardModal.classList.contains('hidden')) {
+          this.closeBulletinBoard();
+        }
+      }
+    });
+  }
+
+  openBulletinBoard(hs) {
+    if (!this.bulletinBoardModal) {
+      this.initBulletinBoard();
+    }
+    if (!this.bulletinBoardModal) return;
+    this.currentBoardHotspot = hs;
+
+    if (this.bulletinBoardTitleEl) {
+      this.bulletinBoardTitleEl.textContent = hs.title || '아카데미 안내 게시판';
+    }
+    if (this.bulletinBoardSubtitleEl) {
+      this.bulletinBoardSubtitleEl.textContent = hs.boardSubtitle || '부착된 쪽지와 공고문을 터치하여 상세 내용을 확인하세요.';
+    }
+
+    if (this.bulletinBoardBgEl) {
+      const bgImg = (hs.boardBgImage && String(hs.boardBgImage).trim())
+        ? hs.boardBgImage.trim()
+        : 'assets/board/00_board_bg.png';
+      this.bulletinBoardBgEl.style.backgroundImage = `url("${escapeHtml(bgImg)}")`;
+      this.bulletinBoardBgEl.classList.remove('is-sketch');
+    }
+
+    this.renderBulletinNotes();
+    this.bulletinBoardModal.classList.remove('hidden');
+    this.playAudio('click');
+    if (this.bulletinBoardModal) this.bulletinBoardModal.scrollTop = 0;
+  }
+
+  closeBulletinBoard() {
+    if (!this.bulletinBoardModal) return;
+    this.bulletinBoardModal.classList.add('hidden');
+    this.currentBoardHotspot = null;
+  }
+
+  renderBulletinNotes() {
+    if (!this.bulletinBoardNotesContainer) return;
+    this.bulletinBoardNotesContainer.innerHTML = '';
+    const notes = this.currentBoardHotspot?.notes || [];
+
+    notes.forEach((note, index) => {
+      const noteBtn = document.createElement('button');
+      noteBtn.type = 'button';
+      noteBtn.className = 'bulletin-pinned-note';
+      noteBtn.setAttribute('data-note-id', note.id || `note_${index}`);
+      noteBtn.setAttribute('aria-label', `[공고문] ${note.title || '안내문'}`);
+
+      const hasLeft = note.coords?.left !== undefined;
+      const left = hasLeft ? note.coords.left : (note.coords?.x ?? 50);
+      const top = hasLeft ? (note.coords?.top ?? note.coords?.y ?? 50) : (note.coords?.y ?? 50);
+      const width = note.coords?.width ?? note.width ?? (note.noteImage ? 30 : null);
+
+      noteBtn.style.left = `${left}%`;
+      noteBtn.style.top = `${top}%`;
+      if (width) {
+        noteBtn.style.width = `${width}%`;
+      }
+
+      if (note.noteImage && String(note.noteImage).trim()) {
+        noteBtn.classList.add('has-custom-image');
+        noteBtn.innerHTML = `
+          <img class="bulletin-pinned-paper-img" src="${escapeHtml(note.noteImage.trim())}" alt="${escapeHtml(note.title || '공고문')}">
+        `;
+      } else {
+        noteBtn.innerHTML = `
+          <div class="bulletin-pin-tack" aria-hidden="true">📌</div>
+          <div class="bulletin-note-paper">
+            <div class="bulletin-note-sketch-thumb" aria-hidden="true">
+              <span class="bulletin-note-sketch-icon">📜</span>
+              <div class="bulletin-note-sketch-lines">
+                <span></span>
+                <span></span>
+                <span></span>
+              </div>
+            </div>
+            <span class="bulletin-note-thumb-title">${escapeHtml(note.title || '안내문')}</span>
+          </div>
+        `;
+      }
+
+      noteBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.openBulletinNote(note);
+      });
+
+      this.bulletinBoardNotesContainer.appendChild(noteBtn);
+    });
+  }
+
+  openBulletinNote(note) {
+    if (!this.bulletinNoteModal || !note) return;
+    this.playAudio('click');
+
+    if (this.bulletinNoteTitleEl) {
+      this.bulletinNoteTitleEl.textContent = note.title || '공고문';
+    }
+
+    if (this.bulletinNoteImageBox && this.bulletinNoteImageEl) {
+      const imgPath = (note.detailImage && String(note.detailImage).trim())
+        ? note.detailImage.trim()
+        : (note.noteImage && String(note.noteImage).trim() ? note.noteImage.trim() : '');
+      if (imgPath) {
+        this.bulletinNoteImageEl.src = imgPath;
+        this.bulletinNoteImageBox.classList.remove('hidden');
+      } else {
+        this.bulletinNoteImageEl.src = '';
+        this.bulletinNoteImageBox.classList.add('hidden');
+      }
+    }
+
+    if (this.bulletinNoteTextEl) {
+      this.bulletinNoteTextEl.textContent = note.text || '';
+    }
+
+    // Linked memo unlock check
+    if (this.bulletinNoteMemoBanner) {
+      if (note.memoId && String(note.memoId).trim()) {
+        const memoId = note.memoId.trim();
+        const isNew = state.unlockCodex(memoId);
+        const codexItem = (typeof CODEX_DATA !== 'undefined' ? CODEX_DATA : []).find((c) => c.id === memoId);
+        const memoTitle = codexItem?.title || codexItem?.name || memoId;
+
+        if (isNew) {
+          this.playAudio('codexUnlock');
+          this.showToast(`[메모] '${memoTitle}' 단서가 수첩에 등록되었습니다!`, 'success', '💡');
+        }
+
+        if (this.bulletinNoteMemoText) {
+          this.bulletinNoteMemoText.textContent = `💡 관련 단서 [${memoTitle}]이(가) 수첩(메모)에 기록되었습니다.`;
+        }
+        this.bulletinNoteMemoBanner.classList.remove('hidden');
+      } else {
+        this.bulletinNoteMemoBanner.classList.add('hidden');
+      }
+    }
+
+    this.bulletinNoteModal.classList.remove('hidden');
+    if (this.bulletinNoteModal) this.bulletinNoteModal.scrollTop = 0;
+    const windowEl = this.bulletinNoteModal.querySelector('.bulletin-note-window');
+    if (windowEl) windowEl.scrollTop = 0;
+  }
+
+  closeBulletinNote() {
+    if (!this.bulletinNoteModal) return;
+    this.bulletinNoteModal.classList.add('hidden');
+    this.playAudio('click');
   }
 }

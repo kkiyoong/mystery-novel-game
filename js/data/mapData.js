@@ -5,6 +5,38 @@
 
 export const MAP_LOCATIONS = [
   {
+    "id": "loc_dormitory",
+    "name": "기숙사",
+    "subtitle": "아카데미 학생 기숙사",
+    "icon": "🛏️",
+    "coords": {
+      "x": 30,
+      "y": 45
+    },
+    "unlocked": true,
+    "hasInvestigation": true,
+    "destinationType": "investigation",
+    "description": "아카데미 학생들이 생활하는 기숙사 건물입니다."
+  },
+  {
+    "id": "loc_dormitory_hallway",
+    "parentLocationId": "loc_dormitory",
+    "name": "기숙사 복도",
+    "subtitle": "학생들의 방이 이어지는 기숙사 복도",
+    "icon": "🚪",
+    "building": "dormitory",
+    "q": 0,
+    "r": 1,
+    "coords": {
+      "x": 35,
+      "y": 50
+    },
+    "unlocked": true,
+    "hasInvestigation": true,
+    "destinationType": "investigation",
+    "description": "기숙사 방들이 나란히 이어진 복도입니다."
+  },
+  {
     "id": "loc_library",
     "name": "도서관",
     "subtitle": "아카데미 중앙부에 자리한 오래된 서고",
@@ -17,8 +49,8 @@ export const MAP_LOCATIONS = [
     "hasInvestigation": true,
     "description": "수만 권의 고서와 마법 봉인 구역이 자리 잡은 웅장한 도서관. ",
     "targetStoryNode": "story_1795179565179",
-    "travelMode": "story",
-    "destinationType": "story"
+    "travelMode": "investigation",
+    "destinationType": "investigation"
   },
   {
     "id": "loc_clocktower",
@@ -86,7 +118,7 @@ export const MAP_LOCATIONS = [
   {
     "id": "loc_main",
     "name": "본관",
-    "subtitle": "약초학 강의실",
+    "subtitle": "아카데미 중앙 본관",
     "icon": "🏛️",
     "coords": {
       "x": 50,
@@ -95,7 +127,66 @@ export const MAP_LOCATIONS = [
     "unlocked": true,
     "hasInvestigation": false,
     "targetStoryNode": "story_1795161633215",
-    "description": "아카데미 중앙 본관. 약초학 강의실에서 퀴즈의 답을 맞출 수 있습니다."
+    "description": "아카데미 중앙 본관. 강의실, 중앙 복도, 교수 연구실 등 주요 세부 구역으로 연결됩니다.",
+    "subLocations": [
+      "loc_main_classroom",
+      "loc_main_hallway",
+      "loc_main_stairs"
+    ]
+  },
+  {
+    "id": "loc_main_classroom",
+    "parentLocationId": "loc_main",
+    "name": "약초학 강의실",
+    "subtitle": "1층 동편 실습 강의실",
+    "icon": "🌿",
+    "building": "garden",
+    "q": 1,
+    "r": -1,
+    "coords": {
+      "x": 48,
+      "y": 52
+    },
+    "unlocked": true,
+    "hasInvestigation": true,
+    "destinationType": "investigation",
+    "description": "다양한 약초 표본과 포션 조제대가 놓인 1층 강의실입니다."
+  },
+  {
+    "id": "loc_main_hallway",
+    "parentLocationId": "loc_main",
+    "name": "본관 복도",
+    "subtitle": "본관 1층 메인 홀",
+    "icon": "🏛️",
+    "building": "main",
+    "q": 0,
+    "r": 1,
+    "coords": {
+      "x": 50,
+      "y": 58
+    },
+    "unlocked": true,
+    "hasInvestigation": true,
+    "destinationType": "investigation",
+    "description": "아카데미 수석 학생들의 초상화와 안내 게시판이 자리한 복도입니다."
+  },
+  {
+    "id": "loc_main_stairs",
+    "parentLocationId": "loc_main",
+    "name": "중앙 계단",
+    "subtitle": "본관 1층과 2층을 잇는 중앙 석조 계단",
+    "icon": "🪜",
+    "building": "tower",
+    "q": -1,
+    "r": 0,
+    "coords": {
+      "x": 52,
+      "y": 50
+    },
+    "unlocked": true,
+    "hasInvestigation": true,
+    "destinationType": "investigation",
+    "description": "본관 상층부로 이어지는 고풍스러운 나선형 중앙 계단입니다."
   },
   {
     "id": "loc_custom_1795174793503",
@@ -475,6 +566,222 @@ export const INVESTIGATION_SCENES = {
         "inspectText": "여긴 지옥이야. 얼른 도망쳐! 신입생에게. \n*추신. 약초학 퀴즈 받았지? 퀴즈 문장에 정답이 다 들어 있을 거야.*\n나는 메모해 둔 퀴즈를 다시 읽었다.\n"
       }
     ]
+  },
+  "loc_main_classroom": {
+    "id": "loc_main_classroom",
+    "title": "약초학 강의실",
+    "subtitle": "조사 지점을 눌러 단서를 찾거나 인물과 대화해 보세요.",
+    "layout": "garden",
+    "exitStoryNode": "story_1795161633215",
+    "hotspots": []
+  },
+  "loc_main_hallway": {
+    "id": "loc_main_hallway",
+    "title": "본관 복도",
+    "subtitle": "조사 지점을 눌러 단서를 찾거나 인물과 대화해 보세요.",
+    "layout": "library",
+    "exitStoryNode": "story_1795161633215",
+    "hotspots": [
+      {
+        "id": "hotspot_main_hallway_notice",
+        "title": "아카데미 중앙 게시판",
+        "type": "board",
+        "coords": {
+          "x": 75,
+          "y": 45
+        },
+        "icon": "📌",
+        "boardSubtitle": "부착된 쪽지와 공고문을 터치하여 상세 내용을 확인하세요.",
+        "boardBgImage": "assets/board/00_board_bg.png",
+        "monologue": "",
+        "notes": [
+          {
+            "id": "notice_01_welcome",
+            "title": "《전체 공지》 신입생 여러분을 환영합니다!",
+            "coords": {
+              "x": 13,
+              "y": 28,
+              "left": 13,
+              "top": 28,
+              "width": 29
+            },
+            "noteImage": "assets/board/01_notice_welcome.png",
+            "detailImage": "assets/board/01_notice_welcome.png",
+            "text": "[노바리스 아카데미 학사 행정처]\n\n노바리스 아카데미에 입학하신 모든 신입생 여러분을 진심으로 환영합니다!\n",
+            "memoId": ""
+          },
+          {
+            "id": "notice_02_club_relic",
+            "title": "《동아리 홍보》 고대 유물 연구회 신입 부원 모집",
+            "coords": {
+              "x": 52,
+              "y": 5.5,
+              "left": 52,
+              "top": 5.5,
+              "width": 35
+            },
+            "noteImage": "assets/board/02_club_relic_research.png",
+            "detailImage": "assets/board/02_club_relic_research.png",
+            "text": "[중앙 동아리 '고대 유물 연구회' 신입 부원 대모집]\n\n오래된 유물과 정체불명의 마도구에 관심이 있는 학생을 모집합니다. 작동 여부는 보장하지 않습니다.\n\n관심 있는 분은 아래 부엉이 주소를 떼어가세요.",
+            "memoId": ""
+          },
+          {
+            "id": "notice_04_no_pranks",
+            "title": "《주의》 기숙사 복도에서 마법을 이용한 장난 금지",
+            "coords": {
+              "x": 13,
+              "y": 10,
+              "left": 13,
+              "top": 10,
+              "width": 34
+            },
+            "noteImage": "assets/board/04_warning_no_pranks.png",
+            "detailImage": "assets/board/04_warning_no_pranks.png",
+            "text": "[기숙사 공지]\n\n최근 기숙사 복도에서 학생들의 신발이 개구리로 변하는 사건이 발생했습니다. \n마법을 이용한 장난 행위를 엄격히 금지합니다.",
+            "memoId": ""
+          },
+          {
+            "id": "notice_08_academic_warning",
+            "title": "《학사 경고》 지난 학기 학사 경고 대상자 통보",
+            "coords": {
+              "x": 61,
+              "y": 54,
+              "left": 61,
+              "top": 54,
+              "width": 26
+            },
+            "noteImage": "assets/board/08_academic_warning.png",
+            "detailImage": "assets/board/08_academic_warning.png",
+            "text": "발신: 학사관리처\n대상: 지난 학기 학사 경고 기준에 해당하는 재학생\n \n이번 학기 성적 평가 결과, 학사 경고 기준에 해당하는 학생들에게 개별 통보를 진행합니다. 다음 중 하나 이상의 항목에 해당하는 학생은 학사 경고 대상자로 분류됩니다.\n \n- 전체 평점이 다음 학기 진학 기준에 미달한 경우\n- 필수 마법학 과목에서 낙제한 경우\n- 실습 수업의 무단 결석 횟수가 기준을 초과한 경우\n- 마력 제어 실습 평가에서 반복적으로 불합격한 경우\n \n학사 경고를 받은 학생은 다음 학기 수강 신청 시 학사관리처의 별도 승인을 받아야 합니다. 또한 학업 상담 및 지정 보충 수업에 반드시 참여해야 합니다.\n \n※ 유의 사항\n학사 경고가 누적될 경우 일정 기간 수강 학점이 제한될 수 있습니다.\n3회 누적 시 학칙에 따라 제적 심의 대상이 됩니다.\n실습 과목의 성적 미달로 경고를 받은 학생은 별도의 교육을 이수해야 합니다.\n \n학사 관리처는 학생 여러분의 성실한 학업 이수를 바랍니다.\n \n이상.\n",
+            "memoId": ""
+          },
+          {
+            "id": "notice_10_novaris_newsletter",
+            "title": "《노바리스 소식지》 아카데미 소식지",
+            "coords": {
+              "x": 58,
+              "y": 75,
+              "left": 58,
+              "top": 75,
+              "width": 30
+            },
+            "noteImage": "assets/board/10_novaris_newsletter.png",
+            "detailImage": "assets/board/10_novaris_newsletter.png",
+            "text": "[노바리스 아카데미 소식지]\n\n■ 최근의 주요 소식\n- 허비스 교수님의 약초학 퀴즈: 올해의 정답은 용비늘풀이었다. 맞춘 학생은 추천 입학생 레이든 부르크로 밝혀져. 그는 누구인가? 곧 취재 예정!\n\n■ 아카데미 인터뷰: 수석 입학생 칼릭스 모티머 군\n\"...지금 좀 심란하니 비켜주시죠.\"\n\n■ 편집부의 말\n학생 여러분의 다양한 투고와 소식을 기다립니다. 본관 2층 학생 신문부실로 원고를 보내주세요!\n게재 주기는 편집부 마음대로!",
+            "memoId": ""
+          },
+          {
+            "id": "notice_1795834736307",
+            "title": "《익명 제보》 남자 화장실 거울에 관한 이야기",
+            "coords": {
+              "x": 13,
+              "y": 59,
+              "left": 13,
+              "top": 59,
+              "width": 28
+            },
+            "noteImage": "assets/board/06_anonymous_mirror.png",
+            "detailImage": "",
+            "text": "새벽 4시 정각, 기숙사 8층 남자 화장실 거울을 6번 두드리면 거울 속의 자신이 먼저 웃는다는 이야기를 들었습니다. 혹시 확인해 보신 분 있나요?",
+            "memoId": ""
+          },
+          {
+            "id": "notice_1795835070099",
+            "title": "<허위사실 유포에 대한 건>",
+            "coords": {
+              "x": 18.8,
+              "y": 69.2,
+              "left": 18.8,
+              "top": 69.2,
+              "width": 16
+            },
+            "noteImage": "assets/board/07_warning_rumor.png",
+            "detailImage": "",
+            "text": "기숙사 8층은 없습니다. 다들 공부하느라 지쳤나 봐요. ^^\n\np.s. 이 쪽지 붙인 사람은 기숙사 사감실로 와라.",
+            "memoId": ""
+          },
+          {
+            "id": "notice_1795835176457",
+            "title": "《새 공고》 제목을 입력하세요",
+            "coords": {
+              "x": 59,
+              "y": 38,
+              "left": 59,
+              "top": 38,
+              "width": 17
+            },
+            "noteImage": "assets/board/09_sell_magic_books.png",
+            "detailImage": "",
+            "text": "- 판매 물품: 『기초 마법학 개론』 외 4권\n- 가격: 12실 (일괄 구매 시)\n1학년 때 사용한 교재 정리하려 합니다.\n필기, 밑줄 조금씩 있지만 내용 확인에는 지장 X\n거래 희망자는 네블라 홀 가장 으슥한 구석으로 와 주시길.",
+            "memoId": ""
+          }
+        ]
+      }
+    ]
+  },
+  "loc_main_stairs": {
+    "id": "loc_main_stairs",
+    "title": "중앙 계단",
+    "subtitle": "조사 지점을 눌러 단서를 찾거나 인물과 대화해 보세요.",
+    "layout": "library",
+    "exitStoryNode": "story_1795161633215",
+    "hotspots": []
+  },
+  "loc_dormitory": {
+    "id": "loc_dormitory",
+    "title": "기숙사",
+    "subtitle": "조사 지점을 눌러 단서를 찾거나 인물과 대화해 보세요.",
+    "layout": "library",
+    "exitStoryNode": "ep2_hub",
+    "hotspots": []
+  },
+  "loc_dormitory_hallway": {
+    "id": "loc_dormitory_hallway",
+    "title": "기숙사 복도",
+    "subtitle": "조사 지점을 눌러 단서를 찾거나 인물과 대화해 보세요.",
+    "layout": "library",
+    "exitStoryNode": "ep2_hub",
+    "hotspots": [
+      {
+        "id": "hotspot_ep2_calyx",
+        "title": "칼릭스",
+        "type": "character",
+        "coords": {
+          "x": 32,
+          "y": 65
+        },
+        "icon": "🙎🏼‍♂️",
+        "characterName": "칼릭스",
+        "characterRole": "수석 입학생 · 룸메이트",
+        "characterId": "char_칼릭스",
+        "memoId": "char_칼릭스",
+        "monologue": "",
+        "dialogueTree": {
+          "start": {
+            "speaker": "칼릭스",
+            "text": "“기숙사 복도에서 뭘 그렇게 찾고 있지?”",
+            "options": [
+              {
+                "text": "대화를 마친다.",
+                "nextNode": "exit"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "hotspot_ep2_closed_box",
+        "title": "꽉 막힌 상자",
+        "type": "inspect",
+        "coords": {
+          "x": 68,
+          "y": 74
+        },
+        "icon": "📦",
+        "inspectText": "단단히 닫혀서 열리지 않는 낡은 상자다.",
+        "monologue": "열쇠가 있거나 다른 방법을 찾아야 열릴 것 같다."
+      }
+    ]
   }
 };
 
@@ -488,7 +795,8 @@ export const EPISODE_DATA = {
         "r": 0,
         "building": "dormitory",
         "description": "아카데미 구성원들이 생활하는 기숙사입니다.",
-        "visualOnly": true
+        "locationId": "loc_dormitory",
+        "alwaysVisible": true
       },
       {
         "key": "archive-tower",
@@ -682,7 +990,7 @@ export const EPISODE_DATA = {
       {
         "id": "loc_main",
         "name": "본관",
-        "subtitle": "약초학 강의실",
+        "subtitle": "아카데미 중앙 본관",
         "icon": "🏛️",
         "coords": {
           "x": 50,
@@ -691,7 +999,66 @@ export const EPISODE_DATA = {
         "unlocked": true,
         "hasInvestigation": false,
         "targetStoryNode": "story_1795161633215",
-        "description": "아카데미 중앙 본관. 약초학 강의실에서 퀴즈의 답을 맞출 수 있습니다."
+        "description": "아카데미 중앙 본관. 강의실, 중앙 복도, 교수 연구실 등 주요 세부 구역으로 연결됩니다.",
+        "subLocations": [
+          "loc_main_classroom",
+          "loc_main_hallway",
+          "loc_main_stairs"
+        ]
+      },
+      {
+        "id": "loc_main_classroom",
+        "parentLocationId": "loc_main",
+        "name": "약초학 강의실",
+        "subtitle": "1층 동편 실습 강의실",
+        "icon": "🌿",
+        "building": "garden",
+        "q": 1,
+        "r": -1,
+        "coords": {
+          "x": 48,
+          "y": 52
+        },
+        "unlocked": true,
+        "hasInvestigation": true,
+        "destinationType": "investigation",
+        "description": "다양한 약초 표본과 포션 조제대가 놓인 1층 강의실입니다."
+      },
+      {
+        "id": "loc_main_hallway",
+        "parentLocationId": "loc_main",
+        "name": "본관 복도",
+        "subtitle": "본관 1층 메인 홀",
+        "icon": "🏛️",
+        "building": "main",
+        "q": 0,
+        "r": 1,
+        "coords": {
+          "x": 50,
+          "y": 58
+        },
+        "unlocked": true,
+        "hasInvestigation": true,
+        "destinationType": "investigation",
+        "description": "아카데미 수석 학생들의 초상화와 안내 게시판이 자리한 복도입니다."
+      },
+      {
+        "id": "loc_main_stairs",
+        "parentLocationId": "loc_main",
+        "name": "중앙 계단",
+        "subtitle": "본관 1층과 2층을 잇는 중앙 석조 계단",
+        "icon": "🪜",
+        "building": "tower",
+        "q": -1,
+        "r": 0,
+        "coords": {
+          "x": 52,
+          "y": 50
+        },
+        "unlocked": true,
+        "hasInvestigation": true,
+        "destinationType": "investigation",
+        "description": "본관 상층부로 이어지는 고풍스러운 나선형 중앙 계단입니다."
       },
       {
         "id": "loc_custom_1795174793503",
@@ -705,6 +1072,20 @@ export const EPISODE_DATA = {
         "unlocked": false,
         "hasInvestigation": false,
         "description": "장소 설명을 입력하세요."
+      },
+      {
+        "id": "loc_dormitory",
+        "name": "기숙사",
+        "subtitle": "아카데미 학생 기숙사",
+        "icon": "🛏️",
+        "coords": {
+          "x": 30,
+          "y": 45
+        },
+        "unlocked": false,
+        "hasInvestigation": false,
+        "unlockHint": "2회차부터 이동할 수 있습니다.",
+        "description": "아카데미 학생들이 생활하는 기숙사 건물입니다. (2회차부터 입장 가능)"
       }
     ],
     "investigationScenes": {
@@ -1070,6 +1451,136 @@ export const EPISODE_DATA = {
             "inspectText": "여긴 지옥이야. 얼른 도망쳐! 신입생에게. \n*추신. 약초학 퀴즈 받았지? 퀴즈 문장에 정답이 다 들어 있을 거야.*\n나는 메모해 둔 퀴즈를 다시 읽었다.\n"
           }
         ]
+      },
+      "loc_main_classroom": {
+        "id": "loc_main_classroom",
+        "title": "약초학 강의실",
+        "subtitle": "조사 지점을 눌러 단서를 찾거나 인물과 대화해 보세요.",
+        "layout": "garden",
+        "exitStoryNode": "story_1795161633215",
+        "hotspots": []
+      },
+      "loc_main_hallway": {
+        "id": "loc_main_hallway",
+        "title": "본관 복도",
+        "subtitle": "조사 지점을 눌러 단서를 찾거나 인물과 대화해 보세요.",
+        "layout": "library",
+        "exitStoryNode": "story_1795161633215",
+        "hotspots": [
+          {
+            "id": "hotspot_main_hallway_notice",
+            "title": "아카데미 중앙 게시판",
+            "type": "board",
+            "coords": {
+              "x": 75,
+              "y": 45
+            },
+            "icon": "📌",
+            "boardSubtitle": "부착된 쪽지와 공고문을 터치하여 상세 내용을 확인하세요.",
+            "boardBgImage": "assets/board/00_board_bg.png",
+            "monologue": "",
+            "notes": [
+              {
+                "id": "notice_01_welcome",
+                "title": "《전체 공지》 신입생 여러분을 환영합니다!",
+                "coords": {
+                  "x": 13,
+                  "y": 29,
+                  "left": 13,
+                  "top": 29,
+                  "width": 33
+                },
+                "noteImage": "assets/board/01_notice_welcome.png",
+                "detailImage": "assets/board/01_notice_welcome.png",
+                "text": "[노바리스 아카데미 학사 행정처]\n\n노바리스 아카데미에 입학하신 모든 신입생 여러분을 진심으로 환영합니다!\n",
+                "memoId": ""
+              },
+              {
+                "id": "notice_02_club_relic",
+                "title": "《동아리 홍보》 고대 유물 연구회 신입 부원 모집",
+                "coords": {
+                  "x": 52,
+                  "y": 5.5,
+                  "left": 52,
+                  "top": 5.5,
+                  "width": 35
+                },
+                "noteImage": "assets/board/02_club_relic_research.png",
+                "detailImage": "assets/board/02_club_relic_research.png",
+                "text": "[중앙 동아리 '고대 유물 연구회' 신입 부원 대모집]\n\n오래된 유물과 정체불명의 마도구에 관심이 있는 학생을 모집합니다. 작동 여부는 보장하지 않습니다.\n\n관심 있는 분은 아래 부엉이 주소를 떼어가세요.",
+                "memoId": ""
+              },
+              {
+                "id": "notice_04_no_pranks",
+                "title": "《주의》 기숙사 복도에서 마법을 이용한 장난 금지",
+                "coords": {
+                  "x": 13,
+                  "y": 10,
+                  "left": 13,
+                  "top": 10,
+                  "width": 34
+                },
+                "noteImage": "assets/board/04_warning_no_pranks.png",
+                "detailImage": "assets/board/04_warning_no_pranks.png",
+                "text": "[기숙사 공지]\n\n최근 기숙사 복도에서 학생들의 신발이 개구리로 변하는 사건이 발생했습니다. \n마법을 이용한 장난 행위를 엄격히 금지합니다.",
+                "memoId": ""
+              },
+              {
+                "id": "notice_08_academic_warning",
+                "title": "《학사 경고》 지난 학기 학사 경고 대상자 통보",
+                "coords": {
+                  "x": 61,
+                  "y": 54,
+                  "left": 61,
+                  "top": 54,
+                  "width": 26
+                },
+                "noteImage": "assets/board/08_academic_warning.png",
+                "detailImage": "assets/board/08_academic_warning.png",
+                "text": "발신: 학사관리처\n대상: 지난 학기 학사 경고 기준에 해당하는 재학생\n \n이번 학기 성적 평가 결과, 학사 경고 기준에 해당하는 학생들에게 개별 통보를 진행합니다. 다음 중 하나 이상의 항목에 해당하는 학생은 학사 경고 대상자로 분류됩니다.\n \n- 전체 평점이 다음 학기 진학 기준에 미달한 경우\n- 필수 마법학 과목에서 낙제한 경우\n- 실습 수업의 무단 결석 횟수가 기준을 초과한 경우\n- 마력 제어 실습 평가에서 반복적으로 불합격한 경우\n \n학사 경고를 받은 학생은 다음 학기 수강 신청 시 학사관리처의 별도 승인을 받아야 합니다. 또한 학업 상담 및 지정 보충 수업에 반드시 참여해야 합니다.\n \n※ 유의 사항\n학사 경고가 누적될 경우 일정 기간 수강 학점이 제한될 수 있습니다.\n3회 누적 시 학칙에 따라 제적 심의 대상이 됩니다.\n실습 과목의 성적 미달로 경고를 받은 학생은 별도의 교육을 이수해야 합니다.\n \n학사 관리처는 학생 여러분의 성실한 학업 이수를 바랍니다.\n \n이상.\n",
+                "memoId": ""
+              },
+              {
+                "id": "notice_10_novaris_newsletter",
+                "title": "《노바리스 소식지》 아카데미 소식지",
+                "coords": {
+                  "x": 58,
+                  "y": 75,
+                  "left": 58,
+                  "top": 75,
+                  "width": 30
+                },
+                "noteImage": "assets/board/10_novaris_newsletter.png",
+                "detailImage": "assets/board/10_novaris_newsletter.png",
+                "text": "[노바리스 아카데미 소식지]\n\n■ 최근의 주요 소식\n- 제 666회 입학식 개최: 입학을 환영합니다!\n\n■ 아카데미 인터뷰: 수석 입학생 칼릭스 모티머 군\n\"규칙적인 생활과 끊임없는 연습이 비결입니다. \"\n\n■ 편집부의 말\n학생 여러분의 다양한 투고와 소식을 기다립니다. 본관 2층 학생 신문부실로 원고를 보내주세요!\n게재 주기는 편집부 마음대로!",
+                "memoId": ""
+              },
+              {
+                "id": "notice_1795834736307",
+                "title": "《익명 제보》 남자 화장실 거울에 관한 이야기",
+                "coords": {
+                  "x": 13,
+                  "y": 59,
+                  "left": 13,
+                  "top": 59,
+                  "width": 28
+                },
+                "noteImage": "assets/board/06_anonymous_mirror.png",
+                "detailImage": "",
+                "text": "새벽 4시 정각, 기숙사 8층 남자 화장실 거울을 6번 두드리면 거울 속의 자신이 먼저 웃는다는 이야기를 들었습니다. 혹시 확인해 보신 분 있나요?",
+                "memoId": ""
+              }
+            ]
+          }
+        ]
+      },
+      "loc_main_stairs": {
+        "id": "loc_main_stairs",
+        "title": "중앙 계단",
+        "subtitle": "조사 지점을 눌러 단서를 찾거나 인물과 대화해 보세요.",
+        "layout": "library",
+        "exitStoryNode": "story_1795161633215",
+        "hotspots": []
       }
     },
     "characters": [
@@ -1126,7 +1637,8 @@ export const EPISODE_DATA = {
         "r": 0,
         "building": "dormitory",
         "description": "아카데미 구성원들이 생활하는 기숙사입니다.",
-        "visualOnly": true
+        "locationId": "loc_dormitory",
+        "alwaysVisible": true
       },
       {
         "key": "archive-tower",
@@ -1239,6 +1751,40 @@ export const EPISODE_DATA = {
     ],
     "mapLocations": [
       {
+        "id": "loc_dormitory",
+        "name": "기숙사",
+        "subtitle": "아카데미 학생 기숙사",
+        "icon": "🛏️",
+        "coords": {
+          "x": 30,
+          "y": 45
+        },
+        "unlocked": true,
+        "hasInvestigation": true,
+        "destinationType": "investigation",
+        "description": "아카데미 학생들이 생활하는 기숙사 건물입니다.",
+        "travelMode": "investigation"
+      },
+      {
+        "id": "loc_dormitory_hallway",
+        "parentLocationId": "loc_dormitory",
+        "name": "기숙사 복도",
+        "subtitle": "학생들의 방이 이어지는 기숙사 복도",
+        "icon": "🚪",
+        "building": "dormitory",
+        "q": 0,
+        "r": 1,
+        "coords": {
+          "x": 35,
+          "y": 50
+        },
+        "unlocked": true,
+        "hasInvestigation": true,
+        "destinationType": "investigation",
+        "description": "기숙사 방들이 나란히 이어진 복도입니다.",
+        "travelMode": "investigation"
+      },
+      {
         "id": "loc_library",
         "name": "도서관",
         "subtitle": "아카데미 중앙부에 자리한 오래된 서고",
@@ -1250,9 +1796,8 @@ export const EPISODE_DATA = {
         "unlocked": true,
         "hasInvestigation": true,
         "description": "수만 권의 고서와 마법 봉인 구역이 자리 잡은 웅장한 도서관. ",
-        "targetStoryNode": "story_1795179565179",
-        "travelMode": "story",
-        "destinationType": "story"
+        "travelMode": "investigation",
+        "destinationType": "investigation"
       },
       {
         "id": "loc_clocktower",
@@ -1281,9 +1826,8 @@ export const EPISODE_DATA = {
         "unlocked": true,
         "hasInvestigation": true,
         "description": "특유의 붉은 점토와 희귀 약초들이 자라는 정원입니다.",
-        "destinationType": "story",
-        "travelMode": "story",
-        "targetStoryNode": "story_1795179345197"
+        "destinationType": "investigation",
+        "travelMode": "investigation"
       },
       {
         "id": "loc_lab",
@@ -1297,9 +1841,8 @@ export const EPISODE_DATA = {
         "unlocked": true,
         "hasInvestigation": true,
         "description": "아카데미의 연구와 강의가 이루어지는 연구관입니다.",
-        "destinationType": "story",
-        "travelMode": "story",
-        "targetStoryNode": "story_1795202607078"
+        "destinationType": "investigation",
+        "travelMode": "investigation"
       },
       {
         "id": "loc_nebula",
@@ -1313,23 +1856,85 @@ export const EPISODE_DATA = {
         "unlocked": true,
         "hasInvestigation": true,
         "description": "아카데미 외곽에 자리한 돔형 강당. 제국의 첫 마법사가 지었다고 한다. 천장에는 빛 마법에 반응하는 조명이 달려 있다.",
-        "destinationType": "story",
-        "travelMode": "story",
-        "targetStoryNode": "story_1795180010121"
+        "destinationType": "investigation",
+        "travelMode": "investigation"
       },
       {
         "id": "loc_main",
         "name": "본관",
-        "subtitle": "약초학 강의실",
+        "subtitle": "아카데미 중앙 본관",
         "icon": "🏛️",
         "coords": {
           "x": 50,
           "y": 55
         },
         "unlocked": true,
-        "hasInvestigation": false,
-        "targetStoryNode": "story_1795161633215",
-        "description": "아카데미 중앙 본관. 약초학 강의실에서 퀴즈의 답을 맞출 수 있습니다."
+        "hasInvestigation": true,
+        "description": "아카데미 중앙 본관. 강의실, 중앙 복도, 교수 연구실 등 주요 세부 구역으로 연결됩니다.",
+        "subLocations": [
+          "loc_main_classroom",
+          "loc_main_hallway",
+          "loc_main_stairs"
+        ],
+        "destinationType": "investigation",
+        "travelMode": "investigation"
+      },
+      {
+        "id": "loc_main_classroom",
+        "parentLocationId": "loc_main",
+        "name": "약초학 강의실",
+        "subtitle": "1층 동편 실습 강의실",
+        "icon": "🌿",
+        "building": "garden",
+        "q": 1,
+        "r": -1,
+        "coords": {
+          "x": 48,
+          "y": 52
+        },
+        "unlocked": true,
+        "hasInvestigation": true,
+        "destinationType": "investigation",
+        "description": "다양한 약초 표본과 포션 조제대가 놓인 1층 강의실입니다.",
+        "travelMode": "investigation"
+      },
+      {
+        "id": "loc_main_hallway",
+        "parentLocationId": "loc_main",
+        "name": "본관 복도",
+        "subtitle": "본관 1층 메인 홀",
+        "icon": "🏛️",
+        "building": "main",
+        "q": 0,
+        "r": 1,
+        "coords": {
+          "x": 50,
+          "y": 58
+        },
+        "unlocked": true,
+        "hasInvestigation": true,
+        "destinationType": "investigation",
+        "description": "아카데미 수석 학생들의 초상화와 안내 게시판이 자리한 복도입니다.",
+        "travelMode": "investigation"
+      },
+      {
+        "id": "loc_main_stairs",
+        "parentLocationId": "loc_main",
+        "name": "중앙 계단",
+        "subtitle": "본관 1층과 2층을 잇는 중앙 석조 계단",
+        "icon": "🪜",
+        "building": "tower",
+        "q": -1,
+        "r": 0,
+        "coords": {
+          "x": 52,
+          "y": 50
+        },
+        "unlocked": true,
+        "hasInvestigation": true,
+        "destinationType": "investigation",
+        "description": "본관 상층부로 이어지는 고풍스러운 나선형 중앙 계단입니다.",
+        "travelMode": "investigation"
       },
       {
         "id": "loc_custom_1795174793503",
@@ -1351,7 +1956,7 @@ export const EPISODE_DATA = {
         "title": "도서관",
         "subtitle": "조사 지점을 눌러 단서를 찾거나 인물과 대화해 보세요.",
         "layout": "library",
-        "exitStoryNode": "story_1795192473432",
+        "exitStoryNode": "ep2_hub",
         "hotspots": [
           {
             "id": "hotspot_1795178580065",
@@ -1389,7 +1994,127 @@ export const EPISODE_DATA = {
                 "pageTitle": "ㅎ",
                 "content": "[세부타일: 약초 퀴즈 | 허기덩굴 | 허기덩굴]\n\n마른 껍질을 엮어서 늘어놓은 것처럼 보이는 이 식물은 그늘 같은 음지에서 자란다.\n줄기의 색이 잿빛이기에 눈에 잘 띄지 않으나, 근처에 가면 특유의 냄새가 나 찾을 수 있다.\n\n[기록: 허기덩굴 | clue_herb_quiz_keyword_2_rec_1 | 덩굴 식물이다.]\n"
               }
-            ]
+            ],
+            "dialogueTree": {
+              "start": {
+                "speaker": "기초 식물 도감",
+                "text": "“너 뭐야. 여기서는 빛 마법 금지인 거 몰라?”\n“네? 입학식에서는….”\n“그건 입학식에서만 그런 거고. 보통은 다들 숨을 곳이 필요할 때 여기 와서 할 일을 한다고. 가만 보니 너, 신입생이구나?”\n“네.”\n“이름이 뭐야? 난 (강당의 선배 이름)이야.”\n“레이든 부르크입니다.”\n“그래, 레이든. 이제 그 빛 좀 꺼줄래? 다들 여기를 쳐다보잖아.”\n“아, 네…! 그런데 불을 끄면 하나도 안 보이는데요.”\n“에휴, 그러니까. 안 보여서 다들 숨어 있는 거라고.”\n“왜 숨나요?”\n“그건 과제를 못해서… 아니, 아니다. 자, 이거 얼른 받아서 마셔. 시선 끌리니까.”\n\n[아이템: 반딧물 포션 | 먹으면 어두운 곳도 잘 볼 수 있다. | 🧪]\n\n[아이템사용: 반딧물 포션 | 반딧물 포션을(를) 사용하여 상호작용했습니다. | 🧪]\n\"신입생이니까 특별히 줄게. 원래는 비싸게 파는 건데….”\n\"우와, 빛을 꺼도 앞이 보이네요? 감사합니다!”\n“그래, 이제 빨리 가 봐. 이목이 끌려서 곤란하다고.”\n“어, 저기, 물어볼 게….”\n",
+                "options": [
+                  {
+                    "text": "새로운 질문 1",
+                    "nextNode": "q_1795254288939"
+                  },
+                  {
+                    "text": "새로운 질문 2",
+                    "nextNode": "q_1795254290264"
+                  },
+                  {
+                    "text": "새로운 질문 3",
+                    "nextNode": "q_1795254296730"
+                  },
+                  {
+                    "text": "새로운 질문 4",
+                    "nextNode": "q_1795254297197"
+                  },
+                  {
+                    "text": "새로운 질문 5",
+                    "nextNode": "q_1795254297547"
+                  },
+                  {
+                    "text": "새로운 질문 6",
+                    "nextNode": "q_1795254309647"
+                  },
+                  {
+                    "text": "대화를 마친다.",
+                    "nextNode": "exit"
+                  }
+                ]
+              },
+              "q_1795254288939": {
+                "speaker": "기초 식물 도감",
+                "text": "답변 내용을 입력하세요.",
+                "options": [
+                  {
+                    "text": "다른 질문을 한다.",
+                    "nextNode": "start"
+                  },
+                  {
+                    "text": "대화를 마친다.",
+                    "nextNode": "exit"
+                  }
+                ]
+              },
+              "q_1795254290264": {
+                "speaker": "기초 식물 도감",
+                "text": "답변 내용을 입력하세요.",
+                "options": [
+                  {
+                    "text": "다른 질문을 한다.",
+                    "nextNode": "start"
+                  },
+                  {
+                    "text": "대화를 마친다.",
+                    "nextNode": "exit"
+                  }
+                ]
+              },
+              "q_1795254296730": {
+                "speaker": "기초 식물 도감",
+                "text": "답변 내용을 입력하세요.",
+                "options": [
+                  {
+                    "text": "다른 질문을 한다.",
+                    "nextNode": "start"
+                  },
+                  {
+                    "text": "대화를 마친다.",
+                    "nextNode": "exit"
+                  }
+                ]
+              },
+              "q_1795254297197": {
+                "speaker": "기초 식물 도감",
+                "text": "답변 내용을 입력하세요.",
+                "options": [
+                  {
+                    "text": "다른 질문을 한다.",
+                    "nextNode": "start"
+                  },
+                  {
+                    "text": "대화를 마친다.",
+                    "nextNode": "exit"
+                  }
+                ]
+              },
+              "q_1795254297547": {
+                "speaker": "기초 식물 도감",
+                "text": "답변 내용을 입력하세요.",
+                "options": [
+                  {
+                    "text": "다른 질문을 한다.",
+                    "nextNode": "start"
+                  },
+                  {
+                    "text": "대화를 마친다.",
+                    "nextNode": "exit"
+                  }
+                ]
+              },
+              "q_1795254309647": {
+                "speaker": "기초 식물 도감",
+                "text": "답변 내용을 입력하세요.",
+                "options": [
+                  {
+                    "text": "다른 질문을 한다.",
+                    "nextNode": "start"
+                  },
+                  {
+                    "text": "대화를 마친다.",
+                    "nextNode": "exit"
+                  }
+                ]
+              }
+            }
           }
         ],
         "bgImage": "assets/images/scenes/library_bg.jpg"
@@ -1399,7 +2124,7 @@ export const EPISODE_DATA = {
         "title": "정원",
         "subtitle": "싱그러운 정원.",
         "layout": "garden",
-        "exitStoryNode": "story_1795192473432",
+        "exitStoryNode": "ep2_hub",
         "hotspots": [
           {
             "id": "hotspot_garden_clay",
@@ -1468,7 +2193,7 @@ export const EPISODE_DATA = {
         "title": "지하 연금술 연구실",
         "subtitle": "실험대와 연구 기록을 살펴보세요.",
         "layout": "laboratory",
-        "exitStoryNode": "story_1795192473432",
+        "exitStoryNode": "ep2_hub",
         "hotspots": [
           {
             "id": "hotspot_lab_notes",
@@ -1519,7 +2244,7 @@ export const EPISODE_DATA = {
         "subtitle": "불 꺼진 네블라 홀.",
         "layout": "library",
         "bgImage": "assets/images/scenes/nebula_bg.jpg",
-        "exitStoryNode": "story_1795192473432",
+        "exitStoryNode": "ep2_hub",
         "hotspots": [
           {
             "id": "hotspot_1795188613657",
@@ -1530,15 +2255,40 @@ export const EPISODE_DATA = {
               "y": 80
             },
             "icon": "images/elena_avatar.png",
-            "image": "images/elena.png",
-            "monologue": "선배인가?",
+            "monologue": "",
             "characterName": "에밀리",
             "characterRole": "네블라 홀에서 만난 선배.",
+            "hideIfFlags": [
+              "chose_forward_in_nebula"
+            ],
             "dialogueTree": {
               "start": {
                 "speaker": "에밀리",
                 "text": "“너 뭐야. 여기서는 빛 마법 금지인 거 몰라?”\n“네? 입학식에서는….”\n“그건 입학식에서만 그런 거고. 보통은 다들 숨을 곳이 필요할 때 여기 와서 할 일을 한다고. 가만 보니 너, 신입생이구나?”\n“네.”\n“이름이 뭐야? 난 에밀리야.”\n“레이든 부르크입니다.”\n“그래, 레이든. 이제 그 빛 좀 꺼줄래? 다들 여기를 쳐다보잖아.”\n“아, 네…! 그런데 불을 끄면 하나도 안 보이는데요.”\n“에휴, 그러니까. 안 보여서 다들 숨어 있는 거라고.”\n“왜 숨나요?”\n“그건 과제를 못해서… 아니, 아니다. 자, 이거 얼른 받아서 마셔. 시선 끌리니까.”\n\n[아이템: 반딧물 포션 | 먹으면 어두운 곳도 잘 볼 수 있다. | 🧪]\n\n[아이템사용: 반딧물 포션 | 반딧물 포션을(를) 사용하여 상호작용했습니다. | 🧪]\n\"신입생이니까 특별히 줄게. 원래는 비싸게 파는 건데….”\n\"우와, 빛을 꺼도 앞이 보이네요? 감사합니다!”\n“그래, 이제 빨리 가 봐. 이목이 끌려서 곤란하다고.”\n“어, 저기, 물어볼 게….”",
                 "options": [
+                  {
+                    "text": "잠깐만요!",
+                    "nextNode": "q_1795259236049",
+                    "condition": {
+                      "stat": {
+                        "social": 4
+                      }
+                    }
+                  },
+                  {
+                    "text": "대화를 마친다.",
+                    "nextNode": "exit"
+                  }
+                ]
+              },
+              "q_1795259236049": {
+                "speaker": "에밀리",
+                "text": "\"뭐야, 바빠 죽겠는데.\"\n\"그러지 말고, 이 퀴즈 한 번만 봐주시면 안될까요?\"\n\"아, 허비스 교수님이 낸 퀴즈야? 입학식 첫 날의 악몽이 떠오르네.... 정답을 못 맞추면....\"\n\"못 맞추면?\"\n\"그건 말해줄 수 없지만 힌트는 줄게. 독초는 아니고, 반짝이는 식물일 거야. 교수님은 발광 식물을 제일 좋아하시거든.\"\n\n[단서: 독초 X | 약초 퀴즈 | 독성이 없는 식물이어야 한다.]\n[단서: 반짝임 | 약초 퀴즈 | 반짝여야 한다.]\n\n\"이제 됐지? 너무 간절해 보여서 특별히 알려주는 거야.\"\n\"감사합니다!\"\n\"그래, 나는 이만 가볼게.\"",
+                "options": [
+                  {
+                    "text": "다른 질문을 한다.",
+                    "nextNode": "start"
+                  },
                   {
                     "text": "대화를 마친다.",
                     "nextNode": "exit"
@@ -1547,7 +2297,8 @@ export const EPISODE_DATA = {
               }
             },
             "memoId": "char_elena",
-            "characterId": "char_elena"
+            "characterId": "char_elena",
+            "image": "images/elena.png"
           },
           {
             "id": "hotspot_1795194907673",
@@ -1559,7 +2310,267 @@ export const EPISODE_DATA = {
             },
             "icon": "📜",
             "monologue": "아름다움이나 허기를 위해서 존재하지 않는다니.\n아름다움...식물...꽃?\n꽃이 아니라는 거 아닐까?\n\n[스탯: 관찰력 +1 | 스스로 생각해냈습니다.]\n\n[단서: 꽃 X | 약초 퀴즈 | 꽃이 아니다.]\n",
-            "inspectText": "여긴 지옥이야. 얼른 도망쳐! 신입생에게. \n추신. 약초학 퀴즈 받았지? 퀴즈 문장에 정답이 다 들어 있을 거야.\n나는 메모해 둔 퀴즈를 다시 읽었다.\n"
+            "inspectText": "여긴 지옥이야. 얼른 도망쳐! 신입생에게. \n*추신. 약초학 퀴즈 받았지? 퀴즈 문장에 정답이 다 들어 있을 거야.*\n나는 메모해 둔 퀴즈를 다시 읽었다.\n"
+          }
+        ]
+      },
+      "loc_main_classroom": {
+        "id": "loc_main_classroom",
+        "title": "약초학 강의실",
+        "subtitle": "조사 지점을 눌러 단서를 찾거나 인물과 대화해 보세요.",
+        "layout": "garden",
+        "exitStoryNode": "ep2_hub",
+        "hotspots": []
+      },
+      "loc_main_hallway": {
+        "id": "loc_main_hallway",
+        "title": "본관 복도",
+        "subtitle": "조사 지점을 눌러 단서를 찾거나 인물과 대화해 보세요.",
+        "layout": "library",
+        "exitStoryNode": "ep2_hub",
+        "hotspots": [
+          {
+            "id": "hotspot_main_hallway_notice",
+            "title": "아카데미 중앙 게시판",
+            "type": "board",
+            "coords": {
+              "x": 75,
+              "y": 45
+            },
+            "icon": "📌",
+            "boardSubtitle": "부착된 쪽지와 공고문을 터치하여 상세 내용을 확인하세요.",
+            "boardBgImage": "assets/board/00_board_bg.png",
+            "monologue": "",
+            "notes": [
+              {
+                "id": "notice_01_welcome",
+                "title": "《전체 공지》 신입생 여러분을 환영합니다!",
+                "coords": {
+                  "x": 13,
+                  "y": 28,
+                  "left": 13,
+                  "top": 28,
+                  "width": 29
+                },
+                "noteImage": "assets/board/01_notice_welcome.png",
+                "detailImage": "assets/board/01_notice_welcome.png",
+                "text": "[노바리스 아카데미 학사 행정처]\n\n노바리스 아카데미에 입학하신 모든 신입생 여러분을 진심으로 환영합니다!\n",
+                "memoId": ""
+              },
+              {
+                "id": "notice_02_club_relic",
+                "title": "《동아리 홍보》 고대 유물 연구회 신입 부원 모집",
+                "coords": {
+                  "x": 52,
+                  "y": 5.5,
+                  "left": 52,
+                  "top": 5.5,
+                  "width": 35
+                },
+                "noteImage": "assets/board/02_club_relic_research.png",
+                "detailImage": "assets/board/02_club_relic_research.png",
+                "text": "[중앙 동아리 '고대 유물 연구회' 신입 부원 대모집]\n\n오래된 유물과 정체불명의 마도구에 관심이 있는 학생을 모집합니다. 작동 여부는 보장하지 않습니다.\n\n관심 있는 분은 아래 부엉이 주소를 떼어가세요.",
+                "memoId": ""
+              },
+              {
+                "id": "notice_04_no_pranks",
+                "title": "《주의》 기숙사 복도에서 마법을 이용한 장난 금지",
+                "coords": {
+                  "x": 13,
+                  "y": 10,
+                  "left": 13,
+                  "top": 10,
+                  "width": 34
+                },
+                "noteImage": "assets/board/04_warning_no_pranks.png",
+                "detailImage": "assets/board/04_warning_no_pranks.png",
+                "text": "[기숙사 공지]\n\n최근 기숙사 복도에서 학생들의 신발이 개구리로 변하는 사건이 발생했습니다. \n마법을 이용한 장난 행위를 엄격히 금지합니다.",
+                "memoId": ""
+              },
+              {
+                "id": "notice_08_academic_warning",
+                "title": "《학사 경고》 지난 학기 학사 경고 대상자 통보",
+                "coords": {
+                  "x": 61,
+                  "y": 54,
+                  "left": 61,
+                  "top": 54,
+                  "width": 26
+                },
+                "noteImage": "assets/board/08_academic_warning.png",
+                "detailImage": "assets/board/08_academic_warning.png",
+                "text": "발신: 학사관리처\n대상: 지난 학기 학사 경고 기준에 해당하는 재학생\n \n이번 학기 성적 평가 결과, 학사 경고 기준에 해당하는 학생들에게 개별 통보를 진행합니다. 다음 중 하나 이상의 항목에 해당하는 학생은 학사 경고 대상자로 분류됩니다.\n \n- 전체 평점이 다음 학기 진학 기준에 미달한 경우\n- 필수 마법학 과목에서 낙제한 경우\n- 실습 수업의 무단 결석 횟수가 기준을 초과한 경우\n- 마력 제어 실습 평가에서 반복적으로 불합격한 경우\n \n학사 경고를 받은 학생은 다음 학기 수강 신청 시 학사관리처의 별도 승인을 받아야 합니다. 또한 학업 상담 및 지정 보충 수업에 반드시 참여해야 합니다.\n \n※ 유의 사항\n학사 경고가 누적될 경우 일정 기간 수강 학점이 제한될 수 있습니다.\n3회 누적 시 학칙에 따라 제적 심의 대상이 됩니다.\n실습 과목의 성적 미달로 경고를 받은 학생은 별도의 교육을 이수해야 합니다.\n \n학사 관리처는 학생 여러분의 성실한 학업 이수를 바랍니다.\n \n이상.\n",
+                "memoId": ""
+              },
+              {
+                "id": "notice_10_novaris_newsletter",
+                "title": "《노바리스 소식지》 아카데미 소식지",
+                "coords": {
+                  "x": 58,
+                  "y": 75,
+                  "left": 58,
+                  "top": 75,
+                  "width": 30
+                },
+                "noteImage": "assets/board/10_novaris_newsletter.png",
+                "detailImage": "assets/board/10_novaris_newsletter.png",
+                "text": "[노바리스 아카데미 소식지]\n\n■ 최근의 주요 소식\n- 허비스 교수님의 약초학 퀴즈: 올해의 정답은 용비늘풀이었다. 맞춘 학생은 추천 입학생 레이든 부르크로 밝혀져. 그는 누구인가? 곧 취재 예정!\n\n■ 아카데미 인터뷰: 수석 입학생 칼릭스 모티머 군\n\"...지금 좀 심란하니 비켜주시죠.\"\n\n■ 편집부의 말\n학생 여러분의 다양한 투고와 소식을 기다립니다. 본관 2층 학생 신문부실로 원고를 보내주세요!\n게재 주기는 편집부 마음대로!",
+                "memoId": ""
+              },
+              {
+                "id": "notice_1795834736307",
+                "title": "《익명 제보》 남자 화장실 거울에 관한 이야기",
+                "coords": {
+                  "x": 13,
+                  "y": 59,
+                  "left": 13,
+                  "top": 59,
+                  "width": 28
+                },
+                "noteImage": "assets/board/06_anonymous_mirror.png",
+                "detailImage": "",
+                "text": "새벽 4시 정각, 기숙사 8층 남자 화장실 거울을 6번 두드리면 거울 속의 자신이 먼저 웃는다는 이야기를 들었습니다. 혹시 확인해 보신 분 있나요?",
+                "memoId": ""
+              },
+              {
+                "id": "notice_1795835070099",
+                "title": "<허위사실 유포에 대한 건>",
+                "coords": {
+                  "x": 18.8,
+                  "y": 69.2,
+                  "left": 18.8,
+                  "top": 69.2,
+                  "width": 16
+                },
+                "noteImage": "assets/board/07_warning_rumor.png",
+                "detailImage": "",
+                "text": "기숙사 8층은 없습니다. 다들 공부하느라 지쳤나 봐요. ^^\n\np.s. 이 쪽지 붙인 사람은 기숙사 사감실로 와라.",
+                "memoId": ""
+              },
+              {
+                "id": "notice_1795835176457",
+                "title": "《새 공고》 제목을 입력하세요",
+                "coords": {
+                  "x": 59,
+                  "y": 38,
+                  "left": 59,
+                  "top": 38,
+                  "width": 17
+                },
+                "noteImage": "assets/board/09_sell_magic_books.png",
+                "detailImage": "",
+                "text": "- 판매 물품: 『기초 마법학 개론』 외 4권\n- 가격: 12실 (일괄 구매 시)\n1학년 때 사용한 교재 정리하려 합니다.\n필기, 밑줄 조금씩 있지만 내용 확인에는 지장 X\n거래 희망자는 네블라 홀 가장 으슥한 구석으로 와 주시길.",
+                "memoId": ""
+              }
+            ]
+          }
+        ]
+      },
+      "loc_main_stairs": {
+        "id": "loc_main_stairs",
+        "title": "중앙 계단",
+        "subtitle": "조사 지점을 눌러 단서를 찾거나 인물과 대화해 보세요.",
+        "layout": "library",
+        "exitStoryNode": "ep2_hub",
+        "hotspots": []
+      },
+      "loc_dormitory": {
+        "id": "loc_dormitory",
+        "title": "기숙사",
+        "subtitle": "조사 지점을 눌러 단서를 찾거나 인물과 대화해 보세요.",
+        "layout": "library",
+        "exitStoryNode": "ep2_hub",
+        "hotspots": []
+      },
+      "loc_dormitory_hallway": {
+        "id": "loc_dormitory_hallway",
+        "title": "기숙사 복도",
+        "subtitle": "조사 지점을 눌러 단서를 찾거나 인물과 대화해 보세요.",
+        "layout": "library",
+        "exitStoryNode": "ep2_hub",
+        "hotspots": [
+          {
+            "id": "hotspot_ep2_calyx",
+            "title": "칼릭스",
+            "type": "character",
+            "coords": {
+              "x": 32,
+              "y": 65
+            },
+            "icon": "🙎🏼‍♂️",
+            "characterName": "칼릭스",
+            "characterRole": "수석 입학생 · 룸메이트",
+            "characterId": "char_칼릭스",
+            "memoId": "char_칼릭스",
+            "monologue": "",
+            "dialogueTree": {
+              "start": {
+                "speaker": "칼릭스",
+                "text": "“기숙사 복도에서 뭘 그렇게 찾고 있지?”",
+                "options": [
+                  {
+                    "text": "대화를 마친다.",
+                    "nextNode": "exit"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "hotspot_ep2_closed_box",
+            "title": "꽉 막힌 상자",
+            "type": "inspect",
+            "coords": {
+              "x": 68,
+              "y": 74
+            },
+            "icon": "📦",
+            "characterName": "상자 안의 선배",
+            "monologue": "",
+            "dialogueTree": {
+              "start": {
+                "speaker": "상자 안의 선배",
+                "text": "“여기야, 여기! 좀 꺼내줘!”\n단단히 닫힌 상자 안에서 다급한 목소리가 들려온다.\n상자 앞면의 걸쇠가 미로처럼 복잡하게 맞물려 있다.",
+                "options": [
+                  {
+                    "text": "상자의 걸쇠를 풀어 선배를 꺼내준다.",
+                    "puzzleId": "puzzle_sample_1",
+                    "onSuccessNode": "opened",
+                    "onSkipNode": "skipped"
+                  },
+                  {
+                    "text": "잠시 물러선다.",
+                    "nextNode": "exit"
+                  }
+                ]
+              },
+              "opened": {
+                "speaker": "상자 안의 선배",
+                "text": "철컥! 걸쇠가 풀리며 상자 뚜껑이 열렸다.\n“휴, 살았다! 덕분에 살았어, 후배님!”",
+                "options": [
+                  {
+                    "text": "대화를 마친다.",
+                    "nextNode": "exit"
+                  }
+                ]
+              },
+              "skipped": {
+                "speaker": "상자 안의 선배",
+                "text": "“으악, 아직 안 열렸어! 조금만 더 힘내서 풀어줘!”",
+                "options": [
+                  {
+                    "text": "다시 시도해본다.",
+                    "puzzleId": "puzzle_sample_1",
+                    "onSuccessNode": "opened",
+                    "onSkipNode": "skipped"
+                  },
+                  {
+                    "text": "나중에 다시 와서 연다.",
+                    "nextNode": "exit"
+                  }
+                ]
+              }
+            }
           }
         ]
       }
@@ -1569,7 +2580,7 @@ export const EPISODE_DATA = {
         "id": "char_laiden",
         "category": "character",
         "title": "프라마",
-        "icon": "🕵️",
+        "icon": "👨🏻‍🦰",
         "summary": "공간 마법학 교수.",
         "description": "빨간 머리 마법사가 교수였다니.",
         "relatedEpisode": "",
@@ -1582,7 +2593,7 @@ export const EPISODE_DATA = {
         "id": "char_칼릭스",
         "category": "character",
         "title": "칼릭스",
-        "icon": "🕵️",
+        "icon": "🙎🏼‍♂️",
         "summary": "수석 입학생",
         "description": "수석 입학생.\n나의 룸메이트다.",
         "relatedEpisode": "ep1",
@@ -1602,9 +2613,9 @@ export const EPISODE_DATA = {
         "relatedEpisode": "ep1",
         "unlockedByDefault": false,
         "keywords": [
-          "에밀리",
-          "선배",
-          "네블라 홀"
+          "엘레나",
+          "사서",
+          "도서관"
         ]
       }
     ]

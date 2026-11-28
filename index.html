@@ -2,9 +2,15 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
+  <script>
+    // file:// 프로토콜로 열렸을 때 오프라인 개발 서버(localhost:8080)로 자동 이동
+    if (window.location.protocol === 'file:') {
+      window.location.replace('http://localhost:8080/index.html' + window.location.search + window.location.hash);
+    }
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>아카데미생의 주머니는 이세계 오파츠 상점</title>
-  <link rel="stylesheet" href="css/style.css?v=20261127_1320">
+  <link rel="stylesheet" href="css/style.css?v=20261128_1200">
   <!-- Web Fonts for Korean story text and interface controls -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -138,6 +144,14 @@
             <span class="btn-text-wrap">
               <span class="btn-title">제1화부터 새로 시작하기</span>
               <span class="btn-subtext">처음 도입부부터 다시 플레이</span>
+            </span>
+          </button>
+
+          <button type="button" id="btn-home-start-ep2" class="home-btn btn-new-game" style="border-color: #6366f1; background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);">
+            <span class="btn-icon">🌙</span>
+            <span class="btn-text-wrap">
+              <span class="btn-title" style="color: #312e81;">2회차부터 플레이하기</span>
+              <span class="btn-subtext" style="color: #4338ca;">제2장 기숙사부터 시작 (1회차 단서 해금 · 손전등만 소지)</span>
             </span>
           </button>
 
@@ -343,6 +357,130 @@
     </div>
   </div>
 
+  <!-- B-3. Sliding Block Puzzle Modal (Hotel Dusk Monochrome Rush Hour Mini-Game) -->
+  <div id="puzzle-modal" class="puzzle-modal hidden" role="dialog" aria-modal="true" aria-label="슬라이딩 블록 퍼즐">
+    <div class="puzzle-backdrop"></div>
+    <div class="puzzle-window">
+      <header class="puzzle-header">
+        <div class="puzzle-header-title-box">
+          <span class="puzzle-badge">🧩 퍼즐 미니게임</span>
+          <h3 id="puzzle-title" class="puzzle-title">잠금장치 해제</h3>
+          <p id="puzzle-subtitle" class="puzzle-subtitle">걸쇠들을 밀어내어 열쇠 블록을 오른쪽 출구로 빼내세요.</p>
+        </div>
+        <button type="button" id="puzzle-close-btn" class="puzzle-close-btn" aria-label="퍼즐 닫기">✕</button>
+      </header>
+
+      <div class="puzzle-meta-bar">
+        <div class="puzzle-meta-item">
+          <span class="puzzle-meta-label">이동 횟수:</span>
+          <span id="puzzle-move-count" class="puzzle-meta-val">0</span>
+        </div>
+        <div class="puzzle-meta-hint">
+          <span class="puzzle-hint-icon">💡</span>
+          <span id="puzzle-hint-text">검은색 열쇠 블록을 우측 출구(EXIT) 홈으로 밀어내세요.</span>
+        </div>
+      </div>
+
+      <div class="puzzle-board-wrapper">
+        <div class="puzzle-board-frame">
+          <div id="puzzle-board" class="puzzle-board">
+            <!-- 6x6 grid background cells -->
+            <div class="puzzle-grid-cells"></div>
+            <!-- Dynamic sliding blocks rendered here -->
+            <div id="puzzle-blocks-container" class="puzzle-blocks-container"></div>
+          </div>
+          <!-- Exit cutout notch on row 2 right wall -->
+          <div class="puzzle-exit-notch" aria-label="출구">
+            <span class="exit-arrow">▶</span>
+            <span class="exit-label">EXIT</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Puzzle Complete Banner (shown upon win) -->
+      <div id="puzzle-complete-banner" class="puzzle-complete-banner hidden">
+        <div class="complete-message-box">
+          <span class="complete-icon">🔓</span>
+          <h4 class="complete-title">잠금장치가 풀렸습니다!</h4>
+          <p class="complete-desc">모든 걸쇠를 정확히 맞추었습니다.</p>
+          <button type="button" id="puzzle-complete-confirm-btn" class="puzzle-action-btn primary-btn">확인 및 대화 진행</button>
+        </div>
+      </div>
+
+      <footer class="puzzle-footer">
+        <button type="button" id="puzzle-reset-btn" class="puzzle-btn puzzle-btn-reset">
+          <span class="btn-icon">🔄</span> 초기화
+        </button>
+        <button type="button" id="puzzle-skip-btn" class="puzzle-btn puzzle-btn-skip">
+          <span class="btn-icon">🏳️</span> 포기하기
+        </button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- B-4. Mobile Portrait Bulletin Board Modal (#bulletin-board-modal) -->
+  <div id="bulletin-board-modal" class="bulletin-board-modal hidden" role="dialog" aria-modal="true" aria-label="게시판">
+    <div class="bulletin-board-backdrop"></div>
+    <div class="bulletin-board-window">
+      <header class="bulletin-board-header">
+        <div class="bulletin-board-header-title-box">
+          <span class="bulletin-board-badge">📌 공지 게시판</span>
+          <h3 id="bulletin-board-title" class="bulletin-board-title">아카데미 안내 게시판</h3>
+          <p id="bulletin-board-subtitle" class="bulletin-board-subtitle">부착된 쪽지와 공고문을 터치하여 상세 내용을 확인하세요.</p>
+        </div>
+        <button type="button" id="bulletin-board-close-btn" class="bulletin-board-close-btn" aria-label="게시판 닫기">✕</button>
+      </header>
+
+      <div class="bulletin-board-body">
+        <div id="bulletin-board-surface" class="bulletin-board-surface">
+          <!-- Fallback monochrome sketch background or custom boardBgImage -->
+          <div id="bulletin-board-bg" class="bulletin-board-bg"></div>
+          <!-- Pinned notes/items container -->
+          <div id="bulletin-board-notes" class="bulletin-board-notes"></div>
+        </div>
+      </div>
+
+      <footer class="bulletin-board-footer">
+        <button type="button" id="bulletin-board-close-bottom-btn" class="bulletin-board-bottom-close-btn">게시판 닫기</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- B-5. Bulletin Board Large Detail Popup Modal (#bulletin-note-modal) -->
+  <div id="bulletin-note-modal" class="bulletin-note-modal hidden" role="dialog" aria-modal="true" aria-label="게시물 상세">
+    <div class="bulletin-note-backdrop"></div>
+    <div class="bulletin-note-window">
+      <header class="bulletin-note-header">
+        <div class="bulletin-note-header-title-box">
+          <span id="bulletin-note-badge" class="bulletin-note-badge">📜 부착된 공고문</span>
+          <h3 id="bulletin-note-title" class="bulletin-note-title">공고 제목</h3>
+          <p id="bulletin-note-meta" class="bulletin-note-meta">게시판에서 확인한 기록</p>
+        </div>
+        <button type="button" id="bulletin-note-close-btn" class="bulletin-note-close-btn" aria-label="상세 닫기">✕</button>
+      </header>
+
+      <div class="bulletin-note-body">
+        <!-- Optional detailImage -->
+        <div id="bulletin-note-image-box" class="bulletin-note-image-box hidden">
+          <img id="bulletin-note-image" class="bulletin-note-image" src="" alt="게시물 이미지">
+        </div>
+
+        <!-- Full Korean text -->
+        <div id="bulletin-note-text" class="bulletin-note-text"></div>
+
+        <!-- Linked memo unlock banner -->
+        <div id="bulletin-note-memo-banner" class="bulletin-note-memo-banner hidden">
+          <span class="memo-banner-icon">💡</span>
+          <span id="bulletin-note-memo-text" class="memo-banner-text">수첩에 새로운 단서가 등록되었습니다.</span>
+        </div>
+      </div>
+
+      <footer class="bulletin-note-footer">
+        <button type="button" id="bulletin-note-close-bottom-btn" class="bulletin-note-bottom-close-btn">확인 (닫기)</button>
+      </footer>
+    </div>
+  </div>
+
   <!-- C. 4 Pocket Panels Drawer / Modal -->
   <div id="pocket-drawer-modal" class="pocket-drawer-modal hidden" role="dialog" aria-modal="true" aria-label="주머니 보관함">
     <div class="drawer-panel-container">
@@ -407,9 +545,15 @@
         <div class="map-container">
           <div class="map-schematic-view">
             <header class="academy-map-heading">
-              <div class="academy-map-heading-text">
-                <h3>노바리스 아카데미</h3>
-                <span>NOVARIS ACADEMY</span>
+              <div class="academy-map-heading-left">
+                <button type="button" id="map-back-to-world-btn" class="map-back-to-world-btn hidden" title="상위 지도로 돌아가기">
+                  <span class="back-arrow">←</span>
+                  <span>상위 지도로</span>
+                </button>
+                <div class="academy-map-heading-text">
+                  <h3 id="academy-map-heading-title">노바리스 아카데미</h3>
+                  <span id="academy-map-heading-subtitle">NOVARIS ACADEMY</span>
+                </div>
               </div>
               <button type="button" id="map-return-story-btn" class="map-return-story-btn" title="어떻게 할까?">
                 <span aria-hidden="true">💭</span>
@@ -497,6 +641,7 @@
         <button type="button" class="author-editor-tab is-active" data-author-tab="story" role="tab" aria-selected="true">본문 · 선택지</button>
         <button type="button" class="author-editor-tab" data-author-tab="character" role="tab" aria-selected="false">인물</button>
         <button type="button" class="author-editor-tab" data-author-tab="investigation" role="tab" aria-selected="false">🔍 조사 장면 (대화·상호작용)</button>
+        <button type="button" class="author-editor-tab" data-author-tab="board" role="tab" aria-selected="false">📌 게시판 관리</button>
         <button type="button" class="author-editor-tab" data-author-tab="map" role="tab" aria-selected="false">지도</button>
         <button type="button" class="author-editor-tab" data-author-tab="memo" role="tab" aria-selected="false">🗂️ 타일 관리 (메모·단서)</button>
         <button type="button" class="author-editor-tab" data-author-tab="inventory" role="tab" aria-selected="false">소지품</button>
@@ -573,6 +718,6 @@
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
   <!-- Main ES6 Entry Point -->
-  <script type="module" src="js/app.js?v=20261121_1900"></script>
+  <script type="module" src="js/app.js?v=20261128_1300"></script>
 </body>
 </html>

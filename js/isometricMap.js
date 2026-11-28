@@ -22,7 +22,8 @@ export const MAP_TILES = [
     "r": 0,
     "building": "dormitory",
     "description": "아카데미 구성원들이 생활하는 기숙사입니다.",
-    "visualOnly": true
+    "locationId": "loc_dormitory",
+    "alwaysVisible": true
   },
   {
     "key": "archive-tower",
@@ -206,7 +207,7 @@ function appendShape(parent, name, attributes) {
 function drawRaisedTile(parent, isCurrent) {
   const vertices = hexVerts(0, 0, R_DRAW);
   const sideFills = isCurrent
-    ? { 'side-left': '#B9B9B9', 'side-mid': '#A8A8A8', 'side-right': '#969696' }
+    ? { 'side-left': '#757575', 'side-mid': '#5E5E5E', 'side-right': '#484848' }
     : { 'side-left': '#E5E5E5', 'side-mid': '#D0D0D0', 'side-right': '#BDBDBD' };
 
   sideFacesSVG(vertices).forEach(({ className, points }) => {
@@ -223,7 +224,7 @@ function drawRaisedTile(parent, isCurrent) {
   appendShape(parent, 'polygon', {
     class: 'iso-tile-top',
     points: ptsStr(vertices),
-    fill: isCurrent ? '#E0E0E0' : '#FFFFFF',
+    fill: isCurrent ? '#9E9E9E' : '#FFFFFF',
     stroke: '#111111',
     'stroke-width': '1.6',
     'stroke-linejoin': 'round'
@@ -327,54 +328,117 @@ function drawBuilding(parent, type) {
 }
 
 export class IsometricMap {
-  constructor({ layerEl, isLocationUnlocked, onTravelToLocation, onCannotTravel, onSetCurrentTile }) {
+  constructor({ layerEl, isLocationUnlocked, onTravelToLocation, onCannotTravel, onSetCurrentTile, playAudio }) {
     this.layer = layerEl;
     this.isLocationUnlocked = isLocationUnlocked;
     this.onTravelToLocation = onTravelToLocation;
     this.onCannotTravel = onCannotTravel;
     this.onSetCurrentTile = onSetCurrentTile;
+    this.playAudio = playAudio || null;
     this.selectedKey = null;
     this.tilesByKey = new Map();
+    this.subTilesByKey = new Map();
+    this.currentLevel = 'world'; // 'world' | 'subregion'
+    this.activeParentTile = null;
+    this.rawLocations = [];
+
+    // Top-left Return button
+    const backBtn = document.getElementById('map-back-to-world-btn');
+    if (backBtn && !backBtn.dataset.boundClick) {
+      backBtn.dataset.boundClick = 'true';
+      backBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.collapseSubRegion();
+      });
+    }
+
+    // Background click on map SVG to collapse sub-region back to world map
+    const svgEl = document.getElementById('academy-map-svg');
+    if (svgEl && !svgEl.dataset.boundBgClick) {
+      svgEl.dataset.boundBgClick = 'true';
+      svgEl.addEventListener('click', (e) => {
+        if (this.currentLevel !== 'subregion') return;
+        // Do not collapse if clicking on an active built sub-region tile or UI buttons
+        if (e.target.closest('.iso-subregion-tile.is-built')) return;
+        if (e.target.closest('.academy-map-action-btn') || e.target.closest('#map-back-to-world-btn')) return;
+        this.collapseSubRegion();
+      });
+    }
 
     const descBox = document.getElementById('academy-map-description');
-    if (descBox && !descBox.dataset.boundClick) {
-      descBox.dataset.boundClick = 'true';
-      descBox.addEventListener('click', (e) => {
-        if (e.target.closest('.academy-map-action-btn')) return;
-        const selectedTile = this.tilesByKey.get(this.selectedKey);
-        if (selectedTile?.canTravel && !selectedTile.isCurrent) {
-          this.onTravelToLocation(selectedTile.location);
-        } else if (selectedTile) {
-          this.onCannotTravel?.(selectedTile);
-        }
-      });
+    if (descBox && !descBox.dataset.boundKeyboard) {
+      descBox.dataset.boundKeyboard = 'true';
       descBox.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          const selectedTile = this.tilesByKey.get(this.selectedKey);
-          if (selectedTile?.canTravel && !selectedTile.isCurrent) {
-            this.onTravelToLocation(selectedTile.location);
-          } else if (selectedTile) {
-            this.onCannotTravel?.(selectedTile);
+          const currentTile = (this.currentLevel === 'subregion')
+            ? this.subTilesByKey.get(this.selectedKey)
+            : this.tilesByKey.get(this.selectedKey);
+
+          if (this.currentLevel === 'world' && currentTile?.hasSubLocations) {
+            this.expandSubRegion(currentTile);
+          } else if (currentTile?.canTravel && !currentTile.isCurrent) {
+            this.onTravelToLocation(currentTile.location);
+          } else if (currentTile) {
+            this.onCannotTravel?.(currentTile);
           }
         }
       });
     }
   }
 
-  render(locations, currentLocationId, currentMapTileKey = null) {
-    const locationById = new Map(locations.map((location) => [location.id, location]));
+  render(locations, currentLocationId = null, currentMapTileKey = null) {
+    this.rawLocations = locations || [];
+    this.currentLocationId = (currentLocationId !== undefined && currentLocationId !== null)
+      ? currentLocationId
+      : this.currentLocationId;
+    this.currentMapTileKey = currentMapTileKey;
+
+    if (this.currentLevel === 'subregion') {
+      this.collapseSubRegion(true);
+    }
+
+    const locationById = new Map(this.rawLocations.map((location) => [location.id, location]));
     const validCurrentTileKey = MAP_TILES.some((tile) => tile.key === currentMapTileKey)
       ? currentMapTileKey
       : null;
+
     const tiles = MAP_TILES.map((tile) => {
       const location = tile.locationId ? locationById.get(tile.locationId) : null;
       const locationUnlocked = Boolean(location && this.isLocationUnlocked(location));
       const isBuilt = Boolean(tile.visualOnly || tile.alwaysVisible || locationUnlocked);
       const isEmpty = !isBuilt;
-      const isCurrent = validCurrentTileKey
-        ? tile.key === validCurrentTileKey
-        : Boolean(location && location.id === currentLocationId);
+
+      // Check for sub-locations
+      const locId = location && typeof location.id === 'string' && location.id ? location.id : null;
+      const subLocIds = (location && Array.isArray(location.subLocations)) ? location.subLocations : [];
+      const subLocations = locId
+        ? this.rawLocations.filter((l) =>
+            (Boolean(l.parentLocationId) && l.parentLocationId === locId) ||
+            subLocIds.includes(l.id) ||
+            subLocIds.some((s) => typeof s === 'object' && s && s.id === l.id)
+          )
+        : [];
+      const hasSubLocations = subLocations.length > 0;
+
+      // Determine isCurrent strictly by player's actual location
+      let isCurrent = false;
+      if (this.currentLocationId) {
+        const isDirect = Boolean(
+          (location && location.id === this.currentLocationId) ||
+          (tile.locationId && tile.locationId === this.currentLocationId) ||
+          (tile.key && tile.key === this.currentLocationId) ||
+          (this.currentLocationId === 'loc_dormitory' && tile.key === 'dormitory') ||
+          (this.currentLocationId === 'dormitory' && (tile.key === 'dormitory' || tile.locationId === 'loc_dormitory'))
+        );
+        const isSub = Boolean(
+          hasSubLocations && subLocations.some((s) => s.id === this.currentLocationId || s.key === this.currentLocationId)
+        );
+        isCurrent = isDirect || isSub;
+      } else if (validCurrentTileKey) {
+        isCurrent = tile.key === validCurrentTileKey;
+      }
+
       const position = isoXY(tile.q, tile.r);
 
       return {
@@ -384,6 +448,8 @@ export class IsometricMap {
         isEmpty,
         canTravel: locationUnlocked,
         isCurrent,
+        hasSubLocations,
+        subLocations,
         name: isEmpty ? '?' : (location?.name || tile.name),
         displayName: isEmpty ? '?' : (location?.name || tile.name),
         description: isEmpty ? '미해금 지역' : (location ? location.description : tile.description),
@@ -394,19 +460,23 @@ export class IsometricMap {
       };
     }).sort((a, b) => a.centerY - b.centerY);
 
-    this.selectedKey = tiles.find((tile) => tile.isCurrent)?.key || tiles[0]?.key || null;
+    const currentTile = tiles.find((tile) => tile.isCurrent);
+    this.selectedKey = currentTile?.key || tiles.find((tile) => tile.isBuilt)?.key || tiles[0]?.key || null;
     this.tilesByKey = new Map(tiles.map((tile) => [tile.key, tile]));
     this.layer.replaceChildren();
 
     tiles.filter((tile) => tile.isEmpty).forEach((tile) => this.renderTile(tile));
     tiles.filter((tile) => !tile.isEmpty).forEach((tile) => this.renderTile(tile));
 
-    this.showDescription(tiles.find((tile) => tile.isCurrent) || tiles[0]);
+    const initialTile = this.tilesByKey.get(this.selectedKey) || currentTile || tiles[0];
+    if (initialTile) {
+      this.showDescription(initialTile);
+    }
   }
 
   renderTile(tile) {
     const tileGroup = svgElement('g', {
-      class: `iso-tile${tile.isEmpty ? ' is-empty' : ' is-built'}${tile.isCurrent ? ' is-current' : ''}`,
+      class: `iso-tile${tile.isEmpty ? ' is-empty' : ' is-built'}${tile.isCurrent ? ' is-current' : ''}${tile.hasSubLocations ? ' has-sublocations' : ''}`,
       transform: `translate(${tile.centerX} ${tile.centerY})`,
       role: 'button',
       tabindex: '0',
@@ -438,44 +508,56 @@ export class IsometricMap {
     this.layer.appendChild(tileGroup);
 
     tileGroup.addEventListener('pointerenter', () => {
-      this.setActiveTile(tile);
-    });
-    tileGroup.addEventListener('pointerleave', () => {
-      this.restoreSelectedTile();
-    });
-    tileGroup.addEventListener('focus', () => {
-      this.setActiveTile(tile);
-    });
-    tileGroup.addEventListener('blur', () => {
-      this.restoreSelectedTile();
-    });
-    tileGroup.addEventListener('click', () => {
-      if (this.selectedKey === tile.key) {
-        if (tile.canTravel && !tile.isCurrent) {
-          this.onTravelToLocation(tile.location);
-        } else {
-          this.onCannotTravel?.(tile);
-        }
-      } else {
-        this.selectedKey = tile.key;
+      if (this.currentLevel === 'world') {
         this.setActiveTile(tile);
       }
     });
+    tileGroup.addEventListener('pointerleave', () => {
+      if (this.currentLevel === 'world') {
+        this.restoreSelectedTile();
+      }
+    });
+    tileGroup.addEventListener('focus', () => {
+      if (this.currentLevel === 'world') {
+        this.setActiveTile(tile);
+      }
+    });
+    tileGroup.addEventListener('blur', () => {
+      if (this.currentLevel === 'world') {
+        this.restoreSelectedTile();
+      }
+    });
+
+    // Single click: ONLY select the tile and show description! Never navigate/expand on single click.
+    tileGroup.addEventListener('click', () => {
+      if (this.currentLevel !== 'world') return;
+      this.selectedKey = tile.key;
+      this.setActiveTile(tile);
+    });
+
+    // Double click: expand sub-region if subLocations exist, else travel
     tileGroup.addEventListener('dblclick', (event) => {
       event.preventDefault();
-      if (tile.canTravel && !tile.isCurrent) {
+      if (this.currentLevel !== 'world') return;
+      if (tile.hasSubLocations) {
+        this.expandSubRegion(tile);
+      } else if (tile.canTravel && !tile.isCurrent) {
         this.onTravelToLocation(tile.location);
       } else {
         this.onCannotTravel?.(tile);
       }
     });
+
     tileGroup.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
+        if (this.currentLevel !== 'world') return;
         this.selectedKey = tile.key;
         this.setActiveTile(tile);
         if (event.key === 'Enter') {
-          if (tile.canTravel && !tile.isCurrent) {
+          if (tile.hasSubLocations) {
+            this.expandSubRegion(tile);
+          } else if (tile.canTravel && !tile.isCurrent) {
             this.onTravelToLocation(tile.location);
           } else {
             this.onCannotTravel?.(tile);
@@ -485,36 +567,283 @@ export class IsometricMap {
     });
   }
 
+  expandSubRegion(parentTile) {
+    if (!parentTile || !parentTile.hasSubLocations) return;
+    this.currentLevel = 'subregion';
+    this.activeParentTile = parentTile;
+    this.playAudio?.('wheelTick');
+
+    this.subTilesByKey.clear();
+
+    const subLocations = parentTile.subLocations || [];
+
+    // Map sublocations and empty slots on the exact same hex grid (MAP_TILES)
+    const subMapTiles = MAP_TILES.map((tile) => {
+      const position = isoXY(tile.q, tile.r);
+      const centerX = position.x;
+      const centerY = position.y + MAP_OFFSET_Y;
+
+      // Center tile (0, 0) is the parent building
+      if (tile.key === 'main-building' || (tile.q === 0 && tile.r === 0)) {
+        const isCenterCurrent = Boolean(
+          this.currentLocationId === 'loc_main' ||
+          this.currentLocationId === parentTile.locationId ||
+          this.currentLocationId === parentTile.key
+        );
+        return {
+          ...tile,
+          key: `sub_parent_${parentTile.key}`,
+          isParent: true,
+          isBuilt: true,
+          isEmpty: false,
+          canTravel: false,
+          isCurrent: isCenterCurrent,
+          name: parentTile.displayName,
+          displayName: parentTile.displayName,
+          description: `${parentTile.displayName} 중앙 홀입니다.`,
+          building: parentTile.building || 'main',
+          image: parentTile.image,
+          centerX,
+          centerY
+        };
+      }
+
+      // Match sub-location by (q, r) or fallback ID
+      const subLoc = subLocations.find((l) => l.q === tile.q && l.r === tile.r)
+        || (tile.q === 1 && tile.r === -1 ? subLocations.find((l) => l.id?.includes('classroom'))
+        : (tile.q === 0 && tile.r === 1 ? subLocations.find((l) => l.id?.includes('hallway'))
+        : (tile.q === -1 && tile.r === 0 ? subLocations.find((l) => l.id?.includes('stairs'))
+        : null)));
+
+      if (subLoc) {
+        const isCurrent = subLoc.id === this.currentLocationId;
+        const subTileObj = {
+          key: `sub_${subLoc.id}`,
+          location: subLoc,
+          locationId: subLoc.id,
+          name: subLoc.name,
+          displayName: subLoc.name,
+          description: subLoc.description || '세부 조사 구역입니다.',
+          building: subLoc.building || 'annex',
+          image: subLoc.image,
+          isBuilt: true,
+          isEmpty: false,
+          canTravel: true,
+          isCurrent,
+          centerX,
+          centerY,
+          isSubRegion: true
+        };
+        this.subTilesByKey.set(subTileObj.key, subTileObj);
+        return subTileObj;
+      }
+
+      // Empty slots matching the world map layout
+      return {
+        ...tile,
+        key: `sub_empty_${tile.key}`,
+        isEmpty: true,
+        isBuilt: false,
+        name: '?',
+        displayName: '?',
+        description: '미건설 구역',
+        centerX,
+        centerY
+      };
+    }).sort((a, b) => a.centerY - b.centerY);
+
+    // Replace layer contents with sub-region grid
+    this.layer.replaceChildren();
+
+    // Render empty slots first, then built tiles
+    subMapTiles.filter((t) => t.isEmpty).forEach((t) => this.renderSubRegionTile(t));
+    subMapTiles.filter((t) => !t.isEmpty).forEach((t) => this.renderSubRegionTile(t));
+
+    // Update Header and controls
+    const backBtn = document.getElementById('map-back-to-world-btn');
+    if (backBtn) backBtn.classList.remove('hidden');
+
+    const titleEl = document.getElementById('academy-map-heading-title');
+    const subtitleEl = document.getElementById('academy-map-heading-subtitle');
+    if (titleEl) titleEl.textContent = `${parentTile.displayName} 세부 구역`;
+    if (subtitleEl) subtitleEl.textContent = 'SUB-REGIONS';
+
+    // Select first built sub-tile
+    const builtSubs = Array.from(this.subTilesByKey.values());
+    if (builtSubs.length > 0) {
+      const targetSub = builtSubs.find((t) => t.isCurrent) || builtSubs[0];
+      this.selectedKey = targetSub.key;
+      this.setActiveTile(targetSub);
+      this.showDescription(targetSub);
+    }
+  }
+
+  renderSubRegionTile(tile) {
+    const tileGroup = svgElement('g', {
+      class: `iso-tile iso-subregion-tile${tile.isEmpty ? ' is-empty' : ' is-built'}${tile.isCurrent ? ' is-current' : ''}${tile.isParent ? ' is-subregion-parent' : ''}`,
+      role: 'button',
+      tabindex: '0',
+      'data-tile-key': tile.key,
+      'aria-label': tile.isEmpty ? '빈 터' : `[세부 구역] ${tile.displayName}. ${tile.description}`
+    });
+
+    tileGroup.setAttribute('transform', `translate(${tile.centerX} ${tile.centerY})`);
+
+    const tileArt = svgElement('g', { class: 'iso-tile-art' });
+    if (!tile.isEmpty) {
+      drawRaisedTile(tileArt, tile.isCurrent);
+      if (tile.image) {
+        appendShape(tileArt, 'image', {
+          class: 'iso-building-image',
+          href: tile.image,
+          x: -40,
+          y: -76,
+          width: 80,
+          height: 80,
+          preserveAspectRatio: 'xMidYMax meet'
+        });
+      } else if (tile.building) {
+        drawBuilding(tileArt, tile.building);
+      }
+    } else {
+      drawLockedSlot(tileArt);
+    }
+    tileGroup.appendChild(tileArt);
+    this.layer.appendChild(tileGroup);
+
+    if (!tile.isEmpty && !tile.isParent) {
+      // Gentle spring-in animation from center
+      tileGroup.style.opacity = '0';
+      tileGroup.style.transform = 'translate(0px, 35px) scale(0)';
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          tileGroup.style.transition = 'transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease-out';
+          tileGroup.style.transform = `translate(${tile.centerX}px, ${tile.centerY}px) scale(1)`;
+          tileGroup.style.opacity = '1';
+        }, 30);
+      });
+
+      tileGroup.addEventListener('pointerenter', () => {
+        if (this.currentLevel === 'subregion') this.setActiveTile(tile);
+      });
+      tileGroup.addEventListener('pointerleave', () => {
+        if (this.currentLevel === 'subregion') this.restoreSelectedTile();
+      });
+      tileGroup.addEventListener('focus', () => {
+        if (this.currentLevel === 'subregion') this.setActiveTile(tile);
+      });
+      tileGroup.addEventListener('blur', () => {
+        if (this.currentLevel === 'subregion') this.restoreSelectedTile();
+      });
+
+      // Single click: ONLY select the subregion tile and show description! Never navigate on single click.
+      tileGroup.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (this.currentLevel !== 'subregion') return;
+        this.selectedKey = tile.key;
+        this.setActiveTile(tile);
+      });
+
+      tileGroup.addEventListener('dblclick', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (this.currentLevel !== 'subregion') return;
+        if (tile.canTravel && !tile.isCurrent) {
+          this.onTravelToLocation(tile.location);
+        } else if (tile.isCurrent) {
+          this.onCannotTravel?.(tile);
+        }
+      });
+
+      tileGroup.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          e.stopPropagation();
+          if (this.currentLevel !== 'subregion') return;
+          this.selectedKey = tile.key;
+          this.setActiveTile(tile);
+          if (e.key === 'Enter') {
+            this.onTravelToLocation(tile.location);
+          }
+        }
+      });
+    } else {
+      // Empty slot or Parent tile: clicking collapses back to world map
+      tileGroup.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (this.currentLevel !== 'subregion') return;
+        this.collapseSubRegion();
+      });
+    }
+  }
+
+  collapseSubRegion(immediate = false) {
+    if (this.currentLevel !== 'subregion' && !immediate) return;
+    this.currentLevel = 'world';
+    this.playAudio?.('wheelTick');
+
+    const backBtn = document.getElementById('map-back-to-world-btn');
+    if (backBtn) backBtn.classList.add('hidden');
+
+    const titleEl = document.getElementById('academy-map-heading-title');
+    const subtitleEl = document.getElementById('academy-map-heading-subtitle');
+    if (titleEl) titleEl.textContent = '노바리스 아카데미';
+    if (subtitleEl) subtitleEl.textContent = 'CAMPUS MAP';
+
+    if (immediate) {
+      this.render(this.rawLocations, this.currentLocationId, this.currentMapTileKey);
+      return;
+    }
+
+    // Animate built sub-region tiles back into center
+    const builtEls = this.layer.querySelectorAll('.iso-subregion-tile.is-built:not(.is-subregion-parent)');
+    builtEls.forEach((el) => {
+      el.style.transition = 'transform 0.22s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease-in';
+      el.style.transform = 'translate(0px, 35px) scale(0)';
+      el.style.opacity = '0';
+    });
+
+    setTimeout(() => {
+      this.render(this.rawLocations, this.currentLocationId, this.currentMapTileKey);
+    }, 220);
+  }
+
   setCurrentTile(tile) {
     this.selectedKey = tile.key;
     this.onSetCurrentTile(tile.key);
   }
 
   setActiveTile(tile) {
-    this.layer.querySelectorAll('.iso-tile').forEach((element) => {
-      const isActive = !tile.isEmpty && element.dataset.tileKey === tile.key;
-      element.classList.toggle('is-lifted', isActive);
+    const selector = this.currentLevel === 'subregion' ? '.iso-subregion-tile' : '.iso-tile:not(.iso-subregion-tile)';
+    this.layer.querySelectorAll(selector).forEach((element) => {
+      const isTarget = !tile.isEmpty && element.dataset.tileKey === tile.key;
+      // 현위치 타일은 띄우지 않고, 회색 타일로만 표시
+      const shouldLift = isTarget && !tile.isCurrent && !element.classList.contains('is-current');
+      element.classList.toggle('is-lifted', shouldLift);
     });
     this.showDescription(tile);
   }
 
   restoreSelectedTile() {
-    const selected = this.layer.querySelectorAll('.iso-tile');
-    selected.forEach((element) => {
+    const selector = this.currentLevel === 'subregion' ? '.iso-subregion-tile' : '.iso-tile:not(.iso-subregion-tile)';
+    const elements = this.layer.querySelectorAll(selector);
+    elements.forEach((element) => {
       element.classList.remove('is-lifted');
     });
-    const selectedTile = this.tilesByKey.get(this.selectedKey);
-    const selectedElement = Array.from(selected).find(
+    const map = this.currentLevel === 'subregion' ? this.subTilesByKey : this.tilesByKey;
+    const selectedTile = map.get(this.selectedKey);
+    const selectedElement = Array.from(elements).find(
       (element) => element.dataset.tileKey === this.selectedKey
     );
-    if (selectedElement && selectedTile && !selectedTile.isEmpty) {
+    if (selectedElement && selectedTile && !selectedTile.isEmpty && !selectedTile.isCurrent && !selectedElement.classList.contains('is-current')) {
       selectedElement.classList.add('is-lifted');
     }
     this.showDescriptionForSelected();
   }
 
   showDescriptionForSelected() {
-    const tile = this.tilesByKey.get(this.selectedKey);
+    const map = this.currentLevel === 'subregion' ? this.subTilesByKey : this.tilesByKey;
+    const tile = map.get(this.selectedKey);
     if (tile) this.showDescription(tile);
   }
 
@@ -529,19 +858,116 @@ export class IsometricMap {
     const descriptionEl = document.getElementById('academy-map-location-description');
     const descBox = document.getElementById('academy-map-description');
 
-    if (titleEl) titleEl.textContent = tile.displayName || '';
-    if (descriptionEl) descriptionEl.textContent = tile.description || '';
+    if (titleEl) {
+      if (this.currentLevel === 'subregion' && this.activeParentTile) {
+        titleEl.textContent = `${this.activeParentTile.displayName} > ${tile.displayName || ''}`;
+      } else {
+        titleEl.textContent = tile.displayName || '';
+      }
+    }
+    if (descriptionEl) {
+      if (this.currentLevel === 'world' && tile.hasSubLocations) {
+        descriptionEl.textContent = `${tile.description || ''} (더블 클릭하거나 아래 버튼을 눌러 세부 구역을 탐색하세요)`;
+      } else {
+        descriptionEl.textContent = tile.description || '';
+      }
+    }
 
     if (descBox) {
       const actionWrap = descBox.querySelector('.academy-map-action-wrap');
-      if (tile.canTravel && !tile.isCurrent) {
+
+      // 1. World level with sub-locations: Explore sub-regions
+      if (this.currentLevel === 'world' && tile.hasSubLocations) {
         descBox.classList.add('can-travel');
         descBox.classList.remove('is-locked', 'is-current');
 
         if (actionWrap) {
           actionWrap.innerHTML = `
+            <button type="button" class="academy-map-action-btn is-primary has-sublocations" data-map-action="expand-subregion" title="${escapeHtml(tile.displayName)} 세부 구역 둘러보기">
+              <span>세부 구역 탐색</span>
+              <span class="academy-map-arrow" aria-hidden="true">→</span>
+            </button>
+          `;
+
+          const expandBtn = actionWrap.querySelector('.academy-map-action-btn');
+          if (expandBtn) {
+            expandBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              this.expandSubRegion(tile);
+            });
+          }
+        }
+      }
+      // 2. Sub-region tile: enter investigation scene
+      else if (this.currentLevel === 'subregion') {
+        if (tile.isParent) {
+          descBox.classList.remove('can-travel', 'is-current', 'is-locked');
+          if (actionWrap) {
+            actionWrap.innerHTML = `
+              <button type="button" class="academy-map-action-btn" data-map-action="collapse-subregion" title="상위 지도로 돌아가기">
+                <span>상위 지도로</span>
+                <span class="academy-map-arrow" aria-hidden="true">↖</span>
+              </button>
+            `;
+            const collapseBtn = actionWrap.querySelector('.academy-map-action-btn');
+            if (collapseBtn) {
+              collapseBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.collapseSubRegion();
+              });
+            }
+          }
+        } else if (tile.isEmpty) {
+          descBox.classList.add('is-locked');
+          descBox.classList.remove('can-travel', 'is-current');
+          if (actionWrap) {
+            actionWrap.innerHTML = `<span class="academy-map-status-chip is-locked">🔒 빈 슬롯</span>`;
+          }
+        } else if (tile.isCurrent) {
+          descBox.classList.add('is-current');
+          descBox.classList.remove('can-travel', 'is-locked');
+          if (actionWrap) {
+            actionWrap.innerHTML = `<span class="academy-map-status-chip is-current">📍 현재 위치</span>`;
+          }
+        } else if (tile.canTravel) {
+          descBox.classList.add('can-travel');
+          descBox.classList.remove('is-locked', 'is-current');
+
+          if (actionWrap) {
+            actionWrap.innerHTML = `
+              <button type="button" class="academy-map-action-btn is-investigation" data-map-action="travel" title="${escapeHtml(tile.displayName)} 조사하기">
+                <span>조사하기</span>
+                <span class="academy-map-arrow" aria-hidden="true">→</span>
+              </button>
+            `;
+
+            const travelBtn = actionWrap.querySelector('.academy-map-action-btn');
+            if (travelBtn) {
+              travelBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.onTravelToLocation(tile.location);
+              });
+            }
+          }
+        } else {
+          descBox.classList.remove('can-travel', 'is-locked', 'is-current');
+          if (actionWrap) {
+            actionWrap.innerHTML = '';
+          }
+        }
+      }
+      // 3. Normal World tile: travel
+      else if (tile.canTravel && !tile.isCurrent) {
+        descBox.classList.add('can-travel');
+        descBox.classList.remove('is-locked', 'is-current');
+
+        const isInv = Boolean(tile.location?.hasInvestigation);
+        const actionLabel = isInv ? '조사하기' : '이동하기';
+
+        if (actionWrap) {
+          actionWrap.innerHTML = `
             <button type="button" class="academy-map-action-btn is-primary" data-map-action="travel" title="${escapeHtml(tile.displayName || '장소')}(으)로 이동">
-              <span>이동하기</span>
+              <span>${actionLabel}</span>
               <span class="academy-map-arrow" aria-hidden="true">→</span>
             </button>
           `;

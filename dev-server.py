@@ -29,12 +29,15 @@ class GameHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header('Pragma', 'no-cache')
         self.send_header('Expires', '0')
         self.send_header('Access-Control-Allow-Origin', '*')
+        self.send_header('Access-Control-Allow-Private-Network', 'true')
         super().end_headers()
 
     def do_OPTIONS(self):
         self.send_response(200)
         self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-        self.send_header('Access-Control-Allow-Headers', 'Content-Type')
+        self.send_header('Access-Control-Allow-Headers', '*')
+        self.send_header('Access-Control-Allow-Private-Network', 'true')
+        self.send_header('Content-Length', '0')
         self.end_headers()
 
     def do_GET(self):
@@ -66,6 +69,18 @@ class GameHandler(http.server.SimpleHTTPRequestHandler):
                         # 1. storyData.js
                         if 'storyEpisodes' in data and 'storyNodes' in data:
                             story_path = os.path.join(data_dir, 'storyData.js')
+                            if data.get('buildId', '') < '20261128_1205' and os.path.exists(story_path):
+                                try:
+                                    with open(story_path, 'r', encoding='utf-8') as sf:
+                                        st = sf.read()
+                                    em = re.search(r'export const STORY_EPISODES = (\{[\s\S]*?\});', st)
+                                    if em:
+                                        disk_eps = json.loads(em.group(1))
+                                        for eid, eobj in data['storyEpisodes'].items():
+                                            if eid in disk_eps and 'hubConfig' in disk_eps[eid] and 'hubConfig' not in eobj:
+                                                eobj['hubConfig'] = disk_eps[eid]['hubConfig']
+                                except Exception:
+                                    pass
                             story_code = (
                                 "/**\n"
                                 " * Branching Story Data for the Playable Korean Scenario\n"
@@ -81,6 +96,31 @@ class GameHandler(http.server.SimpleHTTPRequestHandler):
                         # 2. mapData.js
                         if 'mapLocations' in data and 'investigationScenes' in data:
                             map_path = os.path.join(data_dir, 'mapData.js')
+                            if data.get('buildId', '') < '20261128_1317' and os.path.exists(map_path):
+                                try:
+                                    with open(map_path, 'r', encoding='utf-8') as mf:
+                                        mt = mf.read()
+                                    mm = re.search(r'export const EPISODE_DATA = (\{[\s\S]*?\});\s*$', mt)
+                                    if mm:
+                                        disk_ep = json.loads(mm.group(1))
+                                        ep2_disk = disk_ep.get('ep2', {})
+                                        ep2_in = data.get('episodeData', {}).get('ep2', {})
+                                        if ep2_disk and ep2_in:
+                                            in_loc_ids = {l.get('id') for l in ep2_in.get('mapLocations', [])}
+                                            for dl in ep2_disk.get('mapLocations', []):
+                                                if dl.get('id') in ('loc_dormitory', 'loc_dormitory_hallway') and dl.get('id') not in in_loc_ids:
+                                                    ep2_in.setdefault('mapLocations', []).insert(0, dl)
+                                            for sid in ('loc_dormitory', 'loc_dormitory_hallway'):
+                                                if sid in ep2_disk.get('investigationScenes', {}) and sid not in ep2_in.get('investigationScenes', {}):
+                                                    ep2_in.setdefault('investigationScenes', {})[sid] = ep2_disk['investigationScenes'][sid]
+                                            disk_box = next((h for h in ep2_disk.get('investigationScenes', {}).get('loc_dormitory_hallway', {}).get('hotspots', []) if h.get('id') == 'hotspot_ep2_closed_box'), None)
+                                            in_hallway = ep2_in.get('investigationScenes', {}).get('loc_dormitory_hallway', {})
+                                            if disk_box and in_hallway:
+                                                for idx, h in enumerate(in_hallway.get('hotspots', [])):
+                                                    if h.get('id') == 'hotspot_ep2_closed_box' and not h.get('dialogueTree'):
+                                                        in_hallway['hotspots'][idx] = disk_box
+                                except Exception:
+                                    pass
                             map_code = (
                                 "/**\n"
                                 " * Map and Investigation Scene Data\n"

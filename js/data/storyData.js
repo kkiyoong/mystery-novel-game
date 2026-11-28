@@ -9,7 +9,39 @@ export const STORY_EPISODES = {
     "title": "수상한 약초학 수업",
     "chapter": "제1장. 한밤중의 비상 소집",
     "startNode": "ep1_pocket_intro",
-    "hubNode": "story_1795192473432"
+    "hubNode": "story_1795192473432",
+    "hubConfig": {
+      "title": "아카데미 탐사 상황 브리핑",
+      "desc": "조사할 구역을 클릭하면 즉시 이동합니다. 단서를 모은 뒤 추론 모드에서 조합하거나 정답을 맞추러 갈 수 있습니다.",
+      "locations": [
+        "loc_nebula",
+        "loc_library",
+        "loc_lab",
+        "loc_garden"
+      ],
+      "deductionTopic": "clue_herb_quiz",
+      "conclusionNode": "story_1795161633215",
+      "conclusionButtonText": "알아냈다! 정답을 맞추러 가자"
+    }
+  },
+  "ep2": {
+    "id": "ep2",
+    "title": "첫 날",
+    "chapter": "제2장. 기숙사",
+    "startNode": "ep2_start",
+    "hubNode": "ep2_hub",
+    "hubConfig": {
+      "title": "기숙사 탐사 상황 브리핑",
+      "desc": "조사할 구역을 클릭하면 즉시 이동합니다. 기숙사와 주변 구역을 조사해 보세요.",
+      "locations": [
+        "loc_dormitory_hallway",
+        "loc_dormitory",
+        "loc_main_hallway"
+      ],
+      "deductionTopic": "",
+      "conclusionNode": "",
+      "conclusionButtonText": "조사를 마치고 정리한다"
+    }
   }
 };
 
@@ -604,7 +636,7 @@ export const STORY_NODES = {
     "summary": "이제 어디로 가서 단서를 수집할지 결정하자.",
     "paragraphs": [
       "[타이핑: 이제 어떻게 할까?]",
-      "[브리핑카드: story_1795161633215 | 약초 퀴즈]"
+      "[브리핑카드]"
     ],
     "choices": [],
     "isHubNode": true,
@@ -685,10 +717,8 @@ export const STORY_NODES = {
       "교실에서 정답을 두고 논의하던 학생들이 내 쪽을 쳐다봤다.",
       "왠지 으쓱한 기분이었다.",
       "그때, 강의실 문이 거칠게 열렸다.",
-      "*",
-      "[타이핑: 쾅!]",
-      "*",
-      "[설명창: 강의실에 들어온 건 누구일까? 다음에 계속...| 💡]"
+      "*쾅!*",
+      "[다음회차: ep2 | 다음 회차로 이동: 첫 날]"
     ],
     "choices": [],
     "completesEpisode": true
@@ -720,6 +750,379 @@ export const STORY_NODES = {
         "text": "다시 조사를 시작한다.",
         "nextNode": "story_1795192473432",
         "hideIfChosen": false
+      }
+    ]
+  },
+  "ep2_start": {
+    "id": "ep2_start",
+    "episodeId": "ep2",
+    "title": "퀴즈의 보상은 어디에?",
+    "chapter": "약초학 강의실",
+    "locationName": "약초학 강의실",
+    "summary": "보상으로 열쇠를 얻었다. 그런데 어디의 열쇠일까?",
+    "paragraphs": [
+      "도대체 뭐가 어떻게 된 건지 모르겠네.",
+      "이 열쇠는 또 뭐야.",
+      "수업은 없다고는 하지만, 첫날이니 학교를 좀 둘러볼까.",
+      "아까는 정답을 찾느라 정신이 없기도 했고.",
+      "어떡할까?"
+    ],
+    "choices": [
+      {
+        "text": "기숙사에 가본다.",
+        "nextNode": "ep2_hub",
+        "desc": "많은 일이 휘몰아쳤어. 일단 한숨 돌리자.",
+        "effects": {
+          "rewardStat": {
+            "stamina": 3
+          }
+        }
+      },
+      {
+        "text": "여기저기 돌아다녀 볼까? ",
+        "nextNode": "action:open_map",
+        "hideIfChosen": true,
+        "isOpenMapTrigger": true,
+        "desc": "열쇠로 열 수 있는 곳을 찾을지도 몰라.",
+        "effects": {
+          "rewardStat": {
+            "perception": 1
+          }
+        }
+      },
+      {
+        "text": "약초학 강의실에 머문다.",
+        "nextNode": "ep1_pocket_intro",
+        "hideIfChosen": true,
+        "desc": "나한테 말을 걸고 싶어하는 애들이 많던데. 대화나 해볼까?",
+        "isInvestigationTrigger": true,
+        "locationId": "loc_main_classroom",
+        "effects": {
+          "rewardStat": {
+            "social": 1
+          }
+        }
+      },
+      {
+        "text": "다른 강의를 좀 엿볼까?",
+        "nextNode": "story_1795837346367",
+        "hideIfChosen": true,
+        "desc": "근처에 강의실이 많던데. 선배들은 뭘 듣는지 궁금해.",
+        "effects": {
+          "rewardStat": {
+            "perception": 1
+          }
+        }
+      }
+    ]
+  },
+  "ep2_hub": {
+    "id": "ep2_hub",
+    "episodeId": "ep2",
+    "title": "이제 어디로 갈까?",
+    "chapter": "탐사 허브",
+    "locationName": "새 장소",
+    "summary": "이제 어디로 가서 조사를 진행할지 결정하자.",
+    "isHubNode": true,
+    "paragraphs": [
+      "[타이핑: 이제 어디로 갈까?]",
+      "[브리핑카드: story_1795161633215 | 약초 퀴즈]"
+    ],
+    "choices": []
+  },
+  "story_1795837148034": {
+    "id": "story_1795837148034",
+    "episodeId": "ep2",
+    "title": "나의 기숙사",
+    "chapter": "제2장. 기숙사",
+    "locationName": "기숙사",
+    "summary": "이 장면의 최근 사건 요약을 입력하세요.",
+    "paragraphs": [
+      "새 본문을 입력하세요."
+    ],
+    "choices": [
+      {
+        "text": "다음 장면으로 이동한다.",
+        "nextNode": "ep1_pocket_intro"
+      }
+    ]
+  },
+  "story_1795837346367": {
+    "id": "story_1795837346367",
+    "episodeId": "ep2",
+    "title": "강의실 복도",
+    "chapter": "강의실 복도",
+    "locationName": "강의실 복도",
+    "summary": "이 장면의 최근 사건 요약을 입력하세요.",
+    "paragraphs": [
+      "강의실 복도에는 문이 많았다.",
+      "그런데 어디에도 친절하게 무슨 강의실인지는 적혀 있지 않았다.",
+      "생각해보면, 약초학 강의실도 아무런 팻말이 없었지.",
+      "'나중에 길 찾을 때 꽤 헤매겠네.'",
+      "[타이핑: 어느 문을 엿볼까?]"
+    ],
+    "choices": [
+      {
+        "text": "알싸한 냄새가 나는 문.",
+        "nextNode": "story_1795838177235",
+        "desc": "어디서도 맡아본 적 없는 냄새다.",
+        "effects": {
+          "rewardStat": {
+            "knowledge": 1,
+            "perception": 1
+          }
+        }
+      },
+      {
+        "text": "시끄러운 소리가 들려오는 문.",
+        "nextNode": "story_1795838179034",
+        "hideIfChosen": true,
+        "desc": "뭐지? 싸우는 소리인가?",
+        "effects": {
+          "rewardStat": {
+            "knowledge": 1,
+            "perception": 1
+          }
+        }
+      },
+      {
+        "text": "칙칙한 보라색 문.",
+        "nextNode": "story_1795838180434",
+        "hideIfChosen": true,
+        "desc": "어딘가 우중충하지만 호기심을 자극하는 색깔이다.",
+        "effects": {
+          "rewardStat": {
+            "knowledge": 1,
+            "perception": 1
+          }
+        }
+      },
+      {
+        "text": "상쾌한 초록색의 문",
+        "nextNode": "story_1795838179772",
+        "hideIfChosen": true,
+        "desc": "뭔가 시원한 바람이 불어오는 것 같아.",
+        "effects": {
+          "rewardStat": {
+            "knowledge": 1,
+            "perception": 1
+          }
+        }
+      }
+    ]
+  },
+  "story_1795838177235": {
+    "id": "story_1795838177235",
+    "episodeId": "ep2",
+    "title": "연금술 강의실",
+    "chapter": "강의실 복도",
+    "locationName": "장소 이름",
+    "summary": "이 장면의 최근 사건 요약을 입력하세요.",
+    "paragraphs": [
+      "“...무슨 냄새지?”",
+      "알싸하면서도 텁텁한 냄새에 자연스럽게 코를 막았다. 분명 복도인데, 이런 냄새가 왜 나는 거지? ",
+      "‘여기에서 나는 냄새인 건가?’",
+      "문에 달린 창 너머로 강의실 안을 봤다. ",
+      "교탁 대신 거대한 항아리가 있었고, 그 앞에 선 교수가 책을 보면서 무언가를 말하고 있었다.",
+      "연금술 강의실이었구나.",
+      "“저걸 넣는다고?”",
+      "교수는 아무렇지 않게 개구리 뒷다리를 잡았다. 자연스럽게 미간이 찌푸려졌다.",
+      "‘첫 시간부터 쉽지 않네….’",
+      "연금술 강의가 언제 있더라. ",
+      "마음의 준비를 해야만 할 것 같았다.",
+      "다른 강의실도 엿볼까?"
+    ],
+    "choices": [
+      {
+        "text": "다음 장면으로 이동한다.",
+        "nextNode": "ep1_pocket_intro"
+      }
+    ]
+  },
+  "story_1795838179034": {
+    "id": "story_1795838179034",
+    "episodeId": "ep2",
+    "title": "원소 마법 강의실",
+    "chapter": "강의실 복도",
+    "locationName": "장소 이름",
+    "summary": "이 장면의 최근 사건 요약을 입력하세요.",
+    "paragraphs": [
+      "쾅-!",
+      "커다란 소리에 고개를 돌렸다.",
+      "‘누가 싸우고 있나? 하지만 여기는 강의실이 모여있는 곳인데….’",
+      " 강의실이 모여있는 만큼 교수와 학생이 많은 곳에서 싸울 사람은 별로 없지 않은가. ",
+      "그런 생각으로 무시하고 가다 보면 아까 전 굉음이 더 크게 들렸다.",
+      "‘뭘 하길래?’",
+      "반쯤 열린 창문 아래로 시선을 뒀다. ",
+      "학생들이 지팡이를 쥐고서 주문을 외우고 있었다. ",
+      "휘두른 지팡이 끝이 빛나더니 물이며 불, 공기가 흐르기 시작했다.",
+      "아름다운 모습에 입을 벌리면서 봤다.",
+      "원소 마법 강의실이구나.",
+      "그때,",
+      "불과 불이 맞닿더니 큰 불길이 번졌다.",
+      "‘이래서 큰 소리가 났던 거였어.’",
+      "허둥지둥 수습하려고 움직이는 학생들 사이로 다리를 꼬고 앉아있는 교수가 눈에 들어왔다.",
+      "‘일상이라는 건가…?’",
+      "움직이기는커녕 조언 하나 하지 않는 교수의 모습에 잠깐 소름이 돋았다.",
+      "‘...원소마법에서 실수하면 안 될 것 같은데.’",
+      "다른 곳도 엿볼까?"
+    ],
+    "choices": [
+      {
+        "text": "상쾌한 초록색의 문",
+        "desc": "뭔가 시원한 바람이 불어오는 것 같아.",
+        "hideIfChosen": true,
+        "nextNode": "story_1795838179772",
+        "effects": {
+          "rewardStat": {
+            "knowledge": 1,
+            "perception": 1
+          }
+        }
+      },
+      {
+        "text": "알싸한 냄새가 나는 문.",
+        "desc": "어디서도 맡아본 적 없는 냄새다.",
+        "hideIfChosen": true,
+        "nextNode": "story_1795838177235",
+        "effects": {
+          "rewardStat": {
+            "knowledge": 1,
+            "perception": 1
+          }
+        }
+      },
+      {
+        "text": "칙칙한 보라색 문.",
+        "desc": "어딘가 우중충하지만 호기심을 자극하는 색깔이다.",
+        "hideIfChosen": true,
+        "nextNode": "story_1795838180434",
+        "effects": {
+          "rewardStat": {
+            "knowledge": 1,
+            "perception": 1
+          }
+        }
+      }
+    ]
+  },
+  "story_1795838179772": {
+    "id": "story_1795838179772",
+    "episodeId": "ep2",
+    "title": "소환술 강의실",
+    "chapter": "강의실 복도",
+    "locationName": "장소 이름",
+    "summary": "이 장면의 최근 사건 요약을 입력하세요.",
+    "paragraphs": [
+      "시원한 바람이 나를 스치고 지나갔다.",
+      "‘여기는 학교 안인데?’",
+      "바람이 부는 곳으로 고개를 돌리자, 문이 활짝 열렸다.",
+      "‘문을 열고 있어도 되는 거야?’",
+      "의문을 가지고 근처에 갔다. ",
+      "감탄하는 소리와 웃음 소리, 놀라는 소리가 뒤섞여서 들렸다.",
+      "‘그렇게 재미가 있나?’",
+      "가까이서 보니 학생들의 손 위에 작은 정령이 떠다니고 있었다.",
+      "소환술 강의실이구나.",
+      "‘재미보다 귀여워서 이런 소리가 나는 것 같네.’",
+      "들었던 말에 의하면 정령도 사람의 기질에 따라서 다르다고 하던데. ",
+      "성격만 보는 것이 아니라 마력의 크기나 집안에 따라서 보이는 정령의 모습과 색이 조금씩 차이가 난다고 했다.",
+      "‘정령이 낼 수 있는 능력도 다 다르고 말이야.’",
+      "재능이 없다던 포랫의 말을 떠올렸다. ",
+      "과연 나한테도 어울리는 정령이 있을까?",
+      "다른 문도 엿볼까?"
+    ],
+    "choices": [
+      {
+        "text": "칙칙한 보라색 문.",
+        "desc": "어딘가 우중충하지만 호기심을 자극하는 색깔이다.",
+        "hideIfChosen": true,
+        "nextNode": "story_1795838180434",
+        "effects": {
+          "rewardStat": {
+            "knowledge": 1,
+            "perception": 1
+          }
+        }
+      },
+      {
+        "text": "시끄러운 소리가 들려오는 문.",
+        "desc": "뭐지? 싸우는 소리인가?",
+        "hideIfChosen": true,
+        "nextNode": "story_1795838179034",
+        "effects": {
+          "rewardStat": {
+            "knowledge": 1,
+            "perception": 1
+          }
+        }
+      },
+      {
+        "text": "알싸한 냄새가 나는 문.",
+        "desc": "어디서도 맡아본 적 없는 냄새다.",
+        "hideIfChosen": true,
+        "nextNode": "story_1795838177235",
+        "effects": {
+          "rewardStat": {
+            "knowledge": 1,
+            "perception": 1
+          }
+        }
+      }
+    ]
+  },
+  "story_1795838180434": {
+    "id": "story_1795838180434",
+    "episodeId": "ep2",
+    "title": "점성술 강의실",
+    "chapter": "강의실 복도",
+    "locationName": "장소 이름",
+    "summary": "이 장면의 최근 사건 요약을 입력하세요.",
+    "paragraphs": [
+      "다른 강의실과 다르게 어두운 분위기에 눈길이 갔다.",
+      "‘강의가 없는 줄 알았는데, 그냥 불을 끈 거였나?’",
+      "집중하듯 눈을 찌푸리면서 안을 봤다. ",
+      "안에서 검은 인영이 움직이고 있었다.",
+      "가운데에 위치한 교탁을 원형으로 둘러싸고 있는 다른 책상들.",
+      "교탁 위에는 수정 구슬이 하나 올려져 있었다. 구슬 안에서 일렁이는 푸른 빛을 보고 있자니…, 어딘가 꿰뚫리는 듯한 감상이 들었다.",
+      "‘더 보면 안 될 것 같아.’",
+      "나는 두 눈을 꾹 감고 강의실에서 등을 돌렸다."
+    ],
+    "choices": [
+      {
+        "text": "상쾌한 초록색의 문",
+        "desc": "뭔가 시원한 바람이 불어오는 것 같아.",
+        "hideIfChosen": true,
+        "nextNode": "story_1795838179772",
+        "effects": {
+          "rewardStat": {
+            "knowledge": 1,
+            "perception": 1
+          }
+        }
+      },
+      {
+        "text": "시끄러운 소리가 들려오는 문.",
+        "desc": "뭐지? 싸우는 소리인가?",
+        "hideIfChosen": true,
+        "nextNode": "story_1795838179034",
+        "effects": {
+          "rewardStat": {
+            "knowledge": 1,
+            "perception": 1
+          }
+        }
+      },
+      {
+        "text": "알싸한 냄새가 나는 문.",
+        "desc": "어디서도 맡아본 적 없는 냄새다.",
+        "hideIfChosen": true,
+        "nextNode": "story_1795838177235",
+        "effects": {
+          "rewardStat": {
+            "knowledge": 1,
+            "perception": 1
+          }
+        }
       }
     ]
   }

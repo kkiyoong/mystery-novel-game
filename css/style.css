@@ -3797,6 +3797,52 @@ body:has(.pocket-drawer-modal.is-open) .pocket-wheel-container {
   pointer-events: none;
 }
 
+.academy-map-heading-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  pointer-events: auto;
+}
+
+.map-back-to-world-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  background: #ffffff;
+  color: #111111;
+  border: 1.5px solid #111111;
+  border-radius: 6px;
+  font-family: 'Pretendard', 'Noto Sans KR', sans-serif;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 2px 2px 0px #111111;
+  transition: all 0.15s ease;
+  pointer-events: auto;
+  flex-shrink: 0;
+}
+
+.map-back-to-world-btn:hover {
+  background: #111111;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.map-back-to-world-btn:active {
+  transform: translateY(1px);
+  box-shadow: 1px 1px 0px #111111;
+}
+
+.map-back-to-world-btn.hidden {
+  display: none !important;
+}
+
+.map-back-to-world-btn .back-arrow {
+  font-size: 13px;
+  line-height: 1;
+}
+
 .academy-map-heading-text {
   display: flex;
   flex-direction: column;
@@ -3856,6 +3902,50 @@ body:has(.pocket-drawer-modal.is-open) .pocket-wheel-container {
 .iso-tile {
   cursor: pointer;
   outline: none;
+  transition: transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 350ms ease;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* World tile fade out when entering sub-region */
+.iso-tile.is-fade-out {
+  opacity: 0 !important;
+  transform: scale(0.12) !important;
+  pointer-events: none !important;
+  transition: transform 420ms cubic-bezier(0.4, 0, 0.2, 1), opacity 350ms ease !important;
+}
+
+/* Parent tile centered during sub-region view */
+.iso-tile.is-subregion-parent {
+  z-index: 20;
+  transition: transform 480ms cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+
+.iso-tile.is-subregion-parent .iso-tile-top {
+  stroke-width: 2.2;
+}
+
+/* Sub-region 2.5D Hex Tile Styling & Spring-out Animation */
+.iso-subregion-tile {
+  cursor: pointer;
+  z-index: 25;
+  transition: transform 500ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 380ms ease;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.iso-subregion-tile .iso-tile-top {
+  fill: #ffffff;
+  stroke: #111111;
+}
+
+.iso-subregion-tile:hover .iso-tile-top {
+  fill: #f0fdf4;
+}
+
+.iso-subregion-tile:focus-visible .iso-tile-top {
+  stroke-width: 2.5;
+  stroke: #2563eb;
 }
 
 .iso-tile-art {
@@ -3869,9 +3959,51 @@ body:has(.pocket-drawer-modal.is-open) .pocket-wheel-container {
   transform: translateY(-13px);
 }
 
+/* Current location tile: solid gray color indicator without lifting */
+.iso-tile.is-current .iso-tile-art,
+.iso-tile.is-current.is-lifted .iso-tile-art,
+.iso-tile.is-current:hover .iso-tile-art,
+.iso-tile.is-current:focus-visible .iso-tile-art {
+  transform: none !important;
+}
+
+.iso-tile.is-current .iso-tile-top,
+.iso-tile.is-current:hover .iso-tile-top {
+  fill: #9e9e9e !important;
+}
+
+.iso-tile.is-current .iso-tile-side.side-left {
+  fill: #757575 !important;
+}
+
+.iso-tile.is-current .iso-tile-side.side-mid {
+  fill: #5e5e5e !important;
+}
+
+.iso-tile.is-current .iso-tile-side.side-right {
+  fill: #484848 !important;
+}
+
 .iso-tile:focus-visible .iso-tile-top,
 .iso-tile:focus-visible .iso-locked-slot {
   stroke-width: 2.5;
+}
+
+/* Action Button styling for sub-locations */
+.academy-map-action-btn.has-sublocations {
+  background: #0f172a;
+  color: #fbbf24;
+  border: 1.5px solid #f59e0b;
+}
+
+.academy-map-action-btn.has-sublocations .academy-map-arrow {
+  color: #fbbf24;
+}
+
+.academy-map-action-btn.has-sublocations:hover {
+  background: #1e293b;
+  border-color: #fbbf24;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
 }
 
 .academy-map-description {
@@ -7885,3 +8017,1055 @@ body:not(.author-mode) .author-only {
   padding-bottom: 12px;
   border-bottom: 1.5px solid #e2e8f0;
 }
+
+/* ==========================================================================
+   HOTEL DUSK MONOCHROME SLIDING BLOCK PUZZLE MINI-GAME (#puzzle-modal)
+   ========================================================================== */
+
+.puzzle-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.puzzle-modal.hidden {
+  display: none !important;
+}
+
+.puzzle-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 10, 10, 0.85);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+.puzzle-window {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 520px;
+  max-height: 94vh;
+  overflow-y: auto;
+  background: #ffffff;
+  color: #111111;
+  border: 3px solid #111111;
+  box-shadow: 8px 8px 0px #111111, 0 24px 60px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  padding: 20px 24px 18px;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+/* Header */
+.puzzle-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #111111;
+}
+
+.puzzle-header-title-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.puzzle-badge {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 2px 8px;
+  background: #111111;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.puzzle-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 900;
+  color: #111111;
+  letter-spacing: -0.3px;
+  line-height: 1.25;
+}
+
+.puzzle-subtitle {
+  margin: 0;
+  font-size: 12.5px;
+  color: #444444;
+  line-height: 1.4;
+}
+
+.puzzle-close-btn {
+  background: transparent;
+  color: #111111;
+  border: 2px solid #111111;
+  width: 32px;
+  height: 32px;
+  font-size: 16px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.puzzle-close-btn:hover {
+  background: #111111;
+  color: #ffffff;
+}
+
+/* Meta Bar */
+.puzzle-meta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #e0e0e0;
+  font-size: 12.5px;
+}
+
+.puzzle-meta-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.puzzle-meta-label {
+  color: #666666;
+}
+
+.puzzle-meta-val {
+  display: inline-block;
+  min-width: 28px;
+  padding: 1px 6px;
+  background: #111111;
+  color: #ffffff;
+  text-align: center;
+  border-radius: 2px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.puzzle-meta-hint {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #555555;
+  font-size: 11.5px;
+}
+
+/* Board Wrapper & Frame */
+.puzzle-board-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 16px 0;
+}
+
+.puzzle-board-frame {
+  position: relative;
+  width: min(360px, 82vw);
+  height: min(360px, 82vw);
+  background: #ffffff;
+  border: 3px solid #111111;
+  box-shadow: 4px 4px 0px rgba(17, 17, 17, 0.15);
+}
+
+.puzzle-board {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  overflow: visible;
+}
+
+/* 6x6 Grid Background */
+.puzzle-grid-cells {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  grid-template-rows: repeat(6, 1fr);
+  pointer-events: none;
+}
+
+.puzzle-grid-cell {
+  border-right: 1px dashed #e5e5e5;
+  border-bottom: 1px dashed #e5e5e5;
+  box-sizing: border-box;
+}
+
+.puzzle-grid-cell:nth-child(6n) {
+  border-right: none;
+}
+
+.puzzle-grid-cell:nth-child(n+31) {
+  border-bottom: none;
+}
+
+/* Exit Cutout Notch on Row 2 (0-indexed) */
+.puzzle-exit-notch {
+  position: absolute;
+  top: 33.333%;
+  right: -26px;
+  width: 26px;
+  height: 16.666%;
+  background: #111111;
+  color: #ffffff;
+  border: 2px solid #111111;
+  border-left: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  box-shadow: 2px 2px 0px rgba(0,0,0,0.2);
+  z-index: 5;
+  cursor: default;
+  overflow: hidden;
+}
+
+.puzzle-exit-notch .exit-arrow {
+  font-size: 11px;
+  line-height: 1;
+  animation: exitArrowNudge 1.2s infinite ease-in-out;
+}
+
+.puzzle-exit-notch .exit-label {
+  font-size: 8px;
+  line-height: 1;
+  font-weight: 800;
+}
+
+@keyframes exitArrowNudge {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(3px); }
+}
+
+/* Blocks Container */
+.puzzle-blocks-container {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+}
+
+/* Sliding Blocks */
+.puzzle-block {
+  position: absolute;
+  box-sizing: border-box;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  z-index: 10;
+  padding: 3px;
+  transition: transform 0.12s cubic-bezier(0.2, 0, 0.2, 1);
+}
+
+.puzzle-block.is-dragging {
+  cursor: grabbing;
+  z-index: 25;
+  transition: none !important;
+}
+
+.puzzle-block.is-exiting {
+  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  z-index: 30;
+}
+
+.puzzle-block .block-inner {
+  width: 100%;
+  height: 100%;
+  background: #f8f8f8;
+  border: 2.5px solid #111111;
+  box-shadow: 2px 2px 0px rgba(17, 17, 17, 0.18);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  overflow: hidden;
+  box-sizing: border-box;
+  position: relative;
+  transition: background 0.15s ease;
+}
+
+.puzzle-block:hover .block-inner {
+  background: #f0f0f0;
+}
+
+/* Grip Grooves (DS / Hotel Dusk Tactile Texture) */
+.puzzle-block .block-grip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  opacity: 0.35;
+}
+
+.puzzle-block.is-horiz .block-grip {
+  flex-direction: column;
+}
+
+.puzzle-block.is-vert .block-grip {
+  flex-direction: row;
+}
+
+.puzzle-block .grip-groove {
+  background: #111111;
+  border-radius: 1px;
+}
+
+.puzzle-block.is-horiz .grip-groove {
+  width: 16px;
+  height: 2px;
+}
+
+.puzzle-block.is-vert .grip-groove {
+  width: 2px;
+  height: 16px;
+}
+
+.puzzle-block .block-label {
+  font-size: 11px;
+  font-weight: 800;
+  color: #222222;
+  white-space: nowrap;
+  letter-spacing: -0.3px;
+  pointer-events: none;
+}
+
+/* Target Block: Inverted Monochrome Black (#111111) with Gold / White Accent */
+.puzzle-block.is-target {
+  z-index: 15;
+}
+
+.puzzle-block.is-target .block-inner {
+  background: #111111;
+  color: #ffffff;
+  border: 2.5px solid #111111;
+  box-shadow: 2px 2px 0px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+
+.puzzle-block.is-target:hover .block-inner {
+  background: #1f1f1f;
+}
+
+.puzzle-block.is-target .block-label {
+  color: #ffd700;
+  font-size: 12px;
+  font-weight: 900;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.puzzle-block.is-target .block-grip {
+  opacity: 0.7;
+}
+
+.puzzle-block.is-target .grip-groove {
+  background: #ffd700;
+}
+
+/* Puzzle Complete Banner Overlay */
+.puzzle-complete-banner {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  background: rgba(255, 255, 255, 0.94);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  text-align: center;
+  animation: completeFadeIn 0.3s ease-out forwards;
+}
+
+.puzzle-complete-banner.hidden {
+  display: none !important;
+}
+
+@keyframes completeFadeIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.complete-message-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  border: 3px solid #111111;
+  background: #ffffff;
+  padding: 24px 28px;
+  box-shadow: 6px 6px 0px #111111;
+}
+
+.complete-icon {
+  font-size: 38px;
+  line-height: 1;
+}
+
+.complete-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 900;
+  color: #111111;
+}
+
+.complete-desc {
+  margin: 0;
+  font-size: 13px;
+  color: #555555;
+}
+
+.puzzle-action-btn.primary-btn {
+  margin-top: 8px;
+  padding: 8px 18px;
+  background: #111111;
+  color: #ffffff;
+  border: 2px solid #111111;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.puzzle-action-btn.primary-btn:hover {
+  background: #ffffff;
+  color: #111111;
+}
+
+/* Footer Buttons */
+.puzzle-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 2px solid #111111;
+}
+
+.puzzle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 800;
+  border: 2px solid #111111;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.puzzle-btn-reset {
+  background: #ffffff;
+  color: #111111;
+}
+
+.puzzle-btn-reset:hover {
+  background: #eeeeee;
+}
+
+.puzzle-btn-skip {
+  background: #f8fafc;
+  color: #b91c1c;
+  border-color: #b91c1c;
+}
+
+.puzzle-btn-skip:hover {
+  background: #b91c1c;
+  color: #ffffff;
+}
+
+/* Dialogue Option Puzzle Badge */
+.opt-puzzle-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  background: rgba(245, 158, 11, 0.18);
+  color: #d97706;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+/* ==========================================================================
+   MOBILE PORTRAIT BULLETIN BOARD MODAL (#bulletin-board-modal)
+   & LARGE DETAIL POPUP (#bulletin-note-modal)
+   ========================================================================== */
+
+/* 1. Bulletin Board Modal */
+.bulletin-board-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+
+.bulletin-board-modal.hidden {
+  display: none !important;
+}
+
+.bulletin-board-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 10, 10, 0.85);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+.bulletin-board-window {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 440px;
+  max-height: 92vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: #ffffff;
+  color: #111111;
+  border: 3px solid #111111;
+  box-shadow: 8px 8px 0px #111111, 0 20px 50px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+.bulletin-board-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px 12px;
+  border-bottom: 2px solid #111111;
+  background: #ffffff;
+}
+
+.bulletin-board-header-title-box {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.bulletin-board-badge {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 2px 7px;
+  background: #111111;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.bulletin-board-title {
+  margin: 2px 0 0;
+  font-size: 18px;
+  font-weight: 900;
+  color: #111111;
+  line-height: 1.3;
+}
+
+.bulletin-board-subtitle {
+  margin: 1px 0 0;
+  font-size: 12px;
+  color: #555555;
+  line-height: 1.4;
+}
+
+.bulletin-board-close-btn {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border: 2px solid #111111;
+  background: #ffffff;
+  color: #111111;
+  font-size: 16px;
+  font-weight: 900;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 120ms ease;
+}
+
+.bulletin-board-close-btn:hover {
+  background: #111111;
+  color: #ffffff;
+}
+
+.bulletin-board-body {
+  padding: 10px;
+  background: #18120c;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.bulletin-board-surface {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  aspect-ratio: 9 / 16;
+  background: #2a1f14 url("../assets/board/00_board_bg.png") no-repeat center center;
+  background-size: 100% 100%;
+  overflow: hidden;
+  border-radius: 3px;
+  box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.4), 0 4px 18px rgba(0, 0, 0, 0.6);
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.bulletin-board-bg {
+  position: absolute;
+  inset: 0;
+  background-size: 100% 100%;
+  background-position: center;
+  pointer-events: none;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.bulletin-board-bg.is-sketch {
+  background-color: #f7f6f2;
+  background-image:
+    radial-gradient(#d6d3d1 1.2px, transparent 1.2px),
+    linear-gradient(to right, rgba(17, 17, 17, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(17, 17, 17, 0.05) 1px, transparent 1px);
+  background-size: 18px 18px, 36px 36px, 36px 36px;
+}
+
+.bulletin-board-notes {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+}
+
+.bulletin-pinned-note {
+  position: absolute;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  display: block;
+  border: none;
+  background: transparent;
+  padding: 0;
+  outline: none;
+  transition: transform 160ms cubic-bezier(0.2, 0.8, 0.4, 1), filter 160ms ease;
+  z-index: 2;
+}
+
+.bulletin-pinned-note:hover,
+.bulletin-pinned-note:focus-visible,
+.bulletin-pinned-note:active {
+  transform: translateY(-4px) scale(1.04) !important;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.6)) !important;
+  z-index: 10;
+}
+
+.bulletin-pinned-paper-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: crisp-edges;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.38));
+  pointer-events: none;
+}
+
+.bulletin-pin-tack {
+  width: 22px;
+  height: 22px;
+  margin-bottom: -8px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  filter: drop-shadow(1px 2px 2px rgba(0, 0, 0, 0.35));
+}
+
+.bulletin-note-paper {
+  width: 100%;
+  background: #ffffff;
+  border: 2px solid #111111;
+  box-shadow: 3px 3px 0px #111111;
+  padding: 7px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  box-sizing: border-box;
+  text-align: center;
+  border-radius: 1px;
+}
+
+.bulletin-pinned-note:hover .bulletin-note-paper {
+  box-shadow: 5px 6px 0px #111111;
+}
+
+.bulletin-note-thumb {
+  width: 100%;
+  height: 52px;
+  object-fit: cover;
+  border: 1px solid #111111;
+  background: #f1f5f9;
+}
+
+.bulletin-note-sketch-thumb {
+  width: 100%;
+  height: 48px;
+  background: #fafaf9;
+  border: 1px dashed #78716c;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  box-sizing: border-box;
+  padding: 4px;
+}
+
+.bulletin-note-sketch-icon {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.bulletin-note-sketch-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 70%;
+}
+
+.bulletin-note-sketch-lines span {
+  display: block;
+  height: 1.5px;
+  background: #a8a29e;
+  border-radius: 1px;
+}
+
+.bulletin-note-thumb-title {
+  font-size: 11px;
+  font-weight: 800;
+  color: #111111;
+  line-height: 1.3;
+  word-break: keep-all;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 2px;
+}
+
+.bulletin-board-footer {
+  padding: 12px 18px 16px;
+  border-top: 2px solid #111111;
+  background: #ffffff;
+}
+
+.bulletin-board-bottom-close-btn {
+  width: 100%;
+  padding: 11px 14px;
+  font-size: 13.5px;
+  font-weight: 800;
+  background: #111111;
+  color: #ffffff;
+  border: 2px solid #111111;
+  cursor: pointer;
+  transition: all 120ms ease;
+  box-shadow: 3px 3px 0px rgba(0, 0, 0, 0.25);
+}
+
+.bulletin-board-bottom-close-btn:hover {
+  background: #333333;
+}
+
+/* 2. Large Detail Popup Modal (#bulletin-note-modal) - Same size/style as #puzzle-modal */
+.bulletin-note-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1010;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.bulletin-note-modal.hidden {
+  display: none !important;
+}
+
+.bulletin-note-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 10, 10, 0.85);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+.bulletin-note-window {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 520px;
+  max-height: 94vh;
+  overflow-y: auto;
+  background: #ffffff;
+  color: #111111;
+  border: 3px solid #111111;
+  box-shadow: 8px 8px 0px #111111, 0 24px 60px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  padding: 20px 24px 18px;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+.bulletin-note-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #111111;
+}
+
+.bulletin-note-header-title-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bulletin-note-badge {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 2px 8px;
+  background: #111111;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.bulletin-note-title {
+  margin: 3px 0 0;
+  font-size: 19px;
+  font-weight: 900;
+  color: #111111;
+  letter-spacing: -0.3px;
+  line-height: 1.3;
+}
+
+.bulletin-note-meta {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #555555;
+  line-height: 1.4;
+}
+
+.bulletin-note-close-btn {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border: 2px solid #111111;
+  background: #ffffff;
+  color: #111111;
+  font-size: 18px;
+  font-weight: 900;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 120ms ease;
+}
+
+.bulletin-note-close-btn:hover {
+  background: #111111;
+  color: #ffffff;
+}
+
+.bulletin-note-body {
+  padding: 16px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bulletin-note-image-box {
+  width: 100%;
+  max-height: 260px;
+  overflow: hidden;
+  border: 2px solid #111111;
+  background: #f7f6f2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  box-sizing: border-box;
+}
+
+.bulletin-note-image-box.hidden {
+  display: none !important;
+}
+
+.bulletin-note-image {
+  max-width: 100%;
+  max-height: 236px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: crisp-edges;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.28));
+}
+
+.bulletin-note-text {
+  font-size: 14.5px;
+  line-height: 1.7;
+  color: #1e293b;
+  white-space: pre-wrap;
+  font-weight: 500;
+  word-break: keep-all;
+  padding: 4px 2px;
+}
+
+.bulletin-note-memo-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #fef3c7;
+  border: 1.5px solid #d97706;
+  border-radius: 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #92400e;
+}
+
+.bulletin-note-memo-banner.hidden {
+  display: none !important;
+}
+
+.bulletin-note-footer {
+  padding-top: 14px;
+  border-top: 2px solid #111111;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.bulletin-note-bottom-close-btn {
+  padding: 9px 24px;
+  font-size: 13.5px;
+  font-weight: 800;
+  background: #111111;
+  color: #ffffff;
+  border: 2px solid #111111;
+  cursor: pointer;
+  transition: all 120ms ease;
+  box-shadow: 3px 3px 0px rgba(0, 0, 0, 0.25);
+}
+
+.bulletin-note-bottom-close-btn:hover {
+  background: #333333;
+}
+
+/* -------------------------------------------------------------
+   Author Editor - Dedicated Bulletin Board Manager (.author-board-stage)
+   ------------------------------------------------------------- */
+.author-board-stage {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  aspect-ratio: 9 / 16;
+  border-radius: 12px;
+  border: 2px solid var(--border-subtle);
+  box-shadow: inset 0 0 25px rgba(0, 0, 0, 0.75), 0 8px 24px rgba(0, 0, 0, 0.5);
+  background: #2a1f14 center center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  overflow: hidden;
+  user-select: none;
+  cursor: crosshair;
+  margin: 0 auto;
+}
+
+.author-board-pinned-note {
+  position: absolute;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  transition: transform 0.12s ease;
+}
+
+.author-board-pinned-note:hover {
+  transform: scale(1.05);
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.6));
+  z-index: 25 !important;
+}
+
+.author-board-pinned-note.is-selected {
+  z-index: 30 !important;
+  transform: scale(1.06);
+  filter: drop-shadow(0 0 8px #3b82f6) drop-shadow(0 8px 14px rgba(0, 0, 0, 0.7));
+}
+
+.author-board-pinned-note.is-dragging {
+  cursor: grabbing !important;
+  opacity: 0.92;
+  z-index: 50 !important;
+  transform: scale(1.08) !important;
+}
+
+.author-board-preset-chip {
+  padding: 4px 8px;
+  font-size: 11px;
+  border-radius: 6px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-normal);
+  cursor: pointer;
+  transition: all 0.12s ease;
+  white-space: nowrap;
+}
+
+.author-board-preset-chip:hover {
+  background: var(--bg-hover);
+  border-color: #3b82f6;
+  color: #fff;
+}
+
+.author-board-preset-chip.is-active {
+  background: #3b82f6;
+  border-color: #60a5fa;
+  color: #fff;
+  font-weight: 700;
+}
+
+
+

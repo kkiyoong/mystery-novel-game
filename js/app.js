@@ -7,12 +7,13 @@ import { GameEngine } from './engine.js?v=20261121_1900';
 import { RotaryWheel } from './wheel.js?v=20261121_1900';
 import { HexBoard } from './hexBoard.js?v=20261121_1900';
 import { MemoBoard } from './memoBoard.js?v=20261121_1900';
-import { IsometricMap } from './isometricMap.js?v=20261121_1900';
+import { IsometricMap, MAP_TILES } from './isometricMap.js?v=20261121_1900';
 import { CODEX_CATEGORIES, CODEX_DATA, CLUE_RECIPES } from './data/codexData.js?v=20261121_1900';
 import { MAP_LOCATIONS, INVESTIGATION_SCENES } from './data/mapData.js?v=20261121_1900';
 import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261121_1900';
 import { AuthorEditor, applySavedAuthorData } from './authorEditor.js?v=20261121_1900';
 import { initEpisodeStore, loadEpisodeToLive } from './data/episodeStore.js?v=20261121_1900';
+import { SlidingBlockPuzzle, PUZZLE_DEFINITIONS } from './slidingPuzzle.js?v=20261121_1900';
 
 const AUTHOR_DATA_LOAD_RESULT = applySavedAuthorData();
 // 저장된 진행 회차에 맞는 지도 / 조사 / 인물 데이터를 불러옵니다.
@@ -23,6 +24,8 @@ window.INVESTIGATION_SCENES = INVESTIGATION_SCENES;
 window.MAP_LOCATIONS = MAP_LOCATIONS;
 window.STORY_NODES = STORY_NODES;
 window.STORY_EPISODES = STORY_EPISODES;
+window.MAP_TILES = MAP_TILES;
+window.PUZZLE_DEFINITIONS = PUZZLE_DEFINITIONS;
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
   '&': '&amp;',
   '<': '&lt;',
@@ -49,6 +52,7 @@ class App {
     this.isReaderSettingsOpen = false;
     this.isControlsHidden = false;
     this.authorEditor = null;
+    this.slidingPuzzle = null;
     this.tocTab = 'active'; // 'active' (진행 중) | 'completed' (완료됨)
 
     this.init();
@@ -63,6 +67,14 @@ class App {
   }
 
   init() {
+    this.safeInit(() => {
+      this.slidingPuzzle = new SlidingBlockPuzzle({
+        playAudio: (type) => this.engine.playAudio(type)
+      });
+      window.slidingPuzzle = this.slidingPuzzle;
+      this.engine.slidingPuzzle = this.slidingPuzzle;
+    }, 'slidingPuzzle');
+
     this.safeInit(() => {
       this.wheel = new RotaryWheel({
         onSelectPanel: (panelId) => this.openPocketModal(panelId),
@@ -79,7 +91,6 @@ class App {
         if (tile) {
           this.isometricMap.selectedKey = tile.key;
           this.isometricMap.setActiveTile(tile);
-          state.setCurrentMapTileKey(tile.key);
         }
       }
     };
@@ -359,6 +370,13 @@ class App {
       });
     }
 
+    const startEp2Btn = document.getElementById('btn-home-start-ep2');
+    if (startEp2Btn) {
+      startEp2Btn.addEventListener('click', () => {
+        this.startFromEpisode2();
+      });
+    }
+
     if (settingsBtn) {
       settingsBtn.addEventListener('click', () => {
         const toggle = document.getElementById('btn-reader-settings-toggle');
@@ -534,6 +552,88 @@ class App {
     loadEpisodeToLive(state.getCurrentEpisodeId());
     this.engine.showToast('새로운 모험이 시작됩니다!', 'success', '✨');
     this.resumeGame('ep1_pocket_intro');
+  }
+
+  startFromEpisode2() {
+    state.reset();
+    state.setHasPocket(true);
+    state.setEpisodeCompleted('ep1', true);
+
+    // 1. 이전 회차(1회차) 단서 타일, 세부 설명, 도감 모두 해금
+    (CODEX_DATA || []).forEach((entry) => {
+      if (!entry) return;
+      if (!entry.relatedEpisode || entry.relatedEpisode === 'ep1') {
+        state.unlockCodex(entry.id);
+        if (Array.isArray(entry.subItems)) {
+          entry.subItems.forEach((sub) => {
+            if (!sub) return;
+            state.unlockCodex(sub.id);
+            if (state.data?.flags) {
+              state.data.flags[`unlocked_sub_${sub.id}`] = true;
+              if (sub.label) state.data.flags[`unlocked_sub_${sub.label}`] = true;
+            }
+            if (Array.isArray(sub.records)) {
+              sub.records.forEach((rec) => {
+                if (rec?.id) {
+                  state.unlockTileRecord(rec.id, { tileId: sub.id, text: rec.text });
+                }
+              });
+            }
+          });
+        }
+        if (Array.isArray(entry.conditions)) {
+          entry.conditions.forEach((cond) => {
+            if (cond?.id) {
+              state.unlockClueCondition?.(cond.id);
+              state.unlockCodex(cond.id);
+            }
+          });
+        }
+        if (Array.isArray(entry.records)) {
+          entry.records.forEach((rec) => {
+            if (rec?.id) {
+              state.unlockTileRecord(rec.id, { tileId: entry.id, text: rec.text });
+            }
+          });
+        }
+      }
+    });
+
+    // 이전 회차 해금 항목의 새 알림 점(isNew) 정리
+    Object.values(state.data.unlockedCodex || {}).forEach((v) => {
+      if (v) v.isNew = false;
+    });
+    Object.values(state.data.unlockedTileRecords || {}).forEach((v) => {
+      if (v) v.isNew = false;
+    });
+
+    // 2. 정답 종이조각 사용 및 1회차 추론/퀴즈 완료 플래그 처리
+    state.setFlag('quiz_cleared_clue_herb_quiz', true);
+    state.setFlag('deduction_any_solved', true);
+    state.setFlag('deduction_success_clue_herb_quiz', true);
+    state.setFlag('used_item_종이_조각', true);
+    state.setFlag('event_item_use_story_1795265012263_item_종이_조각', true);
+
+    // 3. 인벤토리에는 손전등만 남기기
+    state.data.inventory = [
+      {
+        id: 'item_inquisitor_badge',
+        name: '손전등',
+        icon: '🔦',
+        quantity: 1,
+        type: 'key',
+        desc: '빛이 나오는 막대.'
+      }
+    ];
+    state.save();
+
+    // 4. 2회차 데이터 로드 및 시작
+    state.setCurrentEpisodeId('ep2');
+    loadEpisodeToLive('ep2');
+    const ep2 = STORY_EPISODES['ep2'];
+    const startNodeId = ep2?.startNode || 'ep2_start';
+    this.resumeGame(startNodeId);
+    this.engine.showToast('🌙 2회차(기숙사)부터 플레이를 시작합니다!', 'success', '✨');
   }
 
   // --- 3-Tier Table of Contents (TOC) ---
@@ -876,6 +976,7 @@ class App {
         layerEl: mapLayer,
         isLocationUnlocked: (loc) => this.isLocationUnlocked(loc),
         onTravelToLocation: (loc, mode) => this.travelToLocation(loc, mode),
+        playAudio: (type) => this.engine.playAudio(type),
         onCannotTravel: (tile) => {
           this.engine.playAudio('click');
           if (tile?.isCurrent) {
@@ -884,7 +985,7 @@ class App {
             this.engine.showToast('지금은 못 가.', 'warning', '🚫');
           }
         },
-        onSetCurrentTile: (tileKey) => state.setCurrentMapTileKey(tileKey)
+        onSetCurrentTile: () => {}
       });
     }
 
@@ -1911,10 +2012,24 @@ class App {
 
   renderMapLocations() {
     if (!this.isometricMap) return;
+    let currentLocId = state.getCurrentLocationId();
+    const isInvActive = !document.getElementById('investigation-view')?.classList.contains('hidden');
+    if (isInvActive && this.engine?.currentLocationId) {
+      currentLocId = this.engine.currentLocationId;
+      state.setCurrentLocationId(currentLocId);
+    } else if (!currentLocId && this.engine?.resolveLocationIdForStoryNode) {
+      const currentNodeId = state.getCurrentNodeId();
+      const node = STORY_NODES[currentNodeId];
+      currentLocId = this.engine.resolveLocationIdForStoryNode(currentNodeId, node);
+      if (currentLocId) {
+        state.setCurrentLocationId(currentLocId);
+      }
+    }
+
     this.isometricMap.render(
       MAP_LOCATIONS,
-      state.getCurrentLocationId(),
-      state.getCurrentMapTileKey()
+      currentLocId || state.getCurrentLocationId(),
+      null
     );
   }
 

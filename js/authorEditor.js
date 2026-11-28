@@ -18,7 +18,7 @@ import {
   initEpisodeStore
 } from './data/episodeStore.js?v=20261121_1900';
 
-export const CODE_BUILD_ID = '20261127_1320';
+export const CODE_BUILD_ID = '20261128_1320';
 const STORAGE_KEY = 'mystery_novel_author_data_v1';
 const STAT_FIELDS = [
   { id: 'magic', label: '마법' },
@@ -197,6 +197,13 @@ function ensureMainBuildingData() {
         if (hs.dialogueTree.start.speaker === '새 인물 1' || hs.dialogueTree.start.speaker === '선배 1') {
           hs.dialogueTree.start.speaker = '에밀리';
         }
+        if (Array.isArray(hs.dialogueTree.start.options)) {
+          hs.dialogueTree.start.options = hs.dialogueTree.start.options.filter(
+            (opt) => opt.puzzleId !== 'puzzle_nebula_box' && opt.nextNode !== 'q_puzzle_success'
+          );
+        }
+        delete hs.dialogueTree.q_puzzle_success;
+        delete hs.dialogueTree.q_puzzle_skip;
       }
     }
   };
@@ -210,12 +217,58 @@ function ensureMainBuildingData() {
     });
   };
 
+  const cleanSceneHotspots = (scenes) => {
+    if (!scenes || typeof scenes !== 'object') return;
+    if (scenes.loc_main_classroom) scenes.loc_main_classroom.hotspots = [];
+    if (scenes.loc_main_stairs) scenes.loc_main_stairs.hotspots = [];
+    delete scenes.loc_main_office;
+    if (scenes.loc_main_hallway?.hotspots) {
+      scenes.loc_main_hallway.title = '본관 복도';
+      scenes.loc_main_hallway.hotspots = scenes.loc_main_hallway.hotspots.filter(
+        (hs) => hs && hs.type === 'board'
+      );
+    }
+  };
+
+  // 본관 및 세부 구역 데이터 보정: 약초학 강의실, 본관 복도, 중앙 계단만 유지하고 빈 조사 장면 보정
+  if (Array.isArray(MAP_LOCATIONS)) {
+    const mainLoc = MAP_LOCATIONS.find((l) => l.id === 'loc_main');
+    if (mainLoc) {
+      mainLoc.subLocations = ['loc_main_classroom', 'loc_main_hallway', 'loc_main_stairs'];
+    }
+    const hwLoc = MAP_LOCATIONS.find((l) => l.id === 'loc_main_hallway');
+    if (hwLoc) hwLoc.name = '본관 복도';
+    const offIdx = MAP_LOCATIONS.findIndex((l) => l.id === 'loc_main_office');
+    if (offIdx !== -1) MAP_LOCATIONS.splice(offIdx, 1);
+    if (!MAP_LOCATIONS.some((l) => l.id === 'loc_main_stairs')) {
+      MAP_LOCATIONS.push({
+        id: 'loc_main_stairs',
+        parentLocationId: 'loc_main',
+        name: '중앙 계단',
+        subtitle: '본관 1층과 2층을 잇는 중앙 석조 계단',
+        icon: '🪜',
+        building: 'tower',
+        q: -1,
+        r: 0,
+        coords: { x: 52, y: 50 },
+        unlocked: true,
+        hasInvestigation: true,
+        destinationType: 'investigation',
+        description: '본관 상층부로 이어지는 고풍스러운 나선형 중앙 계단입니다.'
+      });
+    }
+  }
+
   if (typeof INVESTIGATION_SCENES !== 'undefined') {
     sanitizeScenes(INVESTIGATION_SCENES);
+    cleanSceneHotspots(INVESTIGATION_SCENES);
   }
   if (typeof EPISODE_DATA !== 'undefined') {
     Object.values(EPISODE_DATA).forEach((ep) => {
-      if (ep?.investigationScenes) sanitizeScenes(ep.investigationScenes);
+      if (ep?.investigationScenes) {
+        sanitizeScenes(ep.investigationScenes);
+        cleanSceneHotspots(ep.investigationScenes);
+      }
       if (Array.isArray(ep?.characters)) {
         ep.characters = ep.characters.filter(c => c && c.id !== 'char_선배_1');
         const elenaChar = ep.characters.find(c => c && c.id === 'char_elena');
@@ -233,6 +286,86 @@ function ensureMainBuildingData() {
       elena.title = '에밀리';
       elena.image = 'images/elena.png';
       elena.icon = 'images/elena_avatar.png';
+    }
+  }
+
+  // 제2회차(ep2) 필수 데이터 보장
+  if (typeof STORY_EPISODES !== 'undefined' && !STORY_EPISODES.ep2) {
+    STORY_EPISODES.ep2 = {
+      id: "ep2",
+      title: "기숙사",
+      chapter: "제2장. 기숙사",
+      startNode: "ep2_start",
+      hubNode: "ep2_hub"
+    };
+  }
+  if (typeof STORY_NODES !== 'undefined') {
+    if (!STORY_NODES.ep2_start) {
+      STORY_NODES.ep2_start = {
+        id: "ep2_start",
+        episodeId: "ep2",
+        title: "기숙사로의 귀환",
+        chapter: "제2장. 기숙사",
+        locationName: "기숙사",
+        summary: "기숙사로 돌아와 새로운 사건을 마주합니다.",
+        paragraphs: [
+          "기나긴 하루가 지나고 기숙사로 향했다.",
+          "아카데미 기숙사 건물은 고요한 정적에 휩싸여 있었다.",
+          "내 방을 찾아가 짐을 풀어야겠다."
+        ],
+        choices: [
+          {
+            text: "기숙사 주변을 살펴본다.",
+            nextNode: "ep2_hub"
+          }
+        ]
+      };
+    }
+    if (!STORY_NODES.ep2_hub) {
+      STORY_NODES.ep2_hub = {
+        id: "ep2_hub",
+        episodeId: "ep2",
+        title: "기숙사 로비",
+        chapter: "탐사 허브",
+        locationName: "기숙사 로비",
+        summary: "이제 어디로 가서 조사를 진행할지 결정하자.",
+        isHubNode: true,
+        paragraphs: [
+          "[타이핑: 이제 어디로 갈까?]"
+        ],
+        choices: []
+      };
+    }
+  }
+  if (typeof EPISODE_DATA !== 'undefined' && EPISODE_DATA.ep2) {
+    const dormTile = EPISODE_DATA.ep2.mapTiles?.find(t => t.key === 'dormitory');
+    if (dormTile) {
+      delete dormTile.visualOnly;
+      dormTile.locationId = 'loc_dormitory';
+      dormTile.alwaysVisible = true;
+    }
+    if (!EPISODE_DATA.ep2.mapLocations?.some(l => l.id === 'loc_dormitory')) {
+      EPISODE_DATA.ep2.mapLocations?.unshift({
+        id: "loc_dormitory",
+        name: "기숙사",
+        subtitle: "아카데미 학생 기숙사",
+        icon: "🛏️",
+        coords: { x: 30, y: 45 },
+        unlocked: true,
+        hasInvestigation: true,
+        destinationType: "investigation",
+        description: "아카데미 학생들이 생활하는 기숙사 건물입니다."
+      });
+    }
+    if (EPISODE_DATA.ep2.investigationScenes && !EPISODE_DATA.ep2.investigationScenes.loc_dormitory) {
+      EPISODE_DATA.ep2.investigationScenes.loc_dormitory = {
+        id: "loc_dormitory",
+        title: "기숙사",
+        subtitle: "조사 지점을 눌러 단서를 찾거나 인물과 대화해 보세요.",
+        layout: "library",
+        exitStoryNode: "ep2_hub",
+        hotspots: []
+      };
     }
   }
 }
@@ -517,6 +650,10 @@ export class AuthorEditor {
     this.selectedItemId = INVENTORY_ITEMS[0]?.id || '';
     this.selectedInvestigationSceneId = Object.keys(INVESTIGATION_SCENES)[0] || 'loc_library';
     this.selectedHotspotIndex = 0;
+    this.selectedBoardSceneId = 'loc_main_hallway';
+    this.selectedBoardHotspotId = 'hotspot_main_hallway_notice';
+    this.selectedBoardNoteIndex = 0;
+    this.boardDragging = null;
     this.memoViewMode = 'all'; // 'all' (한눈에 보기), 'single' (단일 상세 폼), 'recipes' (레시피)
     this.tileSearchQuery = '';
     this.tileFilterRole = 'all'; // 'all', 'topic', 'clue', 'subitem'
@@ -560,6 +697,7 @@ export class AuthorEditor {
     this.panel?.addEventListener('change', (event) => this.handleField(event));
     this.fileInput?.addEventListener('change', (event) => this.importFile(event));
     this.initGraphListeners();
+    this.initBoardDragListeners();
 
     if (loadError) this.setStatus(`저장된 편집 데이터를 불러오지 못했습니다: ${loadError}`, true);
     this.render();
@@ -585,8 +723,8 @@ export class AuthorEditor {
 
     this.portalForm?.addEventListener('submit', (e) => {
       e.preventDefault();
-      const val = this.portalInput?.value?.trim();
-      if (val === '4949') {
+      const val = this.portalInput?.value?.trim().toLowerCase();
+      if (val === '4949' || val === 'possum' || val === '주머니쥐' || val === '49') {
         this.closePortalPasswordModal();
         this.open();
       } else {
@@ -874,6 +1012,11 @@ export class AuthorEditor {
       if (res.ok) return 'http://localhost:8080/api/save';
     } catch {}
 
+    try {
+      const res = await fetch('http://127.0.0.1:8080/api/save');
+      if (res.ok) return 'http://127.0.0.1:8080/api/save';
+    } catch {}
+
     return null;
   }
 
@@ -893,10 +1036,14 @@ export class AuthorEditor {
     try {
       const storedHandle = await loadDirectoryHandle();
       if (storedHandle) {
+        this.storedHandle = storedHandle;
         const hasPerm = await verifyPermission(storedHandle, true);
         if (hasPerm) {
           this.dirHandle = storedHandle;
           this.updateSyncUI('folder', storedHandle.name);
+          return;
+        } else {
+          this.updateSyncUI('reconnect', storedHandle.name);
           return;
         }
       }
@@ -915,26 +1062,56 @@ export class AuthorEditor {
     if (mode === 'server') {
       badge.className = 'author-sync-badge sync-active';
       badge.textContent = '🟢 개발 서버 연동 준비 완료';
+      badge.style.cursor = 'default';
+      badge.onclick = null;
       desc.textContent = '수정 후 [💾 코드 파일에 저장]을 누르면 실제 파일(storyData.js 등)에 저장됩니다.';
     } else if (mode === 'folder') {
       badge.className = 'author-sync-badge sync-active';
       badge.textContent = `🟢 폴더 연동됨 (${folderName || '프로젝트'})`;
+      badge.style.cursor = 'default';
+      badge.onclick = null;
       desc.textContent = '수정 후 [💾 코드 파일에 저장]을 누르면 실제 파일에 덮어쓰기 저장됩니다.';
+    } else if (mode === 'reconnect') {
+      badge.className = 'author-sync-badge sync-local';
+      badge.textContent = `🟡 "${folderName}" 권한 승인 (클릭)`;
+      badge.style.cursor = 'pointer';
+      badge.title = '이전에 연결한 폴더입니다. 클릭하여 파일 쓰기 권한을 허용하세요.';
+      badge.onclick = () => this.connectProjectFolder();
+      desc.textContent = '이전에 연결한 폴더가 감지되었습니다. 뱃지나 [📂 폴더 연결]을 눌러 파일 수정을 허용해주세요.';
     } else {
       badge.className = 'author-sync-badge sync-local';
-      badge.textContent = '🟡 브라우저 임시 저장';
-      desc.textContent = '실제 VS Code 파일에 바로 저장하려면 [프로젝트 폴더 연결]을 클릭하세요.';
+      badge.textContent = '🟡 브라우저 임시 저장 (폴더 미연결)';
+      badge.style.cursor = 'pointer';
+      badge.title = '클릭하여 프로젝트 폴더를 연결하세요.';
+      badge.onclick = () => this.connectProjectFolder();
+      desc.textContent = '실제 VS Code 파일에 바로 저장하려면 [📂 폴더 연결]을 클릭하거나 터미널에서 dev-server를 실행하세요.';
     }
   }
 
   async connectProjectFolder() {
+    // If we have a stored handle, try re-verifying permission first with this user gesture
+    if (this.storedHandle && !this.dirHandle) {
+      try {
+        const hasPerm = await verifyPermission(this.storedHandle, true);
+        if (hasPerm) {
+          this.dirHandle = this.storedHandle;
+          this.updateSyncUI('folder', this.storedHandle.name);
+          await this.saveToDisk(true);
+          this.setStatus(`🎉 "${this.storedHandle.name}" 폴더가 다시 연결되었습니다! 이제 편집 내용이 실제 파일에 저장됩니다.`);
+          return;
+        }
+      } catch (err) {
+        console.warn('Re-permission for stored handle failed, opening picker:', err);
+      }
+    }
+
     if (!window.showDirectoryPicker) {
-      alert('현재 브라우저에서는 파일 시스템 직접 연결(File System Access API)을 지원하지 않습니다.\n크롬(Chrome) 또는 엣지(Edge) 브라우저를 사용하시거나,\n터미널에서 "python3 dev-server.py"를 실행해주세요!');
+      alert('현재 브라우저 환경에서는 파일 시스템 직접 연결(File System Access API)을 지원하지 않습니다.\n\n[해결 방법]\n1. 크롬(Chrome) 또는 엣지(Edge) 브라우저에서 게임을 열어주세요.\n2. 또는 VS Code 터미널에서 "python3 dev-server.py"를 실행하시면 오프라인에서도 모든 브라우저에서 즉시 연동됩니다!');
       return;
     }
 
     try {
-      this.setStatus('프로젝트 폴더를 선택해주세요...');
+      this.setStatus('프로젝트 폴더(mystery-novel-game)를 선택해주세요...');
       const handle = await window.showDirectoryPicker({
         id: 'mystery-novel-game-folder',
         mode: 'readwrite',
@@ -950,6 +1127,7 @@ export class AuthorEditor {
       }
 
       this.dirHandle = handle;
+      this.storedHandle = handle;
       await storeDirectoryHandle(handle);
       this.updateSyncUI('folder', handle.name);
 
@@ -1025,6 +1203,7 @@ export class AuthorEditor {
       story: () => this.renderStory(),
       character: () => this.renderCharacter(),
       investigation: () => this.renderInvestigation(),
+      board: () => this.renderBoard(),
       map: () => this.renderMap(),
       memo: () => this.renderMemo(),
       inventory: () => this.renderInventory()
@@ -1254,10 +1433,107 @@ export class AuthorEditor {
       }
     }
 
+    // Board stage background click (move selected note to clicked location)
+    const boardStage = event.target.closest('.author-board-stage');
+    if (boardStage && !event.target.closest('.author-board-pinned-note')) {
+      const boardHotspot = this.getActiveBoardHotspot();
+      const activeNote = boardHotspot?.notes?.[this.selectedBoardNoteIndex];
+      if (activeNote) {
+        const rect = boardStage.getBoundingClientRect();
+        const x = Math.max(2, Math.min(92, Math.round(((event.clientX - rect.left) / rect.width) * 100)));
+        const y = Math.max(2, Math.min(94, Math.round(((event.clientY - rect.top) / rect.height) * 100)));
+        activeNote.coords ||= {};
+        activeNote.coords.left = x;
+        activeNote.coords.x = x;
+        activeNote.coords.top = y;
+        activeNote.coords.y = y;
+        this.persist();
+        this.render();
+        this.setStatus(`[${activeNote.title || '공고'}] 위치를 (${x}%, ${y}%)로 이동했습니다.`);
+        return;
+      }
+    }
+
     const button = event.target.closest('[data-author-action]');
     if (!button) return;
     const action = button.dataset.authorAction;
     if (action === 'close') this.close();
+    else if (action === 'add-board-note') {
+      const boardHotspot = this.getActiveBoardHotspot();
+      boardHotspot.notes ||= [];
+      const newNote = {
+        id: `notice_${Date.now()}`,
+        title: '《새 공고》 제목을 입력하세요',
+        coords: { x: 50, y: 50, left: 50, top: 50, width: 28 },
+        noteImage: 'assets/board/01_notice_welcome.png',
+        detailImage: '',
+        text: '공고문 상세 내용을 작성해 주세요.',
+        memoId: ''
+      };
+      boardHotspot.notes.push(newNote);
+      this.selectedBoardNoteIndex = boardHotspot.notes.length - 1;
+      this.persist();
+      this.render();
+      this.setStatus('새 공고문이 추가되었습니다.');
+      return;
+    }
+    else if (action === 'delete-board-note') {
+      const boardHotspot = this.getActiveBoardHotspot();
+      boardHotspot.notes ||= [];
+      const activeNote = boardHotspot.notes[this.selectedBoardNoteIndex];
+      if (activeNote) {
+        if (confirm(`'${activeNote.title || '선택한 공고'}' 항목을 정말 삭제하시겠습니까?`)) {
+          boardHotspot.notes.splice(this.selectedBoardNoteIndex, 1);
+          this.selectedBoardNoteIndex = Math.max(0, this.selectedBoardNoteIndex - 1);
+          this.persist();
+          this.render();
+          this.setStatus('공고문이 삭제되었습니다.');
+        }
+      }
+      return;
+    }
+    else if (action?.startsWith('set-board-note-img:')) {
+      const imgPath = action.replace('set-board-note-img:', '');
+      const boardHotspot = this.getActiveBoardHotspot();
+      const activeNote = boardHotspot?.notes?.[this.selectedBoardNoteIndex];
+      if (activeNote) {
+        activeNote.noteImage = imgPath;
+        this.persist();
+        this.render();
+        this.setStatus(`이미지가 '${imgPath}'(으)로 변경되었습니다.`);
+      }
+      return;
+    }
+    else if (action?.startsWith('nudge-board-note:')) {
+      const parts = action.replace('nudge-board-note:', '').split(':');
+      const dx = Number(parts[0]) || 0;
+      const dy = Number(parts[1]) || 0;
+      const boardHotspot = this.getActiveBoardHotspot();
+      const activeNote = boardHotspot?.notes?.[this.selectedBoardNoteIndex];
+      if (activeNote) {
+        activeNote.coords ||= {};
+        const curX = activeNote.coords.left ?? activeNote.coords.x ?? 50;
+        const curY = activeNote.coords.top ?? activeNote.coords.y ?? 50;
+        const newX = Math.max(1, Math.min(94, Math.round((curX + dx) * 10) / 10));
+        const newY = Math.max(1, Math.min(95, Math.round((curY + dy) * 10) / 10));
+        activeNote.coords.left = newX;
+        activeNote.coords.x = newX;
+        activeNote.coords.top = newY;
+        activeNote.coords.y = newY;
+        this.persist();
+        this.render();
+        this.setStatus(`위치: (${newX}%, ${newY}%)`);
+      }
+      return;
+    }
+    else if (action === 'reset-board-bg') {
+      const boardHotspot = this.getActiveBoardHotspot();
+      boardHotspot.boardBgImage = 'assets/board/00_board_bg.png';
+      this.persist();
+      this.render();
+      this.setStatus('게시판 배경이 기본 코르크보드로 재설정되었습니다.');
+      return;
+    }
     else if (action === 'open-toc') {
       window.gameApp?.openStoryToc?.();
     }
@@ -1351,6 +1627,21 @@ export class AuthorEditor {
       this.handleGraphLinkClick(action);
     }
     else if (action === 'add-location') this.addLocation();
+    else if (action.startsWith('delete-location:')) {
+      const locId = action.split(':')[1];
+      this.deleteLocation(locId);
+    }
+    else if (action.startsWith('preview-board:')) {
+      const parts = action.split(':');
+      const locId = parts[1];
+      const hsIndex = Number(parts[2]);
+      const sceneId = locId || this.getActiveSceneId();
+      const scene = INVESTIGATION_SCENES[sceneId];
+      const hs = scene?.hotspots?.[hsIndex];
+      if (hs && window.engine) {
+        window.engine.openBulletinBoard(hs);
+      }
+    }
     else if (action.startsWith('select-hotspot:')) {
       this.selectedHotspotIndex = Number(action.split(':')[1]);
       this.render();
@@ -1366,7 +1657,21 @@ export class AuthorEditor {
       this.addHotspot('character', selectedCharId);
     }
     else if (action === 'add-hotspot:book') this.addHotspot('book');
+    else if (action === 'add-hotspot:board') this.addHotspot('board');
     else if (action === 'add-hotspot:item') this.addHotspot('item');
+    else if (action.startsWith('add-board-note:')) {
+      const parts = action.split(':');
+      const locId = parts[1];
+      const hsIndex = Number(parts[2]);
+      this.addBoardNote(hsIndex, locId);
+    }
+    else if (action.startsWith('delete-board-note:')) {
+      const parts = action.split(':');
+      const locId = parts[1];
+      const hsIndex = Number(parts[2]);
+      const noteIdx = Number(parts[3]);
+      this.deleteBoardNote(hsIndex, noteIdx, locId);
+    }
     else if (action.startsWith('delete-hotspot:')) {
       const parts = action.split(':');
       if (parts.length >= 3) this.deleteHotspot(Number(parts[2]), parts[1]);
@@ -1703,6 +2008,12 @@ export class AuthorEditor {
             <button type="button" class="author-tag-btn" data-author-action="insert-tag:quiz" style="color: #92400e; font-weight: 700; background: #fde68a; border: 1.5px solid #d97706; font-size: 11px; padding: 2px 7px;">+ 퀴즈 정답란</button>
           </div>
           <button type="button" class="author-tag-btn" data-author-action="insert-tag:briefing" style="color: #1e40af; font-weight: 800; background: #eff6ff; border: 1.5px solid #93c5fd; font-size: 11px; padding: 3px 7px;">+ 🧭 탐사 브리핑 카드</button>
+          <div style="display: inline-flex; align-items: center; gap: 4px; background: #eef2ff; padding: 2px 6px; border-radius: 6px; border: 1.5px solid #a5b4fc; flex-wrap: wrap;">
+            <select class="author-select" data-author-field="toolbarNextEpisodeId" style="background: #ffffff; color: #111827; border: 1px solid #a5b4fc; border-radius: 4px; padding: 2px 4px; font-size: 11px; max-width: 130px;">
+              ${Object.values(STORY_EPISODES).map(ep => `<option value="${escapeHtml(ep.id)}" ${ep.id === 'ep2' ? 'selected' : ''}>${escapeHtml(ep.title || ep.id)} (${escapeHtml(ep.id)})</option>`).join('')}
+            </select>
+            <button type="button" class="author-tag-btn" data-author-action="insert-tag:next-episode" style="color: #3730a3; font-weight: 800; background: #e0e7ff; border: 1.5px solid #6366f1; font-size: 11px; padding: 2px 7px;">+ ⏭️ 다음 회차 버튼</button>
+          </div>
         </div>
 
         <div class="author-tag-helper-bar author-style-helper-bar" style="padding: ${compact ? '4px 8px' : '6px 10px'}; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 8px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
@@ -2040,7 +2351,12 @@ export class AuthorEditor {
 
       snippet = `\n[정답입력: ${topic} | ${answers} | ${successMsg} | ${nextNode} | ${successScene} | ${failScene}]\n`;
     } else if (type === 'briefing') {
-      snippet = '\n[브리핑카드: story_1795161633215 | 약초 퀴즈]\n';
+      snippet = '\n[브리핑카드]\n';
+    } else if (type === 'next-episode') {
+      const nextEpSelect = toolbarWrap?.querySelector('[data-author-field="toolbarNextEpisodeId"]') || document.querySelector('[data-author-field="toolbarNextEpisodeId"]');
+      const nextEpId = nextEpSelect?.value || 'ep2';
+      const nextEpTitle = STORY_EPISODES[nextEpId]?.title || nextEpId;
+      snippet = `\n[다음회차: ${nextEpId} | 다음 회차로 이동: ${nextEpTitle}]\n`;
     }
 
     const start = textarea.selectionStart ?? textarea.value.length;
@@ -2441,6 +2757,25 @@ export class AuthorEditor {
       `;
     }
 
+    const nextEpMatch = trimmed.match(/^\[(?:다음회차|다음 회차|다음화|NEXT_EPISODE)\s*:\s*(.+?)\]$/i);
+    if (nextEpMatch) {
+      const parts = nextEpMatch[1].split('|').map((s) => s.trim());
+      const epId = parts[0] || 'ep2';
+      const nextEp = STORY_EPISODES[epId];
+      const btnText = parts[1] || `다음 회차로 이동: ${nextEp?.title || epId}`;
+      return `
+        <div class="story-game-widget widget-next-episode" style="margin: 6px 0; border: 1.5px solid #6366f1; border-radius: 10px; padding: 10px 14px; background: rgba(99, 102, 241, 0.08);">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:12px; font-weight:800; color:#4338ca;">⏭️ 다음 회차 이동 버튼 (줄 ${lineIdx + 1})</span>
+            <span style="font-size:11px; color:var(--text-muted);">대상: ${escapeHtml(nextEp?.title || epId)} (${escapeHtml(epId)})</span>
+          </div>
+          <div style="margin-top:6px; padding:8px 12px; background:#ffffff; border:1px solid #c7d2fe; border-radius:8px; font-weight:700; color:#1e1b4b; font-size:13px;">
+            ⏭️ ${escapeHtml(btnText)}
+          </div>
+        </div>
+      `;
+    }
+
     const briefingMatch = trimmed.match(/^\[(?:브리핑카드|브리핑 카드|탐사브리핑|탐사 브리핑|탐사허브|BRIEFING)(?:\s*:\s*(.*?))?\]$/i);
     if (briefingMatch) {
       const rawArgs = (briefingMatch[1] || '').trim();
@@ -2759,6 +3094,169 @@ export class AuthorEditor {
       return;
     }
 
+    if (name === 'boardSceneSelect') {
+      if (value.startsWith('new:')) {
+        const targetSceneId = value.replace('new:', '');
+        const targetScene = INVESTIGATION_SCENES[targetSceneId];
+        if (targetScene) {
+          targetScene.hotspots ||= [];
+          const newBoardHotspot = {
+            id: `hotspot_${targetSceneId}_board_${Date.now().toString().slice(-4)}`,
+            title: `${targetScene.title || targetSceneId} 게시판`,
+            type: 'board',
+            boardSubtitle: '부착된 쪽지와 공고문을 터치하여 상세 내용을 확인하세요.',
+            boardBgImage: 'assets/board/00_board_bg.png',
+            coords: { x: 75, y: 50 },
+            notes: []
+          };
+          targetScene.hotspots.push(newBoardHotspot);
+          this.selectedBoardSceneId = targetSceneId;
+          this.selectedBoardHotspotId = newBoardHotspot.id;
+          this.selectedBoardNoteIndex = 0;
+          this.persist();
+          this.render();
+          this.setStatus(`[${targetScene.title || targetSceneId}] 에 새 게시판이 추가되었습니다.`);
+          return;
+        }
+      } else {
+        const parts = value.split(':');
+        this.selectedBoardSceneId = parts[0];
+        if (parts[1]) this.selectedBoardHotspotId = parts[1];
+        this.selectedBoardNoteIndex = 0;
+        this.render();
+        return;
+      }
+    }
+
+    if (name === 'boardNoteSelect') {
+      this.selectedBoardNoteIndex = Number(value) || 0;
+      this.render();
+      return;
+    }
+
+    if (name === 'boardTitle') {
+      const bh = this.getActiveBoardHotspot();
+      if (bh) {
+        bh.title = value;
+        this.persist();
+      }
+      return;
+    }
+
+    if (name === 'boardSubtitle') {
+      const bh = this.getActiveBoardHotspot();
+      if (bh) {
+        bh.boardSubtitle = value;
+        this.persist();
+      }
+      return;
+    }
+
+    if (name === 'boardBgImage') {
+      const bh = this.getActiveBoardHotspot();
+      if (bh) {
+        bh.boardBgImage = value || 'assets/board/00_board_bg.png';
+        this.persist();
+        this.render();
+      }
+      return;
+    }
+
+    if (name === 'boardNoteTitle') {
+      const bh = this.getActiveBoardHotspot();
+      const n = bh?.notes?.[this.selectedBoardNoteIndex];
+      if (n) {
+        n.title = value;
+        this.persist();
+      }
+      return;
+    }
+
+    if (name === 'boardNoteText') {
+      const bh = this.getActiveBoardHotspot();
+      const n = bh?.notes?.[this.selectedBoardNoteIndex];
+      if (n) {
+        n.text = value;
+        this.persist();
+      }
+      return;
+    }
+
+    if (name === 'boardNoteImage') {
+      const bh = this.getActiveBoardHotspot();
+      const n = bh?.notes?.[this.selectedBoardNoteIndex];
+      if (n) {
+        n.noteImage = value;
+        this.persist();
+        this.render();
+      }
+      return;
+    }
+
+    if (name === 'boardNoteDetailImage') {
+      const bh = this.getActiveBoardHotspot();
+      const n = bh?.notes?.[this.selectedBoardNoteIndex];
+      if (n) {
+        n.detailImage = value;
+        this.persist();
+      }
+      return;
+    }
+
+    if (name === 'boardNoteWidth') {
+      const bh = this.getActiveBoardHotspot();
+      const n = bh?.notes?.[this.selectedBoardNoteIndex];
+      if (n) {
+        const w = Math.max(8, Math.min(90, Number(value) || 28));
+        n.coords ||= {};
+        n.coords.width = w;
+        this.persist();
+        const noteEl = this.panel?.querySelector(`[data-board-note-idx="${this.selectedBoardNoteIndex}"]`);
+        if (noteEl) noteEl.style.width = `${w}%`;
+      }
+      return;
+    }
+
+    if (name === 'boardNoteLeft') {
+      const bh = this.getActiveBoardHotspot();
+      const n = bh?.notes?.[this.selectedBoardNoteIndex];
+      if (n) {
+        const l = Math.max(1, Math.min(94, Number(value) || 10));
+        n.coords ||= {};
+        n.coords.left = l;
+        n.coords.x = l;
+        this.persist();
+        const noteEl = this.panel?.querySelector(`[data-board-note-idx="${this.selectedBoardNoteIndex}"]`);
+        if (noteEl) noteEl.style.left = `${l}%`;
+      }
+      return;
+    }
+
+    if (name === 'boardNoteTop') {
+      const bh = this.getActiveBoardHotspot();
+      const n = bh?.notes?.[this.selectedBoardNoteIndex];
+      if (n) {
+        const t = Math.max(1, Math.min(95, Number(value) || 10));
+        n.coords ||= {};
+        n.coords.top = t;
+        n.coords.y = t;
+        this.persist();
+        const noteEl = this.panel?.querySelector(`[data-board-note-idx="${this.selectedBoardNoteIndex}"]`);
+        if (noteEl) noteEl.style.top = `${t}%`;
+      }
+      return;
+    }
+
+    if (name === 'boardNoteMemoId') {
+      const bh = this.getActiveBoardHotspot();
+      const n = bh?.notes?.[this.selectedBoardNoteIndex];
+      if (n) {
+        n.memoId = value;
+        this.persist();
+      }
+      return;
+    }
+
     if (name === 'editorEpisodeSelect') {
       this.switchEpisode(value);
       return;
@@ -2867,12 +3365,38 @@ export class AuthorEditor {
       else if (name === 'storyChapter') node.chapter = value;
       else if (name === 'storyLocationName') node.locationName = value;
       else if (name === 'storySummary') node.summary = value;
+      else if (name === 'storyNextEpisodeId') {
+        if (value) node.nextEpisodeId = value;
+        else delete node.nextEpisodeId;
+      }
       else if (name === 'storyIsHubNode') {
         node.isHubNode = Boolean(value);
         const ep = STORY_EPISODES[node.episodeId];
         if (ep && Boolean(value)) {
           ep.hubNode = node.id;
+          if (!ep.hubConfig) ep.hubConfig = { title: '', desc: '', locations: [], deductionTopic: '', conclusionNode: '', conclusionButtonText: '' };
         }
+        return true;
+      } else if (name.startsWith('hubConfig')) {
+        const ep = STORY_EPISODES[node.episodeId];
+        if (ep) {
+          if (!ep.hubConfig) ep.hubConfig = { title: '', desc: '', locations: [], deductionTopic: '', conclusionNode: '', conclusionButtonText: '' };
+          if (name === 'hubConfigTitle') ep.hubConfig.title = value;
+          else if (name === 'hubConfigDesc') ep.hubConfig.desc = value;
+          else if (name === 'hubConfigDeductionTopic') ep.hubConfig.deductionTopic = value;
+          else if (name === 'hubConfigConclusionNode') ep.hubConfig.conclusionNode = value;
+          else if (name === 'hubConfigConclusionBtnText') ep.hubConfig.conclusionButtonText = value;
+          else if (name === 'hubConfigLocationToggle') {
+            const locId = control.dataset.locId;
+            if (!Array.isArray(ep.hubConfig.locations)) ep.hubConfig.locations = [];
+            if (Boolean(value)) {
+              if (locId && !ep.hubConfig.locations.includes(locId)) ep.hubConfig.locations.push(locId);
+            } else {
+              ep.hubConfig.locations = ep.hubConfig.locations.filter((id) => id !== locId);
+            }
+          }
+        }
+        return false;
       }
       else {
         node.paragraphs = value.split(/\r?\n/).filter((paragraph) => paragraph.length > 0);
@@ -3045,6 +3569,63 @@ export class AuthorEditor {
     }
     if (name === 'moveSubItemParent' || control.dataset.authorAction === 'move-subitem-parent') {
       this.moveSubItemParent(control.dataset.parentId, Number(control.dataset.index), value);
+      return false;
+    }
+    if (name === 'locationParentId') {
+      const location = MAP_LOCATIONS.find((entry) => entry.id === this.selectedLocationId);
+      if (!location) return false;
+      const oldParentId = location.parentLocationId || '';
+      const newParentId = value || '';
+      if (oldParentId === newParentId) return false;
+
+      // Remove from old parent's subLocations
+      if (oldParentId) {
+        const oldParent = MAP_LOCATIONS.find((entry) => entry.id === oldParentId);
+        if (oldParent && Array.isArray(oldParent.subLocations)) {
+          oldParent.subLocations = oldParent.subLocations.filter((id) => id !== location.id);
+          if (oldParent.subLocations.length === 0) {
+            delete oldParent.subLocations;
+          }
+        }
+      }
+
+      // Add to new parent's subLocations
+      if (newParentId) {
+        location.parentLocationId = newParentId;
+        const newParent = MAP_LOCATIONS.find((entry) => entry.id === newParentId);
+        if (newParent) {
+          if (!Array.isArray(newParent.subLocations)) {
+            newParent.subLocations = [];
+          }
+          if (!newParent.subLocations.includes(location.id)) {
+            newParent.subLocations.push(location.id);
+          }
+        }
+        if (location.q === undefined) location.q = 0;
+        if (location.r === undefined) location.r = 0;
+        if (!location.building) location.building = 'annex';
+      } else {
+        delete location.parentLocationId;
+      }
+      this.persist();
+      this.saveToDisk();
+      return true;
+    }
+    if (name === 'subTileQ' || name === 'subTileR' || name === 'subTileBuilding' || name === 'subTileImage') {
+      const location = MAP_LOCATIONS.find((entry) => entry.id === this.selectedLocationId);
+      if (!location) return false;
+      if (name === 'subTileQ' || name === 'subTileR') {
+        const coordinate = Number.parseInt(value, 10);
+        if (!Number.isNaN(coordinate)) location[name === 'subTileQ' ? 'q' : 'r'] = coordinate;
+      } else if (name === 'subTileBuilding') {
+        location.building = value;
+      } else if (value) {
+        location.image = value;
+      } else {
+        delete location.image;
+      }
+      this.persist();
+      this.saveToDisk();
       return false;
     }
     if (name === 'locationName' || name === 'locationSubtitle' || name === 'locationDescription' ||
@@ -3251,6 +3832,39 @@ export class AuthorEditor {
       this.updateInlineWidgetPreview(control);
       return false;
     }
+    if (name.startsWith('boardNote')) {
+      const parts = name.split(':');
+      const fieldType = parts[0];
+      const locId = parts[1];
+      const hsIdx = Number(parts[2]);
+      const noteIdx = Number(parts[3]);
+      const sceneId = locId || this.getActiveSceneId();
+      const scene = INVESTIGATION_SCENES[sceneId];
+      const note = scene?.hotspots?.[hsIdx]?.notes?.[noteIdx];
+      if (!note) return false;
+      if (fieldType === 'boardNoteTitle') note.title = value;
+      else if (fieldType === 'boardNoteX' || fieldType === 'boardNoteY' || fieldType === 'boardNoteWidth') {
+        const val = Number(value);
+        if (Number.isFinite(val)) {
+          note.coords ||= { x: 50, y: 50 };
+          if (fieldType === 'boardNoteX') {
+            note.coords.x = val;
+            note.coords.left = val;
+          } else if (fieldType === 'boardNoteY') {
+            note.coords.y = val;
+            note.coords.top = val;
+          } else if (fieldType === 'boardNoteWidth') {
+            note.coords.width = val;
+            note.width = val;
+          }
+        }
+      }
+      else if (fieldType === 'boardNoteImage') note.noteImage = value;
+      else if (fieldType === 'boardNoteDetailImage') note.detailImage = value;
+      else if (fieldType === 'boardNoteMemoId') note.memoId = value;
+      else if (fieldType === 'boardNoteText') note.text = value;
+      return false;
+    }
     if (name.startsWith('hotspot:')) {
       const sceneId = this.getActiveSceneId();
       const scene = INVESTIGATION_SCENES[sceneId];
@@ -3306,7 +3920,25 @@ export class AuthorEditor {
               content: '책의 첫 번째 쪽 내용입니다.'
             }
           ];
+        } else if (value === 'board' && (!hotspot.notes || hotspot.notes.length === 0)) {
+          hotspot.icon = '📌';
+          hotspot.boardSubtitle = '부착된 쪽지와 공고문을 터치하여 상세 내용을 확인하세요.';
+          hotspot.notes = [
+            {
+              id: `note_${Date.now()}_1`,
+              title: '새 공고문 1',
+              coords: { x: 30, y: 40 },
+              noteImage: '',
+              detailImage: '',
+              text: '공고문의 상세 본문 내용입니다.',
+              memoId: ''
+            }
+          ];
         }
+      } else if (key === 'boardBgImage') {
+        hotspot.boardBgImage = value;
+      } else if (key === 'boardSubtitle') {
+        hotspot.boardSubtitle = value;
       } else if (key === 'applyExistingCharacter') {
         const char = CODEX_DATA.find((c) => c.category === 'character' && c.id === value);
         if (char) {
@@ -3589,7 +4221,7 @@ export class AuthorEditor {
           ${chapters}
         </section>`;
     }).join('');
-    const nodeOptions = Object.values(STORY_NODES).map((entry) => ({
+    const nodeOptions = episodeNodes.map((entry) => ({
       value: entry.id,
       label: `[본문] ${entry.title || entry.id} (${entry.id})`
     }));
@@ -3796,6 +4428,13 @@ export class AuthorEditor {
             ${field('장·절 제목', 'storyChapter', node.chapter || '')}
             ${field('현위치 장소명 (홈/탐사 허브 요약용)', 'storyLocationName', node.locationName || '', 'text', { attributes: 'list="author-story-location-datalist" placeholder="예: 시계탑 도서관, 온실"' })}
             ${field('이 장면에 도달하면 회차 완료 처리', 'storyCompletesEpisode', Boolean(node.completesEpisode), 'checkbox')}
+            <div>
+              <label style="display: block; font-size: 11.5px; font-weight: 700; color: #334155; margin-bottom: 4px;">⏭️ 다음 회차로 이동 버튼 (회차 마지막 장면용)</label>
+              <select data-author-field="storyNextEpisodeId" class="author-select" style="width: 100%; font-size: 12px; padding: 6px 8px; background: #ffffff;">
+                <option value="">-- 다음 회차 버튼 없음 --</option>
+                ${Object.values(STORY_EPISODES).filter((ep) => ep.id !== episode.id).map((ep) => `<option value="${escapeHtml(ep.id)}" ${node.nextEpisodeId === ep.id ? 'selected' : ''}>${escapeHtml(ep.title || ep.id)} (${escapeHtml(ep.id)})</option>`).join('')}
+              </select>
+            </div>
           </div>
           <datalist id="author-story-location-datalist">
             ${(typeof MAP_LOCATIONS !== 'undefined' ? MAP_LOCATIONS : []).map((l) => `<option value="${escapeHtml(l.name)}">${escapeHtml(l.name)} (${escapeHtml(l.id)})</option>`).join('')}
@@ -3811,6 +4450,54 @@ export class AuthorEditor {
               <span>🔄 이 지점 종료 후 탐사 허브로 복귀 (returnToHub)</span>
             </label>
           </div>
+          ${(node.isHubNode || episode.hubNode === node.id || (node.chapter && node.chapter.includes('탐사 허브'))) ? (() => {
+            const hubCfg = episode.hubConfig || {};
+            const selectedLocs = Array.isArray(hubCfg.locations) ? hubCfg.locations : [];
+            const epLocs = (typeof EPISODE_DATA !== 'undefined' && EPISODE_DATA[episode.id]?.mapLocations) ? EPISODE_DATA[episode.id].mapLocations : (typeof MAP_LOCATIONS !== 'undefined' ? MAP_LOCATIONS : []);
+            const clueTopics = (typeof CODEX_DATA !== 'undefined' ? CODEX_DATA : []).filter((c) => c.category === 'clue');
+            return `
+            <div style="margin-top: 8px; margin-bottom: 12px; padding: 14px; background: #eff6ff; border: 1.5px solid #93c5fd; border-radius: 10px;">
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+                <strong style="font-size: 13px; color: #1e40af;">🧭 이 회차(${escapeHtml(episode.title || episode.id)}) 탐사 브리핑 카드 설정</strong>
+                <span style="font-size: 11px; color: #3b82f6; font-weight: 600;">회차별 독립 적용</span>
+              </div>
+              <div class="author-grid-2" style="gap: 8px;">
+                ${field('브리핑 카드 제목', 'hubConfigTitle', hubCfg.title || '', 'text', { attributes: 'placeholder="예: 기숙사 탐사 상황 브리핑"' })}
+                ${field('결론 버튼 텍스트', 'hubConfigConclusionBtnText', hubCfg.conclusionButtonText || '', 'text', { attributes: 'placeholder="예: 알아냈다! 정답을 맞추러 가자"' })}
+              </div>
+              <div style="margin-top: 8px;">
+                ${field('브리핑 안내 문구', 'hubConfigDesc', hubCfg.desc || '', 'text', { attributes: 'placeholder="조사할 구역을 클릭하면 즉시 이동합니다..."' })}
+              </div>
+              <div style="margin-top: 10px;">
+                <label style="display: block; font-size: 11.5px; font-weight: 700; color: #1e3a8a; margin-bottom: 6px;">📍 브리핑 카드에 표시할 탐사 구역 선택</label>
+                <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                  ${epLocs.map((loc) => `
+                    <label style="display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; background: #ffffff; border: 1px solid #bfdbfe; padding: 4px 8px; border-radius: 6px; cursor: pointer;">
+                      <input type="checkbox" data-author-field="hubConfigLocationToggle" data-loc-id="${escapeHtml(loc.id)}" ${selectedLocs.includes(loc.id) ? 'checked' : ''} />
+                      <span>${escapeHtml(loc.icon || '📍')} ${escapeHtml(loc.name)}</span>
+                    </label>
+                  `).join('')}
+                </div>
+              </div>
+              <div class="author-grid-2" style="gap: 8px; margin-top: 10px;">
+                <div>
+                  <label style="display: block; font-size: 11.5px; font-weight: 700; color: #1e3a8a; margin-bottom: 4px;">🧩 연결할 메인 추론 주제</label>
+                  <select data-author-field="hubConfigDeductionTopic" class="author-select" style="width: 100%; font-size: 12px; padding: 6px 8px; background: #ffffff;">
+                    <option value="">-- 추론 주제 없음 --</option>
+                    ${clueTopics.map((c) => `<option value="${escapeHtml(c.id)}" ${hubCfg.deductionTopic === c.id ? 'selected' : ''}>${escapeHtml(c.title)} (${escapeHtml(c.id)})</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label style="display: block; font-size: 11.5px; font-weight: 700; color: #1e3a8a; margin-bottom: 4px;">🏁 결론 / 정답 제출 장면</label>
+                  <select data-author-field="hubConfigConclusionNode" class="author-select" style="width: 100%; font-size: 12px; padding: 6px 8px; background: #ffffff;">
+                    <option value="">-- 결론 버튼 숨김 --</option>
+                    ${episodeNodes.map((n) => `<option value="${escapeHtml(n.id)}" ${hubCfg.conclusionNode === n.id ? 'selected' : ''}>${escapeHtml(n.title || n.id)} (${escapeHtml(n.id)})</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+            </div>
+            `;
+          })() : ''}
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; margin-bottom: 12px; background: #f0fdf4; padding: 10px 12px; border-radius: 8px; border: 1.5px solid #bbf7d0;">
             <div>
               <label style="display: block; font-size: 11.5px; font-weight: 700; color: #166534; margin-bottom: 4px;">✨ 장면 기본 정답 이동 (successSceneId)</label>
@@ -4824,12 +5511,15 @@ export class AuthorEditor {
       label: `${INVESTIGATION_SCENES[id]?.title || id} (${INVESTIGATION_SCENES[id]?.hotspots?.length || 0}개 지점)`
     }));
 
+    const liveEpId = getLiveEpisodeId();
     const storyNodeOptions = [
       { value: '', label: '선택 안 함 (자유 탐색 유지)' },
-      ...Object.keys(STORY_NODES).map((id) => ({
-        value: id,
-        label: `${STORY_NODES[id].title} (${id})`
-      }))
+      ...Object.values(STORY_NODES)
+        .filter((entry) => !liveEpId || entry.episodeId === liveEpId)
+        .map((entry) => ({
+          value: entry.id,
+          label: `${entry.title} (${entry.id})`
+        }))
     ];
 
     const bgImageSrc = scene.bgImage || (scene.layout === 'clocktower' ? 'assets/images/scenes/clocktower_bg.jpg' : (scene.layout === 'garden' ? 'assets/images/scenes/garden_bg.jpg' : 'assets/images/scenes/library_bg.jpg'));
@@ -5283,6 +5973,104 @@ export class AuthorEditor {
       `;
     }
 
+    if (type === 'board') {
+      const monologue = hotspot.monologue || '';
+      hotspot.notes ||= [];
+
+      return `
+        <div style="display: flex; flex-direction: column; gap: 14px; margin-top: 10px;">
+          <!-- 게시판 기본 속성 -->
+          <div style="background: rgba(30, 41, 59, 0.7); border: 1px solid rgba(251, 191, 36, 0.35); border-radius: 8px; padding: 14px;">
+            <div style="font-weight: 700; color: #fde047; font-size: 13px; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
+              <span>📌 게시판 외관 및 안내 설정</span>
+            </div>
+            <div class="author-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 10px;">
+              ${field('게시판 배경 이미지 URL (비워두면 흑백 스케치)', 'hotspot:boardBgImage', hotspot.boardBgImage || '', 'url', { attributes: `data-hotspot-index="${index}" placeholder="assets/images/board_bg.jpg"` })}
+              ${field('게시판 하단 안내 문구', 'hotspot:boardSubtitle', hotspot.boardSubtitle || '', 'text', { attributes: `data-hotspot-index="${index}" placeholder="부착된 쪽지와 공고문을 터치하여 상세 내용을 확인하세요."` })}
+            </div>
+            ${this.renderRichTextareaField('💭 주인공 레이든의 독백', 'hotspot:monologue', monologue, {
+              hotspotIndex: index,
+              rows: 2,
+              placeholder: '(게시판에 여러 쪽지가 붙어 있다. 중요한 내용을 살펴보자.) - 비워두면 독백창이 뜨지 않습니다.'
+            })}
+          </div>
+
+          <!-- 부착된 쪽지 / 공고문 목록 관리 -->
+          <div style="background: rgba(30, 41, 59, 0.7); border: 1.5px solid rgba(251, 191, 36, 0.4); border-radius: 8px; padding: 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+              <div>
+                <strong style="color: #fde047; font-size: 14px; display: flex; align-items: center; gap: 6px;">
+                  <span>📌 부착된 쪽지 / 공고문 관리 (${hotspot.notes.length}개)</span>
+                </strong>
+                <p style="margin: 2px 0 0 0; font-size: 12px; color: var(--text-muted);">
+                  모바일 세로형 게시판에 핀으로 고정될 쪽지들입니다. 플레이어가 클릭하면 큼직한 상세 모달 팝업으로 전체 한국어 본문을 읽고 메모를 해금합니다.
+                </p>
+              </div>
+              <div class="author-button-row">
+                ${actionButton('📌 게시판 모달 열기 (미리보기)', `preview-board::${index}`, 'is-subtle')}
+                ${actionButton('+ 📌 새 공고문(쪽지) 추가', `add-board-note::${index}`, 'is-primary')}
+              </div>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 14px;">
+              ${(!hotspot.notes || hotspot.notes.length === 0) ? `
+                <p class="author-empty" style="font-size: 12px; margin: 4px 0 8px 0;">등록된 공고문이나 쪽지가 없습니다. [+ 새 공고문(쪽지) 추가] 버튼을 눌러보세요.</p>
+              ` : hotspot.notes.map((note, noteIdx) => `
+                <div style="padding: 16px; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.06);">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;">
+                    <span style="font-size: 13px; font-weight: 800; color: #111827; display: inline-flex; align-items: center; gap: 6px;">
+                      <span>📌 제 ${noteIdx + 1} 번 공고문:</span>
+                      <strong style="color: #1e293b;">${escapeHtml(note.title || '제목 없음')}</strong>
+                    </span>
+                    ${actionButton('이 공고문 삭제', `delete-board-note::${index}:${noteIdx}`, 'is-danger')}
+                  </div>
+
+                  <div class="author-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 10px;">
+                    <label class="author-field" style="margin: 0;">
+                      <span style="font-size: 11.5px; font-weight: 700; color: #111827;">공고문 제목</span>
+                      <input type="text" data-author-field="boardNoteTitle::${index}:${noteIdx}" value="${escapeHtml(note.title || '')}" placeholder="예: 학기말 결계 점검 안내" style="color: #111827; background: #ffffff; border: 1.5px solid #cbd5e1;">
+                    </label>
+                    <label class="author-field" style="margin: 0;">
+                      <span style="font-size: 11.5px; font-weight: 700; color: #111827;">가로 위치 X (%)</span>
+                      <input type="number" data-author-field="boardNoteX::${index}:${noteIdx}" value="${note.coords?.x ?? 50}" min="5" max="95" style="color: #111827; background: #ffffff; border: 1.5px solid #cbd5e1;">
+                    </label>
+                    <label class="author-field" style="margin: 0;">
+                      <span style="font-size: 11.5px; font-weight: 700; color: #111827;">세로 위치 Y (%)</span>
+                      <input type="number" data-author-field="boardNoteY::${index}:${noteIdx}" value="${note.coords?.top ?? note.coords?.y ?? 50}" min="5" max="95" style="color: #111827; background: #ffffff; border: 1.5px solid #cbd5e1;">
+                    </label>
+                    <label class="author-field" style="margin: 0;">
+                      <span style="font-size: 11.5px; font-weight: 700; color: #111827;">가로 너비 Width (%)</span>
+                      <input type="number" data-author-field="boardNoteWidth::${index}:${noteIdx}" value="${note.coords?.width ?? note.width ?? 30}" min="10" max="95" style="color: #111827; background: #ffffff; border: 1.5px solid #cbd5e1;">
+                    </label>
+                    <label class="author-field" style="margin: 0;">
+                      <span style="font-size: 11.5px; font-weight: 700; color: #111827;">부착 썸네일 이미지 URL (선택)</span>
+                      <input type="url" data-author-field="boardNoteImage::${index}:${noteIdx}" value="${escapeHtml(note.noteImage || '')}" placeholder="https://... (비워두면 흑백 스케치)" style="color: #111827; background: #ffffff; border: 1.5px solid #cbd5e1;">
+                    </label>
+                    <label class="author-field" style="margin: 0;">
+                      <span style="font-size: 11.5px; font-weight: 700; color: #111827;">상세 팝업 이미지 URL (선택)</span>
+                      <input type="url" data-author-field="boardNoteDetailImage::${index}:${noteIdx}" value="${escapeHtml(note.detailImage || '')}" placeholder="https://... (비워두면 텍스트만 표시)" style="color: #111827; background: #ffffff; border: 1.5px solid #cbd5e1;">
+                    </label>
+                    <label class="author-field" style="margin: 0;">
+                      <span style="font-size: 11.5px; font-weight: 700; color: #111827;">열람 시 해금할 메모 타일 (선택)</span>
+                      <select data-author-field="boardNoteMemoId::${index}:${noteIdx}" style="color: #111827; background: #ffffff; border: 1.5px solid #cbd5e1;">
+                        <option value="" ${!note.memoId ? 'selected' : ''}>(연결할 메모 없음)</option>
+                        ${CODEX_DATA.map((c) => `<option value="${c.id}" ${note.memoId === c.id ? 'selected' : ''}>${c.category === 'character' ? '👤' : '📜'} ${escapeHtml(c.title || c.label || c.id)} (${c.id})</option>`).join('')}
+                      </select>
+                    </label>
+                  </div>
+
+                  <label class="author-field" style="margin: 0;">
+                    <span style="font-size: 11.5px; font-weight: 700; color: #111827;">공고문 전체 상세 본문 (한국어 내용)</span>
+                    <textarea rows="4" data-author-field="boardNoteText::${index}:${noteIdx}" placeholder="공고문의 상세 본문 내용을 입력하세요." style="color: #111827; background: #ffffff; border: 1.5px solid #cbd5e1;">${escapeHtml(note.text || '')}</textarea>
+                  </label>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     if (type === 'item' || type === 'interactive') {
       const currentItemId = hotspot.itemId || hotspot.grantsItemId || '';
       return `
@@ -5343,6 +6131,367 @@ export class AuthorEditor {
     `;
   }
 
+  getActiveBoardHotspot() {
+    let scene = INVESTIGATION_SCENES[this.selectedBoardSceneId];
+    let hotspot = scene?.hotspots?.find((h) => h.id === this.selectedBoardHotspotId || h.type === 'board');
+
+    if (!hotspot) {
+      for (const [sId, s] of Object.entries(INVESTIGATION_SCENES)) {
+        const found = s?.hotspots?.find((h) => h.type === 'board');
+        if (found) {
+          this.selectedBoardSceneId = sId;
+          this.selectedBoardHotspotId = found.id;
+          scene = s;
+          hotspot = found;
+          break;
+        }
+      }
+    }
+
+    if (!hotspot) {
+      this.selectedBoardSceneId = 'loc_main_hallway';
+      if (!INVESTIGATION_SCENES.loc_main_hallway) {
+        INVESTIGATION_SCENES.loc_main_hallway = {
+          id: 'loc_main_hallway',
+          title: '본관 복도',
+          subtitle: '본관 1층 메인 홀',
+          layout: 'library',
+          hotspots: []
+        };
+      }
+      scene = INVESTIGATION_SCENES.loc_main_hallway;
+      scene.hotspots ||= [];
+      hotspot = {
+        id: 'hotspot_main_hallway_notice',
+        title: '아카데미 중앙 게시판',
+        type: 'board',
+        boardSubtitle: '부착된 쪽지와 공고문을 터치하여 상세 내용을 확인하세요.',
+        boardBgImage: 'assets/board/00_board_bg.png',
+        coords: { x: 75, y: 45 },
+        notes: []
+      };
+      scene.hotspots.push(hotspot);
+      this.selectedBoardHotspotId = hotspot.id;
+    }
+
+    hotspot.boardBgImage ||= 'assets/board/00_board_bg.png';
+    hotspot.notes ||= [];
+    return hotspot;
+  }
+
+  initBoardDragListeners() {
+    if (this._boardDragListenersInited) return;
+    this._boardDragListenersInited = true;
+
+    window.addEventListener('pointerdown', (event) => {
+      if (!this.panel?.classList.contains('is-visible') && !document.body.classList.contains('author-mode')) return;
+      if (this.activeTab !== 'board') return;
+
+      const noteEl = event.target.closest('.author-board-pinned-note');
+      if (noteEl) {
+        event.preventDefault();
+        event.stopPropagation();
+        const stage = noteEl.closest('.author-board-stage');
+        if (!stage) return;
+        const idx = Number(noteEl.dataset.boardNoteIdx);
+        this.selectedBoardNoteIndex = idx;
+        const boardHotspot = this.getActiveBoardHotspot();
+        const note = boardHotspot?.notes?.[idx];
+        if (!note) return;
+
+        const stageRect = stage.getBoundingClientRect();
+        const noteRect = noteEl.getBoundingClientRect();
+
+        const grabOffsetX = event.clientX - noteRect.left;
+        const grabOffsetY = event.clientY - noteRect.top;
+
+        this.boardDragging = {
+          idx,
+          note,
+          noteEl,
+          stage,
+          stageRect,
+          grabOffsetX,
+          grabOffsetY
+        };
+
+        noteEl.classList.add('is-dragging');
+        this.render();
+        return;
+      }
+    });
+
+    window.addEventListener('pointermove', (event) => {
+      if (!this.boardDragging) return;
+      event.preventDefault();
+
+      const { note, noteEl, stageRect, grabOffsetX, grabOffsetY } = this.boardDragging;
+      const rawPxX = event.clientX - stageRect.left - grabOffsetX;
+      const rawPxY = event.clientY - stageRect.top - grabOffsetY;
+      const pctX = Math.max(1, Math.min(94, Math.round((rawPxX / stageRect.width) * 100 * 10) / 10));
+      const pctY = Math.max(1, Math.min(95, Math.round((rawPxY / stageRect.height) * 100 * 10) / 10));
+
+      note.coords ||= {};
+      note.coords.left = pctX;
+      note.coords.x = pctX;
+      note.coords.top = pctY;
+      note.coords.y = pctY;
+
+      noteEl.style.left = `${pctX}%`;
+      noteEl.style.top = `${pctY}%`;
+
+      const leftInput = this.panel?.querySelector('[data-author-field="boardNoteLeft"]');
+      const topInput = this.panel?.querySelector('[data-author-field="boardNoteTop"]');
+      if (leftInput) leftInput.value = pctX;
+      if (topInput) topInput.value = pctY;
+
+      const badge = noteEl.querySelector('.author-board-note-coords');
+      if (badge) badge.textContent = `${pctX}%, ${pctY}%`;
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (!this.boardDragging) return;
+      const { noteEl } = this.boardDragging;
+      noteEl?.classList.remove('is-dragging');
+      this.boardDragging = null;
+      this.persist();
+      this.setStatus(`[${noteEl?.dataset?.title || '공고'}] 위치가 저장되었습니다.`);
+    });
+  }
+
+  renderBoard() {
+    const boardHotspot = this.getActiveBoardHotspot();
+    const sceneId = this.selectedBoardSceneId;
+
+    const allBoardScenes = [];
+    Object.entries(INVESTIGATION_SCENES).forEach(([sId, s]) => {
+      const bHotspots = (s.hotspots || []).filter((h) => h.type === 'board');
+      bHotspots.forEach((bh) => {
+        allBoardScenes.push({
+          value: `${sId}:${bh.id}`,
+          label: `[${s.title || sId}] ${bh.title || '게시판'} (${bh.notes?.length || 0}개 공고)`
+        });
+      });
+    });
+
+    const otherScenes = Object.keys(INVESTIGATION_SCENES)
+      .filter((sId) => !allBoardScenes.some((entry) => entry.value.startsWith(`${sId}:`)))
+      .map((sId) => ({
+        value: `new:${sId}`,
+        label: `+ [${INVESTIGATION_SCENES[sId]?.title || sId}] 에 새 게시판 추가`
+      }));
+
+    const boardSceneOptions = [...allBoardScenes, ...otherScenes];
+
+    if (this.selectedBoardNoteIndex >= boardHotspot.notes.length) {
+      this.selectedBoardNoteIndex = Math.max(0, boardHotspot.notes.length - 1);
+    }
+
+    const activeNote = boardHotspot.notes[this.selectedBoardNoteIndex] || null;
+
+    const notePresets = [
+      { name: '01 환영', path: 'assets/board/01_notice_welcome.png' },
+      { name: '02 동아리', path: 'assets/board/02_club_relic_research.png' },
+      { name: '03 경연', path: 'assets/board/03_event_magic_contest.png' },
+      { name: '04 주의', path: 'assets/board/04_warning_no_pranks.png' },
+      { name: '05 분실물', path: 'assets/board/05_lost_bookmark.png' },
+      { name: '06 괴담', path: 'assets/board/06_anonymous_mirror.png' },
+      { name: '07 부사감', path: 'assets/board/07_warning_rumor.png' },
+      { name: '08 학사경고', path: 'assets/board/08_academic_warning.png' },
+      { name: '09 교재판매', path: 'assets/board/09_sell_magic_books.png' },
+      { name: '10 소식지', path: 'assets/board/10_novaris_newsletter.png' }
+    ];
+
+    const memoOptions = [
+      { value: '', label: '(연결 안 함)' },
+      ...CODEX_DATA.map((entry) => ({
+        value: entry.id,
+        label: `${entry.title} · ${this.memoCategoryLabel(entry.category)}`
+      }))
+    ];
+
+    const boardBg = boardHotspot.boardBgImage || 'assets/board/00_board_bg.png';
+    const stageNotesHtml = boardHotspot.notes.map((n, idx) => {
+      const isSelected = idx === this.selectedBoardNoteIndex;
+      const left = n.coords?.left ?? n.coords?.x ?? 50;
+      const top = n.coords?.top ?? n.coords?.y ?? 50;
+      const width = n.coords?.width ?? 28;
+      const imgSrc = n.noteImage || 'assets/board/01_notice_welcome.png';
+
+      return `
+        <div class="author-board-pinned-note ${isSelected ? 'is-selected' : ''}"
+             data-board-note-idx="${idx}"
+             data-title="${escapeHtml(n.title || `공고 ${idx + 1}`)}"
+             style="position: absolute; left: ${left}%; top: ${top}%; width: ${width}%; cursor: grab; z-index: ${isSelected ? 25 : 10};">
+          <img src="${escapeHtml(imgSrc)}"
+               style="width: 100%; display: block; image-rendering: pixelated; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.45)); pointer-events: none;"
+               alt="${escapeHtml(n.title || '')}">
+          <div class="author-board-note-badge" style="position: absolute; top: -7px; left: -7px; background: ${isSelected ? '#3b82f6' : 'rgba(0,0,0,0.8)'}; color: #fff; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px; pointer-events: none; border: 1px solid rgba(255,255,255,0.2);">
+            ${idx + 1}
+          </div>
+          ${isSelected ? `
+            <div style="position: absolute; inset: -4px; border: 2px solid #3b82f6; border-radius: 6px; box-shadow: 0 0 10px rgba(59,130,246,0.85); pointer-events: none;"></div>
+            <div class="author-board-note-coords" style="position: absolute; bottom: -18px; left: 50%; transform: translateX(-50%); background: #1e293b; color: #38bdf8; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 3px; white-space: nowrap; pointer-events: none; border: 1px solid #3b82f6;">
+              ${left}%, ${top}%
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="author-panel-body" style="display: flex; flex-direction: column; gap: 20px;">
+        <!-- 상단: 게시판 선택 및 배경 설정 바 -->
+        <section class="author-section" style="background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 18px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 14px;">
+            <div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 280px;">
+              <span style="font-size: 24px;">📌</span>
+              <div style="flex: 1;">
+                <label style="font-size: 12px; font-weight: 700; color: var(--text-muted); display: block; margin-bottom: 4px;">편집할 게시판 선택</label>
+                <select data-author-field="boardSceneSelect" style="width: 100%; padding: 8px 12px; background: var(--bg-input); color: #fff; border: 1px solid var(--border-subtle); border-radius: 8px; font-size: 14px; font-weight: 700;">
+                  ${boardSceneOptions.map((opt) => `
+                    <option value="${escapeHtml(opt.value)}" ${opt.value === `${sceneId}:${boardHotspot.id}` ? 'selected' : ''}>${escapeHtml(opt.label)}</option>
+                  `).join('')}
+                </select>
+              </div>
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center;">
+              ${actionButton('+ 새 공고문 추가', 'add-board-note', 'is-primary', '➕')}
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; padding-top: 10px; border-top: 1px solid var(--border-subtle);">
+            ${field('게시판 이름 (팝업 상단 타이틀)', 'boardTitle', boardHotspot.title || '', 'text', { placeholder: '예: 아카데미 중앙 게시판' })}
+            ${field('게시판 부제 (안내 문구)', 'boardSubtitle', boardHotspot.boardSubtitle || '', 'text', { placeholder: '예: 부착된 쪽지와 공고문을 터치하여 상세 내용을 확인하세요.' })}
+            <div style="display: flex; flex-direction: column; gap: 4px;">
+              ${field('게시판 배경 이미지 URL (00_board_bg.png)', 'boardBgImage', boardBg, 'text', { placeholder: 'assets/board/00_board_bg.png' })}
+              <button type="button" class="author-board-preset-chip" data-author-action="reset-board-bg" style="align-self: flex-start; margin-top: 2px;">
+                기본 코르크보드 배경 적용
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 본문 2열 레이아웃: 좌측 9:16 실시간 프리뷰 & 우측 게시물 상세 편집 폼 -->
+        <div style="display: grid; grid-template-columns: minmax(320px, 390px) minmax(340px, 1fr); gap: 24px; align-items: start;">
+          
+          <!-- 좌측: 모바일 9:16 실시간 핀 배치 캔버스 -->
+          <div style="display: flex; flex-direction: column; gap: 12px; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 18px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span style="font-size: 13.5px; font-weight: 700; color: #fff;">
+                🖼️ 게시판 실시간 프리뷰 (9:16)
+              </span>
+              <span style="font-size: 11px; color: #94a3b8; background: rgba(0,0,0,0.4); padding: 3px 8px; border-radius: 6px;">
+                총 ${boardHotspot.notes.length}개 공고문
+              </span>
+            </div>
+
+            <!-- 9:16 세로형 코르크보드 스테이지 -->
+            <div class="author-board-stage" style="background-image: url('${escapeHtml(boardBg)}');">
+              ${stageNotesHtml}
+            </div>
+
+            <div style="font-size: 11.5px; color: #94a3b8; background: rgba(15, 23, 42, 0.6); padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.08); line-height: 1.5;">
+              👆 <strong>실시간 드래그 편집:</strong> 쪽지를 마우스/터치로 끌어서 직접 원하는 위치에 놓으세요. 빈 곳을 터치하면 선택된 쪽지가 해당 위치로 이동합니다.
+            </div>
+          </div>
+
+          <!-- 우측: 선택된 공고문 편집 폼 -->
+          <div style="display: flex; flex-direction: column; gap: 16px; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-subtle); padding-bottom: 12px;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="font-size: 16px; font-weight: 800; color: #fff;">
+                  📝 공고문 상세 속성
+                </span>
+                ${activeNote ? `
+                  <span style="background: #3b82f6; color: #fff; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px;">
+                    ${this.selectedBoardNoteIndex + 1}번 선택됨
+                  </span>
+                ` : ''}
+              </div>
+              <div style="display: flex; gap: 8px;">
+                ${actionButton('+ 공고 추가', 'add-board-note', 'is-primary is-small', '➕')}
+                ${activeNote ? actionButton('삭제', 'delete-board-note', 'is-danger is-small', '🗑️') : ''}
+              </div>
+            </div>
+
+            <!-- 공고문 선택 목록 드롭다운 -->
+            <div>
+              <label style="font-size: 12px; font-weight: 700; color: var(--text-muted); display: block; margin-bottom: 5px;">수정할 공고문 선택</label>
+              <select data-author-field="boardNoteSelect" style="width: 100%; padding: 8px 12px; background: var(--bg-input); color: #fff; border: 1px solid var(--border-subtle); border-radius: 8px; font-size: 13.5px; font-weight: 600;">
+                ${boardHotspot.notes.map((n, idx) => `
+                  <option value="${idx}" ${idx === this.selectedBoardNoteIndex ? 'selected' : ''}>
+                    ${idx + 1}. ${escapeHtml(n.title || '제목 없음')} (${n.coords?.left ?? 50}%, ${n.coords?.top ?? 50}%)
+                  </option>
+                `).join('')}
+              </select>
+            </div>
+
+            ${activeNote ? `
+              <!-- 도트 에셋 프리셋 칩 -->
+              <div style="display: flex; flex-direction: column; gap: 6px;">
+                <span style="font-size: 11.5px; font-weight: 700; color: #94a3b8;">🎨 픽셀 도트 에셋 빠른 선택 (클릭 시 즉시 변경):</span>
+                <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                  ${notePresets.map((preset) => `
+                    <button type="button" class="author-board-preset-chip ${activeNote.noteImage === preset.path ? 'is-active' : ''}"
+                            data-author-action="set-board-note-img:${preset.path}"
+                            title="${preset.path}">
+                      ${preset.name}
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+
+              <!-- 이미지 경로 및 크기 -->
+              <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 12px;">
+                ${field('쪽지 이미지 경로 (noteImage)', 'boardNoteImage', activeNote.noteImage || '', 'text', { placeholder: 'assets/board/01_notice_welcome.png' })}
+                ${field('가로 너비 Width (%)', 'boardNoteWidth', activeNote.coords?.width ?? 28, 'number', { placeholder: '28' })}
+              </div>
+
+              <!-- 좌표 및 미세조정 버튼 -->
+              <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; align-items: end;">
+                ${field('가로 X / Left (%)', 'boardNoteLeft', activeNote.coords?.left ?? activeNote.coords?.x ?? 50, 'number', { placeholder: '50' })}
+                ${field('세로 Y / Top (%)', 'boardNoteTop', activeNote.coords?.top ?? activeNote.coords?.y ?? 50, 'number', { placeholder: '50' })}
+                <div style="display: flex; gap: 4px; padding-bottom: 6px;">
+                  <button type="button" class="author-board-preset-chip" data-author-action="nudge-board-note:-1:0" title="좌로 1% 이동">◀</button>
+                  <button type="button" class="author-board-preset-chip" data-author-action="nudge-board-note:1:0" title="우로 1% 이동">▶</button>
+                  <button type="button" class="author-board-preset-chip" data-author-action="nudge-board-note:0:-1" title="위로 1% 이동">▲</button>
+                  <button type="button" class="author-board-preset-chip" data-author-action="nudge-board-note:0:1" title="아래로 1% 이동">▼</button>
+                </div>
+              </div>
+
+              <!-- 팝업 상세 제목 -->
+              ${field('팝업 상세 제목 (제목)', 'boardNoteTitle', activeNote.title || '', 'text', { placeholder: '예: 《전체 공지》 신입생 여러분을 환영합니다!' })}
+
+              <!-- 팝업 상세 본문 textarea -->
+              ${field('팝업 상세 본문 (본문)', 'boardNoteText', activeNote.text || '', 'textarea', {
+                attributes: 'rows="8" placeholder="상세 공고 내용을 여러 줄로 입력하세요."',
+                required: false
+              })}
+
+              <!-- 옵션: 상세 이미지 & 연동 메모 -->
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                ${field('팝업 대표 이미지 URL (detailImage, 비워두면 쪽지 이미지 사용)', 'boardNoteDetailImage', activeNote.detailImage || '', 'text', { placeholder: '선택 사항' })}
+                <label class="author-field">
+                  연동 메모/단서 해금 (memoId)
+                  <select data-author-field="boardNoteMemoId">
+                    ${memoOptions.map((opt) => `
+                      <option value="${escapeHtml(opt.value)}" ${opt.value === (activeNote.memoId || '') ? 'selected' : ''}>
+                        ${escapeHtml(opt.label)}
+                      </option>
+                    `).join('')}
+                  </select>
+                </label>
+              </div>
+            ` : `
+              <p class="author-empty" style="padding: 30px 0; text-align: center;">등록된 공고문이 없습니다. [새 공고문 추가] 버튼을 눌러 공고를 생성해 보세요.</p>
+            `}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   availableEmptyTiles() {
     return MAP_TILES.filter((tile) => !tile.locationId && !tile.visualOnly && !tile.alwaysVisible);
   }
@@ -5377,6 +6526,7 @@ export class AuthorEditor {
     const hotspotTypes = [
       { value: 'character', label: '인물' },
       { value: 'book', label: '책/일지' },
+      { value: 'board', label: '📌 게시판 (쪽지·공고문)' },
       { value: 'item', label: '아이템' },
       { value: 'inspect', label: '조사 지점' },
       { value: 'interactive', label: '상호작용' }
@@ -5494,6 +6644,72 @@ export class AuthorEditor {
               </div>
             </div>
           ` : ''}
+          ${type === 'board' ? `
+            <div class="author-board-box" style="margin-top: 10px; padding: 12px; background: rgba(15, 23, 42, 0.7); border: 1.5px solid rgba(251, 191, 36, 0.4); border-radius: 8px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                <strong style="color: #fbbf24; font-size: 13px;">📌 게시판 설정 및 부착된 공고문 (${(hotspot.notes || []).length}개)</strong>
+                <div class="author-button-row">
+                  ${actionButton('📌 게시판 모달 열기 (미리보기)', `preview-board:${location.id}:${index}`, 'is-subtle')}
+                  ${actionButton('+ 공고문(쪽지) 추가', `add-board-note:${location.id}:${index}`, 'is-primary')}
+                </div>
+              </div>
+              <div class="author-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 12px;">
+                ${field('게시판 배경 이미지 URL (비워두면 흑백 스케치)', 'hotspot:boardBgImage', hotspot.boardBgImage || '', 'url', { attributes: `data-hotspot-index="${index}" placeholder="assets/images/board_bg.jpg"` })}
+                ${field('게시판 하단 안내 문구', 'hotspot:boardSubtitle', hotspot.boardSubtitle || '', 'text', { attributes: `data-hotspot-index="${index}" placeholder="부착된 쪽지와 공고문을 터치하여 상세 내용을 확인하세요."` })}
+              </div>
+              ${(!hotspot.notes || hotspot.notes.length === 0) ? `
+                <p class="author-empty" style="font-size: 12px; margin: 4px 0 8px 0;">등록된 공고문이나 쪽지가 없습니다. [+ 공고문(쪽지) 추가] 버튼으로 게시물을 부착하세요.</p>
+              ` : `
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                  ${hotspot.notes.map((note, noteIdx) => `
+                    <div style="padding: 10px; background: rgba(30, 41, 59, 0.85); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px;">
+                      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <span style="font-size: 12px; font-weight: 700; color: #fde047;">📌 쪽지 ${noteIdx + 1}: ${escapeHtml(note.title || '제목 없음')}</span>
+                        ${actionButton('쪽지 삭제', `delete-board-note:${location.id}:${index}:${noteIdx}`, 'is-danger')}
+                      </div>
+                      <div class="author-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px;">
+                        <label class="author-field">
+                          <span>공고문 제목</span>
+                          <input type="text" data-author-field="boardNoteTitle:${location.id}:${index}:${noteIdx}" value="${escapeHtml(note.title || '')}" placeholder="예: 학기말 결계 점검 안내">
+                        </label>
+                        <label class="author-field">
+                          <span>가로 위치 (%)</span>
+                          <input type="number" data-author-field="boardNoteX:${location.id}:${index}:${noteIdx}" value="${note.coords?.x ?? 50}" min="5" max="95">
+                        </label>
+                        <label class="author-field">
+                          <span>세로 위치 (%)</span>
+                          <input type="number" data-author-field="boardNoteY:${location.id}:${index}:${noteIdx}" value="${note.coords?.top ?? note.coords?.y ?? 50}" min="5" max="95">
+                        </label>
+                        <label class="author-field">
+                          <span>가로 너비 (%)</span>
+                          <input type="number" data-author-field="boardNoteWidth:${location.id}:${index}:${noteIdx}" value="${note.coords?.width ?? note.width ?? 30}" min="10" max="95">
+                        </label>
+                        <label class="author-field">
+                          <span>부착된 썸네일 이미지 URL (선택)</span>
+                          <input type="url" data-author-field="boardNoteImage:${location.id}:${index}:${noteIdx}" value="${escapeHtml(note.noteImage || '')}" placeholder="https://... (비워두면 흑백 스케치)">
+                        </label>
+                        <label class="author-field">
+                          <span>상세 팝업 이미지 URL (선택)</span>
+                          <input type="url" data-author-field="boardNoteDetailImage:${location.id}:${index}:${noteIdx}" value="${escapeHtml(note.detailImage || '')}" placeholder="https://... (비워두면 텍스트만 표시)">
+                        </label>
+                        <label class="author-field">
+                          <span>열람 시 해금할 메모 타일 (선택)</span>
+                          <select data-author-field="boardNoteMemoId:${location.id}:${index}:${noteIdx}">
+                            <option value="" ${!note.memoId ? 'selected' : ''}>(연결할 메모 없음)</option>
+                            ${CODEX_DATA.map((c) => `<option value="${c.id}" ${note.memoId === c.id ? 'selected' : ''}>${c.category === 'character' ? '👤' : '📜'} ${escapeHtml(c.title || c.label || c.id)} (${c.id})</option>`).join('')}
+                          </select>
+                        </label>
+                      </div>
+                      <label class="author-field" style="margin-top: 8px;">
+                        <span>공고문 상세 본문 (한국어 내용)</span>
+                        <textarea rows="3" data-author-field="boardNoteText:${location.id}:${index}:${noteIdx}" placeholder="공고문의 상세 본문 내용을 입력하세요.">${escapeHtml(note.text || '')}</textarea>
+                      </label>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          ` : ''}
         </article>`;
     }).join('');
     const sceneMarkup = location.hasInvestigation ? `
@@ -5513,7 +6729,9 @@ export class AuthorEditor {
           ])}
           ${selectField('조사 나가기 후 열릴 이야기 장면', 'scene:exitStoryNode', scene.exitStoryNode || '', [
             { value: '', label: '기본 진행 장면' },
-            ...Object.values(STORY_NODES).map((entry) => ({ value: entry.id, label: entry.title || entry.id }))
+            ...Object.values(STORY_NODES)
+              .filter((entry) => !getLiveEpisodeId() || entry.episodeId === getLiveEpisodeId())
+              .map((entry) => ({ value: entry.id, label: entry.title || entry.id }))
           ])}
         </div>
         <div class="author-section-heading"><div><h4>인물 · 아이템 · 조사 지점</h4><p>인물이나 아이템을 누르면 연결한 메모 타일이 자동으로 해금됩니다.</p></div>${actionButton('조사 지점 추가', 'add-hotspot')}</div>
@@ -5523,11 +6741,14 @@ export class AuthorEditor {
     return `
       <div class="author-section-heading">
         <div><h3>지도 타일 및 장소 관리</h3><p>지도 클릭 시 이동할 본문 이야기 장면과 현장 조사 장면을 설정하세요.</p></div>
-        ${actionButton('새 장소 추가', 'add-location')}
+        <div class="author-button-row">
+          ${actionButton('+ 새 장소 추가', 'add-location', 'is-primary')}
+          ${actionButton('장소 삭제', `delete-location:${location.id}`, 'is-danger')}
+        </div>
       </div>
       <div class="author-grid">
         ${selectField('편집할 장소', 'locationSelect', location.id, MAP_LOCATIONS.map((entry) => ({
-          value: entry.id, label: `${entry.name} (${entry.id})`
+          value: entry.id, label: entry.parentLocationId ? `└ [세부] ${entry.name} (${entry.id})` : `${entry.name} (${entry.id})`
         })))}
         ${selectField('새 장소에 사용할 빈 칸', 'emptyTileSelect', this.emptyTileKey || slotOptions[0]?.value || '', slotOptions.length ? slotOptions : [{ value: '', label: '사용 가능한 빈 칸이 없습니다' }])}
         ${field('장소 이름', 'locationName', location.name || '')}
@@ -5535,6 +6756,19 @@ export class AuthorEditor {
         ${field('장소 설명', 'locationDescription', location.description || '', 'textarea', { attributes: 'rows="3"' })}
         ${field('아이콘', 'locationIcon', location.icon || '📍')}
         ${field('시작부터 해금', 'locationUnlocked', location.unlocked, 'checkbox')}
+        ${selectField('상위 지역 (2단계 세부 구역 계층)', 'locationParentId', location.parentLocationId || '', [
+          { value: '', label: '(없음 - 최상위 세계 지도 구역)' },
+          ...MAP_LOCATIONS.filter((entry) => entry.id !== location.id && !entry.parentLocationId && (!location.subLocations || location.subLocations.length === 0)).map((entry) => ({
+            value: entry.id,
+            label: `${entry.name} (${entry.id})`
+          }))
+        ])}
+
+        ${(location.subLocations && location.subLocations.length > 0) ? `
+          <div style="grid-column: 1 / -1; padding: 8px 12px; background: rgba(59, 130, 246, 0.12); border: 1px solid rgba(59, 130, 246, 0.3); border-radius: 6px; font-size: 12px; color: #93c5fd;">
+            <span>🏛️ 이 장소는 하위에 <strong>${location.subLocations.length}개의 세부 구역</strong>(${location.subLocations.map((id) => MAP_LOCATIONS.find((l) => l.id === id)?.name || id).join(', ')})을 보유한 상위 지역입니다. 지도에서 더블클릭 시 2단계 세부 타일이 펼쳐집니다.</span>
+          </div>
+        ` : ''}
 
         <div style="background: rgba(30, 41, 59, 0.75); border: 1.5px solid #3b82f6; border-radius: 10px; padding: 14px; grid-column: 1 / -1; margin: 4px 0;">
           <div style="font-weight: 700; color: #93c5fd; font-size: 13.5px; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
@@ -5548,7 +6782,9 @@ export class AuthorEditor {
             ${(location.destinationType === 'story' || (!location.destinationType && location.targetStoryNode && (!location.hasInvestigation || location.travelMode === 'story')))
               ? selectField('연결할 본문 이야기 장면', 'locationStoryTarget', location.targetStoryNode || '', [
                   { value: '', label: '이야기 장면 선택...' },
-                  ...Object.values(STORY_NODES).map((entry) => ({ value: entry.id, label: `[본문] ${entry.title || entry.id} (${entry.id})` }))
+                  ...Object.values(STORY_NODES)
+                    .filter((entry) => !getLiveEpisodeId() || entry.episodeId === getLiveEpisodeId())
+                    .map((entry) => ({ value: entry.id, label: `[본문] ${entry.title || entry.id} (${entry.id})` }))
                 ])
               : `<div style="display: flex; align-items: center; padding: 8px 12px; background: rgba(15, 23, 42, 0.6); border-radius: 8px; border: 1px dashed rgba(255,255,255,0.15); font-size: 12px; color: #cbd5e1;">
                   <span>🔍 이 장소의 <strong>현장 조사 장면</strong>으로 연결됩니다. (하단에서 배경 및 지점 편집 가능)</span>
@@ -5557,10 +6793,17 @@ export class AuthorEditor {
           </div>
         </div>
 
-        ${tile ? field('가로 좌표 (q)', 'tileQ', tile.q, 'number', { attributes: 'step="1"' }) : ''}
-        ${tile ? field('세로 좌표 (r)', 'tileR', tile.r, 'number', { attributes: 'step="1"' }) : ''}
-        ${tile ? selectField('건물 그림', 'tileBuilding', tile.building || '', buildingOptions) : ''}
-        ${tile ? field('건물 이미지 URL (선택)', 'tileImage', tile.image || location.image || '', 'url', { attributes: 'placeholder="https://..."' }) : ''}
+        ${location.parentLocationId ? `
+          ${field('세부 구역 가로 상대좌표 (q)', 'subTileQ', location.q ?? 0, 'number', { attributes: 'step="1"' })}
+          ${field('세부 구역 세로 상대좌표 (r)', 'subTileR', location.r ?? 0, 'number', { attributes: 'step="1"' })}
+          ${selectField('세부 구역 건물 그림', 'subTileBuilding', location.building || 'annex', buildingOptions)}
+          ${field('건물 이미지 URL (선택)', 'subTileImage', location.image || '', 'url', { attributes: 'placeholder="https://..."' })}
+        ` : (tile ? `
+          ${field('가로 좌표 (q)', 'tileQ', tile.q, 'number', { attributes: 'step="1"' })}
+          ${field('세로 좌표 (r)', 'tileR', tile.r, 'number', { attributes: 'step="1"' })}
+          ${selectField('건물 그림', 'tileBuilding', tile.building || '', buildingOptions)}
+          ${field('건물 이미지 URL (선택)', 'tileImage', tile.image || location.image || '', 'url', { attributes: 'placeholder="https://..."' })}
+        ` : '')}
       </div>
       ${sceneMarkup}`;
   }
@@ -6560,6 +7803,84 @@ export class AuthorEditor {
     this.saveToDisk();
   }
 
+  deleteLocation(locId) {
+    const loc = MAP_LOCATIONS.find((l) => l.id === locId);
+    if (!loc) return;
+    if (MAP_LOCATIONS.length <= 1) {
+      alert('최소 1개 이상의 장소는 유지되어야 합니다.');
+      return;
+    }
+    const locName = loc.name || locId;
+    if (!confirm(`정말로 '${locName}' 장소를 삭제하시겠습니까?\n(연결된 조사 장면 및 지도 타일도 함께 정리됩니다)`)) {
+      return;
+    }
+
+    // 1. Remove from MAP_LOCATIONS
+    const idx = MAP_LOCATIONS.findIndex((l) => l.id === locId);
+    if (idx !== -1) {
+      MAP_LOCATIONS.splice(idx, 1);
+    }
+
+    // 2. Remove from any parent's subLocations array
+    MAP_LOCATIONS.forEach((parent) => {
+      if (Array.isArray(parent.subLocations)) {
+        parent.subLocations = parent.subLocations.filter((id) => (typeof id === 'string' ? id : id?.id) !== locId);
+      }
+    });
+
+    // 3. Reset parentLocationId for children if this was a parent
+    MAP_LOCATIONS.forEach((child) => {
+      if (child.parentLocationId === locId) {
+        delete child.parentLocationId;
+      }
+    });
+
+    // 4. Remove from INVESTIGATION_SCENES
+    if (INVESTIGATION_SCENES[locId]) {
+      delete INVESTIGATION_SCENES[locId];
+    }
+
+    // 5. In MAP_TILES, clear location link or remove custom tile
+    const tile = MAP_TILES.find((t) => t.locationId === locId);
+    if (tile) {
+      if (tile.key.startsWith('custom_tile_')) {
+        const tIdx = MAP_TILES.indexOf(tile);
+        if (tIdx !== -1) MAP_TILES.splice(tIdx, 1);
+      } else {
+        delete tile.locationId;
+        tile.isEmpty = true;
+      }
+    }
+
+    // 6. Synchronize with EPISODE_DATA
+    if (typeof EPISODE_DATA !== 'undefined') {
+      Object.values(EPISODE_DATA).forEach((ep) => {
+        if (Array.isArray(ep?.locations)) {
+          ep.locations = ep.locations.filter((l) => l.id !== locId);
+          ep.locations.forEach((parent) => {
+            if (Array.isArray(parent.subLocations)) {
+              parent.subLocations = parent.subLocations.filter((id) => (typeof id === 'string' ? id : id?.id) !== locId);
+            }
+          });
+        }
+        if (ep?.investigationScenes && ep.investigationScenes[locId]) {
+          delete ep.investigationScenes[locId];
+        }
+      });
+    }
+
+    // 7. Select next available location
+    this.selectedLocationId = MAP_LOCATIONS[0]?.id || '';
+    if (this.selectedInvestigationSceneId === locId) {
+      this.selectedInvestigationSceneId = this.selectedLocationId;
+    }
+    this.selectedHotspotIndex = 0;
+    this.persist();
+    this.render();
+    this.saveToDisk();
+    this.setStatus(`'${locName}' 장소를 삭제했습니다.`);
+  }
+
   addInvestigationScene() {
     const id = `loc_scene_${Date.now()}`;
     INVESTIGATION_SCENES[id] = {
@@ -6616,11 +7937,11 @@ export class AuthorEditor {
 
     let newHs = {
       id: `hotspot_${now}`,
-      title: type === 'character' ? `새 인물 ${index}` : (type === 'book' ? `새 책/일지 ${index}` : (type === 'item' ? `새 소지품 ${index}` : `새 조사 지점 ${index}`)),
+      title: type === 'character' ? `새 인물 ${index}` : (type === 'book' ? `새 책/일지 ${index}` : (type === 'board' ? `새 게시판 ${index}` : (type === 'item' ? `새 소지품 ${index}` : `새 조사 지점 ${index}`))),
       type,
       coords: { x: Math.min(85, 20 + (index * 15) % 65), y: Math.min(80, 30 + (index * 12) % 50) },
-      icon: type === 'character' ? '👤' : (type === 'book' ? '📖' : (type === 'item' ? '📦' : '🔍')),
-      monologue: type === 'character' ? '(레이든의 생각이나 독백을 입력하세요.)' : (type === 'book' ? '(책장을 넘겨 내용을 확인해보자.)' : '')
+      icon: type === 'character' ? '👤' : (type === 'book' ? '📖' : (type === 'board' ? '📌' : (type === 'item' ? '📦' : '🔍'))),
+      monologue: type === 'character' ? '(레이든의 생각이나 독백을 입력하세요.)' : (type === 'book' ? '(책장을 넘겨 내용을 확인해보자.)' : (type === 'board' ? '(게시판에 여러 쪽지가 붙어 있다. 중요한 내용을 살펴보자.)' : ''))
     };
 
     let existingChar = null;
@@ -6672,6 +7993,20 @@ export class AuthorEditor {
           content: '책의 두 번째 쪽 내용입니다.\n\n[단서: 고대 마법 기록 | 책갈피 사이에 적힌 수수께끼의 룬 문자 기록입니다. | 📜]'
         }
       ];
+    } else if (type === 'board') {
+      newHs.boardSubtitle = '부착된 쪽지와 공고문을 터치하여 상세 내용을 확인하세요.';
+      newHs.boardBgImage = '';
+      newHs.notes = [
+        {
+          id: `note_${now}_1`,
+          title: '새 공고문 1',
+          coords: { x: 30, y: 40 },
+          noteImage: '',
+          detailImage: '',
+          text: '새로 부착된 공고문의 상세 내용입니다.',
+          memoId: ''
+        }
+      ];
     } else if (type === 'item') {
       newHs.itemId = INVENTORY_ITEMS[0]?.id || '';
       newHs.inspectText = '단단한 자물쇠로 잠겨 있다.';
@@ -6699,6 +8034,40 @@ export class AuthorEditor {
     this.render();
     this.saveToDisk();
     this.setStatus(`[${title}] 지점을 삭제했습니다.`);
+  }
+
+  addBoardNote(hsIndex, locId = '') {
+    const sceneId = locId || this.getActiveSceneId();
+    const scene = INVESTIGATION_SCENES[sceneId];
+    const hs = scene?.hotspots?.[hsIndex];
+    if (!hs) return;
+    hs.notes ||= [];
+    const n = hs.notes.length + 1;
+    hs.notes.push({
+      id: `note_${Date.now()}_${n}`,
+      title: `새 공고문 ${n}`,
+      coords: { x: Math.min(85, 25 + ((n - 1) * 25) % 60), y: Math.min(85, 30 + ((n - 1) * 20) % 50) },
+      noteImage: '',
+      detailImage: '',
+      text: '새로 부착된 공고문의 상세 내용입니다.',
+      memoId: ''
+    });
+    this.persist();
+    this.render();
+    this.saveToDisk();
+    this.setStatus(`[${hs.title}]에 새 공고문이 추가되었습니다.`);
+  }
+
+  deleteBoardNote(hsIndex, noteIndex, locId = '') {
+    const sceneId = locId || this.getActiveSceneId();
+    const scene = INVESTIGATION_SCENES[sceneId];
+    const hs = scene?.hotspots?.[hsIndex];
+    if (!hs || !Array.isArray(hs.notes) || !hs.notes[noteIndex]) return;
+    hs.notes.splice(noteIndex, 1);
+    this.persist();
+    this.render();
+    this.saveToDisk();
+    this.setStatus('공고문을 삭제했습니다.');
   }
 
   addDialogueOption(hotspotIndex, explicitSceneId = null) {

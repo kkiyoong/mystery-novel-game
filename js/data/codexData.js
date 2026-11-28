@@ -387,6 +387,19 @@ export const CODEX_DATA = [
     "unlockedByDefault": true
   },
   {
+    "id": "clue_topic_1795837777429",
+    "category": "clue",
+    "role": "keyword",
+    "title": "열쇠",
+    "icon": "🔍",
+    "summary": "약초 퀴즈를 맞추고 교수에게서 열쇠를 받았다. 어디를 여는 열쇠일까?",
+    "description": "상세 설명을 입력하세요.",
+    "keywords": [],
+    "subItems": [],
+    "subClues": [],
+    "unlockedByDefault": true
+  },
+  {
     "id": "char_laiden",
     "category": "character",
     "title": "프라마",
