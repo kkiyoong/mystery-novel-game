@@ -2102,8 +2102,7 @@ export const EPISODE_DATA = {
         "r": -1,
         "building": "annex",
         "description": "아카데미의 연구와 강의가 이루어지는 연구관입니다.",
-        "locationId": "loc_lab",
-        "alwaysVisible": true
+        "locationId": "loc_lab"
       },
       {
         "key": "garden",
@@ -2309,7 +2308,7 @@ export const EPISODE_DATA = {
           "x": 26,
           "y": 80
         },
-        "unlocked": true,
+        "unlocked": false,
         "hasInvestigation": false,
         "description": "아카데미의 연구와 강의가 이루어지는 연구관입니다.",
         "destinationType": "story",
