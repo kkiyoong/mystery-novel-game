@@ -718,7 +718,20 @@ export const STORY_NODES = {
       "왠지 으쓱한 기분이었다.",
       "그때, 강의실 문이 거칠게 열렸다.",
       "*쾅!*",
-      "[다음회차: ep2 | 다음 회차로 이동: 첫 날]"
+      "갑자기 문이 열리더니 풀로 잔뜩 뒤덮인 사람의 형체가 들어왔다.",
+      "저건 사람…? 아니, 풀 골렘인가?",
+      "골렘이 내 앞으로 저벅저벅 걸어왔다.",
+      "그리고는 주먹을 휙 뻗었다.",
+      "순간 몸이 움츠러들었지만, 골렘은 가만히 서서 주먹을 펼쳐보였다.",
+      "“열쇠…?”",
+      "“퀴즈 정답을 첫 번째로 맞춘 보답이다.”",
+      "[아이템: 열쇠 | 교수(?)가 준 열쇠. 어디에 쓰는 걸까? | 🗝️]",
+      "열쇠를 받아들자, 풀 골렘이 순식간에 허물어지기 시작했다.",
+      "“오늘 수업은 모두 끝이다! 다들 멋대로 돌아다니던가 해! 크하하하하!”",
+      "…아무래도 저건 교수의 목소리인가 보다. ",
+      "허비스 교수, 어떤 사람일까 대체.",
+      "교실에서 답을 적던 아이들이 웅성거리는 소리가 들려왔다.",
+      "[다음회차: ep2 | 다음으로]"
     ],
     "choices": [],
     "completesEpisode": true
@@ -828,7 +841,13 @@ export const STORY_NODES = {
       "[타이핑: 이제 어디로 갈까?]",
       "[브리핑카드]"
     ],
-    "choices": []
+    "choices": [
+      {
+        "text": "강의실 엿보기",
+        "desc": "강의실 복도를 지나며 다른 강의실 안을 슬쩍 엿본다.",
+        "nextNode": "story_1795837346367"
+      }
+    ]
   },
   "story_1795837148034": {
     "id": "story_1795837148034",
@@ -1123,6 +1142,107 @@ export const STORY_NODES = {
             "perception": 1
           }
         }
+      }
+    ]
+  },
+  "ep1_nebula_entrance": {
+    "id": "ep1_nebula_entrance",
+    "chapter": "제 1 장 · 네블라 홀",
+    "title": "어둠 속의 강당",
+    "locationId": "loc_nebula_hall",
+    "summary": "불 꺼진 네블라 홀 입구 앞이다.",
+    "paragraphs": [
+      "불을 키면 안 되니까, 반딧물 포션을 구해야겠는 걸. 어떻게 구하지?"
+    ],
+    "choices": [
+      {
+        "text": "네블라 홀에 들어간다",
+        "desc": "반딧물 포션을 마시고 어두운 네블라 홀 안으로 발을 들인다.",
+        "condition": {
+          "hasItem": "item_firefly_potion"
+        },
+        "requirementText": "[반딧물 포션] 필요",
+        "effects": {
+          "removeItem": "item_firefly_potion"
+        },
+        "isInvestigationTrigger": true,
+        "locationId": "loc_nebula_hall_ep2",
+        "targetEpisodeId": "ep2"
+      },
+      {
+        "text": "지도로 돌아간다",
+        "desc": "포션을 구하기 위해 다른 장소를 둘러본다.",
+        "isOpenMapTrigger": true
+      }
+    ]
+  },
+  "ep2_lab_entrance": {
+    "id": "ep2_lab_entrance",
+    "episodeId": "ep2",
+    "chapter": "제 2 화 · 연구관",
+    "title": "출입금지 문",
+    "locationId": "loc_lab",
+    "summary": "연구관 복도 끝에서 '출입금지'가 적힌 커다란 문을 발견했다.",
+    "paragraphs": [
+      "복도 끝에 커다란 문이 하나 보인다. 문에는 ‘출입금지’라고 적혀 있다.",
+      "‘출입금지라…… 여긴 뭐 하는 곳이지?’",
+      "그런데, 문고리가 반짝하고 빛났다.",
+      "혹시…여기에 열쇠를 쓰는 걸까?"
+    ],
+    "choices": [
+      {
+        "text": "열쇠로 문을 연다.",
+        "desc": "가지고 있던 열쇠를 빛나는 문고리에 꽂아 돌려본다.",
+        "condition": {
+          "hasItem": "item_private_lab_key"
+        },
+        "requirementText": "[열쇠] 필요",
+        "effects": {
+          "setFlag": "unlock_private_lab",
+          "toast": "철컥! 열쇠로 개인 실험실 문을 열었습니다!"
+        },
+        "isInvestigationTrigger": true,
+        "locationId": "loc_private_lab"
+      },
+      {
+        "text": "지도로 돌아간다.",
+        "desc": "다른 장소를 먼저 살펴본다.",
+        "isOpenMapTrigger": true
+      }
+    ]
+  },
+  "ep2_annex_hallway": {
+    "id": "ep2_annex_hallway",
+    "episodeId": "ep2",
+    "chapter": "제 2 화 · 별관",
+    "title": "별관 복도",
+    "locationId": "loc_annex",
+    "summary": "별관 복도 끝에서 '출입금지'가 적힌 커다란 문을 발견했다.",
+    "paragraphs": [
+      "복도 끝에 커다란 문이 하나 보인다. 문에는 ‘출입금지’라고 적혀 있다.",
+      "‘출입금지라…… 여긴 뭐 하는 곳이지?’",
+      "그런데, 문고리가 반짝하고 빛났다.",
+      "혹시…여기에 열쇠를 쓰는 걸까?"
+    ],
+    "choices": [
+      {
+        "text": "열쇠로 문을 연다.",
+        "desc": "가지고 있던 열쇠를 빛나는 문고리에 꽂아 돌려본다.",
+        "condition": {
+          "hasItem": "item_private_lab_key"
+        },
+        "requirementText": "[열쇠] 필요",
+        "effects": {
+          "setFlag": "unlock_private_lab",
+          "toast": "철컥! 열쇠로 개인 실험실 문을 열었습니다!"
+        },
+        "isInvestigationTrigger": true,
+        "locationId": "loc_private_lab"
+      },
+      {
+        "text": "지도로 돌아간다.",
+        "desc": "다른 장소를 먼저 살펴본다.",
+        "isOpenMapTrigger": true
       }
     ]
   }

@@ -254,8 +254,9 @@ export class HerbCardPanel {
   }
 
   renderSoloMode(container) {
-    const row1 = this.soloCards.slice(0, 5);
-    const row2 = this.soloCards.slice(5, 10);
+    const row1 = this.soloCards.slice(0, 3);
+    const row2 = this.soloCards.slice(3, 7);
+    const row3 = this.soloCards.slice(7, 10);
 
     const renderGameCard = (card, globalIdx) => {
       const flipped = card.isFlipped || card.isMatched;
@@ -296,11 +297,14 @@ export class HerbCardPanel {
 
         <div class="herb-honeycomb-viewport is-game-board" aria-label="약초 카드 메모리 게임판">
           <div class="herb-honeycomb-grid is-game-grid">
-            <div class="herb-honeycomb-row is-row-1">
+            <div class="herb-honeycomb-row is-cluster-row">
               ${row1.map((c, idx) => renderGameCard(c, idx)).join('')}
             </div>
-            <div class="herb-honeycomb-row is-row-2">
-              ${row2.map((c, idx) => renderGameCard(c, idx + 5)).join('')}
+            <div class="herb-honeycomb-row is-cluster-row is-cluster-overlap">
+              ${row2.map((c, idx) => renderGameCard(c, idx + 3)).join('')}
+            </div>
+            <div class="herb-honeycomb-row is-cluster-row is-cluster-overlap">
+              ${row3.map((c, idx) => renderGameCard(c, idx + 7)).join('')}
             </div>
           </div>
         </div>
@@ -487,8 +491,9 @@ export class MemoryCardMatchModal {
 
   render() {
     if (!this.modalEl) return;
-    const row1 = this.cards.slice(0, 5);
-    const row2 = this.cards.slice(5, 10);
+    const row1 = this.cards.slice(0, 3);
+    const row2 = this.cards.slice(3, 7);
+    const row3 = this.cards.slice(7, 10);
     const isFinished = this.playerScore + this.npcScore >= 5;
     const playerWon = this.playerScore > this.npcScore;
 
@@ -534,11 +539,14 @@ export class MemoryCardMatchModal {
 
         <div class="herb-honeycomb-viewport is-game-board">
           <div class="herb-honeycomb-grid is-game-grid">
-            <div class="herb-honeycomb-row is-row-1">
+            <div class="herb-honeycomb-row is-cluster-row">
               ${row1.map((c, i) => renderCard(c, i)).join('')}
             </div>
-            <div class="herb-honeycomb-row is-row-2">
-              ${row2.map((c, i) => renderCard(c, i + 5)).join('')}
+            <div class="herb-honeycomb-row is-cluster-row is-cluster-overlap">
+              ${row2.map((c, i) => renderCard(c, i + 3)).join('')}
+            </div>
+            <div class="herb-honeycomb-row is-cluster-row is-cluster-overlap">
+              ${row3.map((c, i) => renderCard(c, i + 7)).join('')}
             </div>
           </div>
         </div>

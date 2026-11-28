@@ -620,18 +620,21 @@ export class IsometricMap {
 
       if (subLoc) {
         const isCurrent = subLoc.id === this.currentLocationId;
+        const isUnlocked = subLoc.requiresFlag ? Boolean(window.state?.getFlag?.(subLoc.requiresFlag)) : (subLoc.unlocked !== false);
         const subTileObj = {
           key: `sub_${subLoc.id}`,
           location: subLoc,
           locationId: subLoc.id,
           name: subLoc.name,
           displayName: subLoc.name,
-          description: subLoc.description || '세부 조사 구역입니다.',
+          description: isUnlocked
+            ? (subLoc.description || '세부 조사 구역입니다.')
+            : '잠겨 있습니다. 별관 복도에서 개인 실험실 문을 열어야 합니다.',
           building: subLoc.building || 'annex',
           image: subLoc.image,
-          isBuilt: true,
+          isBuilt: isUnlocked,
           isEmpty: false,
-          canTravel: true,
+          canTravel: isUnlocked,
           isCurrent,
           centerX,
           centerY,
@@ -753,7 +756,7 @@ export class IsometricMap {
         if (this.currentLevel !== 'subregion') return;
         if (tile.canTravel && !tile.isCurrent) {
           this.onTravelToLocation(tile.location);
-        } else if (tile.isCurrent) {
+        } else {
           this.onCannotTravel?.(tile);
         }
       });
@@ -766,7 +769,11 @@ export class IsometricMap {
           this.selectedKey = tile.key;
           this.setActiveTile(tile);
           if (e.key === 'Enter') {
-            this.onTravelToLocation(tile.location);
+            if (tile.canTravel && !tile.isCurrent) {
+              this.onTravelToLocation(tile.location);
+            } else {
+              this.onCannotTravel?.(tile);
+            }
           }
         }
       });

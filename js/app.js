@@ -638,6 +638,15 @@ class App {
         quantity: 1,
         type: 'key',
         desc: '빛이 나오는 막대.'
+      },
+      {
+        id: 'item_private_lab_key',
+        name: '열쇠',
+        icon: '🗝️',
+        quantity: 1,
+        type: 'key_item',
+        category: 'key',
+        desc: '교수(?)가 준 열쇠. 어디에 쓰는 걸까?'
       }
     ];
     state.save();

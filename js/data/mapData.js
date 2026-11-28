@@ -225,6 +225,91 @@ export const MAP_LOCATIONS = [
     "unlocked": false,
     "hasInvestigation": false,
     "description": "장소 설명을 입력하세요."
+  },
+  {
+    "id": "loc_annex",
+    "name": "별관",
+    "subtitle": "아카데미 외곽의 별관 건물",
+    "icon": "🏛️",
+    "building": "annex",
+    "coords": {
+      "x": 65,
+      "y": 50
+    },
+    "unlocked": true,
+    "hasInvestigation": false,
+    "destinationType": "story",
+    "description": "조용한 복도와 개인 실험실이 자리한 별관입니다.",
+    "travelMode": "story",
+    "targetStoryNode": "ep2_annex_hallway"
+  },
+  {
+    "id": "loc_annex_hallway",
+    "parentLocationId": "loc_annex",
+    "name": "별관 복도",
+    "subtitle": "개인 실험실로 이어지는 조용한 복도",
+    "icon": "🚪",
+    "building": "annex",
+    "q": 0,
+    "r": 1,
+    "coords": {
+      "x": 66,
+      "y": 54
+    },
+    "unlocked": true,
+    "hasInvestigation": true,
+    "destinationType": "investigation",
+    "description": "먼지가 내려앉은 별관 복도입니다. 안쪽에 개인 실험실 문이 보입니다."
+  },
+  {
+    "id": "loc_private_lab",
+    "parentLocationId": "loc_annex",
+    "name": "개인 실험실",
+    "subtitle": "약초를 조합할 수 있는 개인 실험실",
+    "icon": "⚗️",
+    "building": "lab",
+    "q": 1,
+    "r": -1,
+    "coords": {
+      "x": 70,
+      "y": 48
+    },
+    "unlocked": false,
+    "requiresFlag": "unlock_private_lab",
+    "hasInvestigation": true,
+    "destinationType": "investigation",
+    "description": "약초 조합용 육각 연금술 보드가 놓인 아담한 개인 실험실입니다."
+  },
+  {
+    "id": "loc_nebula_hall",
+    "name": "네블라 홀",
+    "subtitle": "아카데미 외곽에 자리한 돔형 강당",
+    "icon": "🔭",
+    "building": "dome",
+    "coords": {
+      "x": 82,
+      "y": 52
+    },
+    "unlocked": true,
+    "hasInvestigation": false,
+    "destinationType": "story",
+    "targetStoryNode": "ep1_nebula_entrance",
+    "description": "어두운 밤하늘이 비치는 거대한 돔형 강당입니다."
+  },
+  {
+    "id": "loc_nebula_hall_ep2",
+    "name": "네블라 홀 조사 장면",
+    "subtitle": "어둠이 내려앉은 모노크롬 돔 내부",
+    "icon": "🔭",
+    "building": "dome",
+    "coords": {
+      "x": 82,
+      "y": 52
+    },
+    "unlocked": true,
+    "hasInvestigation": true,
+    "destinationType": "investigation",
+    "description": "반딧물 포션의 빛으로 밝혀진 네블라 홀 내부입니다."
   }
 ];
 
@@ -531,7 +616,112 @@ export const INVESTIGATION_SCENES = {
     "subtitle": "조사 지점을 눌러 단서를 찾거나 인물과 대화해 보세요.",
     "layout": "garden",
     "exitStoryNode": "story_1795161633215",
-    "hotspots": []
+    "hotspots": [
+      {
+        "id": "hotspot_lyla",
+        "title": "라일라",
+        "type": "character",
+        "coords": {
+          "x": 46,
+          "y": 65
+        },
+        "icon": "🌿",
+        "characterName": "라일라",
+        "characterRole": "약초학 연구생",
+        "characterId": "char_lyla",
+        "memoId": "char_lyla",
+        "monologue": "",
+        "repeatStartNode": "rematch",
+        "repeatIfCardTab": true,
+        "dialogueTree": {
+          "start": {
+            "speaker": "라일라",
+            "text": "“안녕, 나는 라일라야. 약초 전문가지. 네가 제일 먼저 썼지? 용비늘풀.”\n“맞아. 나는 레이든…”\n“이름은 알고 있어, 입학식에서 엄청나게 빛나더라.”\n“아, 그건…”\n“아무튼, 너한테서 약초 냄새가 나. 열심히 찾았나 보네?”\n“어. 그런데 너는 약초 전문가라고…?”\n“맞아. 사실 처음부터 정답 알고 있었어.”\n“그런데 왜 정답을 안 썼어?”\n“너무 시시했거든. 사실 오답을 쓰면 나오는 덩굴이 더 재미있었어.”\n“뭐?”\n“일부러 계속 오답을 썼는데. 네가 정답을 쓰니까 더는 안 나오더라. 그 덩굴, 멋있었는데…”\n“…!”\n“아무튼, 네가 약초를 까먹지 않게 도와줄게. 나랑 게임 안 할래?”",
+            "options": [
+              {
+                "text": "좋아, 약초 카드 대결을 해보자!",
+                "nextNode": "win",
+                "memoryGameId": "herb_match_vs_npc",
+                "unlockCardTab": true,
+                "onWinNode": "win",
+                "onLoseNode": "lose"
+              },
+              {
+                "text": "대화를 마친다.",
+                "nextNode": "exit",
+                "unlockCardTab": true
+              }
+            ]
+          },
+          "rematch": {
+            "speaker": "라일라",
+            "text": "“또 왔네! 한 판 더할래?”",
+            "options": [
+              {
+                "text": "좋아, 한 판 더 하자!",
+                "nextNode": "win",
+                "memoryGameId": "herb_match_vs_npc",
+                "onWinNode": "win",
+                "onLoseNode": "lose"
+              },
+              {
+                "text": "다음에 할게.",
+                "nextNode": "exit"
+              }
+            ]
+          },
+          "win": {
+            "speaker": "라일라",
+            "unlockCardTab": true,
+            "text": "“방금 가지고 논 카드는 네 주머니에 넣어놨어. 언제든지 꺼내서 놀아 봐. 같이 하고 싶으면 약초학 강의실로 와.”",
+            "options": [
+              {
+                "text": "고마워, 잘 쓸게!",
+                "nextNode": "exit"
+              }
+            ]
+          },
+          "lose": {
+            "speaker": "라일라",
+            "unlockCardTab": true,
+            "text": "“방금 가지고 논 카드는 네 주머니에 넣어놨어. 언제든지 꺼내서 놀아 봐. 같이 하고 싶으면 약초학 강의실로 와.”",
+            "options": [
+              {
+                "text": "고마워, 다음에 또 하자!",
+                "nextNode": "exit"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "hotspot_spedowag",
+        "title": "스페도와그",
+        "type": "character",
+        "coords": {
+          "x": 68,
+          "y": 65
+        },
+        "icon": "🧑🏼‍🎓",
+        "characterName": "스페도와그",
+        "characterRole": "아카데미 학생",
+        "characterId": "char_spedowag",
+        "memoId": "char_spedowag",
+        "monologue": "",
+        "dialogueTree": {
+          "start": {
+            "speaker": "스페도와그",
+            "text": "“본관 복도에 학교 게시판이 있던데, 봤어?”",
+            "options": [
+              {
+                "text": "대화를 마친다.",
+                "nextNode": "exit"
+              }
+            ]
+          }
+        }
+      }
+    ]
   },
   "loc_main_hallway": {
     "id": "loc_main_hallway",
@@ -753,7 +943,10 @@ export const INVESTIGATION_SCENES = {
         "dialogueTree": {
           "start": {
             "speaker": "칼릭스",
-            "text": "\"하...\"\n\"왜 안 들어가고 거기 있어?\"\n\"뒤를 봐라.\"\n\"우리 기숙사 방... 막혀 있네? 너 저렇게 짐을 많이 가져왔어?\"\n\"...내 짐이 아니다.\"\n\"그럼 누구 짐인데? 나는 짐가방 하나만 가져왔다고.\"\n\"...선배가. 방학 내내 짐을 빼지 않았다고 한다.\"\n\"그게 가능해?\"\n\"나도 모르겠다. 도대체 이 학교는...\"\n\"교수님을 불러올까?\"\n\"조금이라도 잘못 움직이면, 짐 상자에 깔릴 것 같다는군.\"\n\"그럼 교수님을 더 불러와야 하는 거 아냐?\"\n\"나한테 싹싹 빌더군. 교수님을 부르면 퇴학 당할거니 제발 비밀로 해달라고... 너도 대화를 해 봐라.\"",
+            "effects": {
+              "setFlag": "talked_calyx_204"
+            },
+            "text": "“하…”\n“무슨 일이야? 기숙사에 저 상자는 다 뭐고?”\n“방을 쓰던 선배가…”\n“…?”\n“아직도 짐을 안 뺀 모양이더군.”\n“그게 가능해?”\n“이 학교에서는 가능한 모양이다. 다들 제멋대로 구니까. 자기 말로는 짐에 갇혀서 나갈 수 없다는데…”\n“교수님을 불러올까?”\n“아니, 됐다. 교수님이 알게 되면 퇴학이라고 사정을 하더군.”\n“(의외로 너그럽네.)”\n“아무튼, 너는 어떻게 할 거지?”\n“나도 좀 쉬고 싶은데… 우선 선배가 어쩌고 있나 한 번 볼게.”",
             "options": [
               {
                 "text": "대화를 마친다.",
@@ -765,8 +958,11 @@ export const INVESTIGATION_SCENES = {
       },
       {
         "id": "hotspot_ep2_closed_box",
-        "title": "꽉 막힌 상자",
+        "title": "가득찬 짐상자",
         "type": "inspect",
+        "requiresFlags": [
+          "talked_calyx_204"
+        ],
         "coords": {
           "x": 68,
           "y": 74
@@ -813,6 +1009,75 @@ export const INVESTIGATION_SCENES = {
               },
               {
                 "text": "나중에 다시 와서 연다.",
+                "nextNode": "exit"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "loc_annex_hallway": {
+    "id": "loc_annex_hallway",
+    "title": "별관 복도",
+    "subtitle": "개인 실험실로 이어지는 조용한 별관 복도입니다.",
+    "layout": "library",
+    "hotspots": [
+      {
+        "id": "hotspot_private_lab_door",
+        "title": "개인 실험실 문",
+        "type": "interactive",
+        "coords": {
+          "x": 54,
+          "y": 58
+        },
+        "icon": "🚪",
+        "requiresItem": "item_private_lab_key",
+        "lockedText": "굳게 잠겨 있다. [열쇠]가 필요해 보인다.",
+        "unlockFlag": "unlock_private_lab",
+        "unlockLocationId": "loc_private_lab",
+        "enterLocationId": "loc_private_lab",
+        "inspectText": "철컥! 개인 실험실 열쇠로 문을 열었다. 안쪽에는 약초 조합용 연금술 보드가 놓여 있다.",
+        "toast": "개인 실험실이 해금되었습니다!"
+      }
+    ]
+  },
+  "loc_private_lab": {
+    "id": "loc_private_lab",
+    "title": "개인 실험실",
+    "subtitle": "육각 연금술 보드에서 약초를 조합해 포션을 만들어 보세요.",
+    "layout": "lab",
+    "hotspots": []
+  },
+  "loc_nebula_hall_ep2": {
+    "id": "loc_nebula_hall_ep2",
+    "title": "네블라 홀 조사 장면",
+    "subtitle": "어둠이 내려앉은 모노크롬 돔 내부.",
+    "layout": "library",
+    "bgImage": "assets/images/scenes/nebula_bg.jpg",
+    "exitStoryNode": "ep2_hub",
+    "hotspots": [
+      {
+        "id": "hotspot_nebula_senior",
+        "title": "선배",
+        "type": "character",
+        "coords": {
+          "x": 52,
+          "y": 62
+        },
+        "icon": "🧑🏼‍🎓",
+        "characterName": "선배",
+        "characterRole": "아카데미 선배",
+        "characterId": "char_nebula_senior",
+        "memoId": "char_nebula_senior",
+        "monologue": "",
+        "dialogueTree": {
+          "start": {
+            "speaker": "선배",
+            "text": "“교과서 사러 왔어?”",
+            "options": [
+              {
+                "text": "대화를 마친다.",
                 "nextNode": "exit"
               }
             ]
@@ -880,7 +1145,8 @@ export const EPISODE_DATA = {
         "r": 0,
         "building": "annex",
         "description": "아카데미 외곽의 별관 건물입니다.",
-        "visualOnly": true
+        "locationId": "loc_annex",
+        "alwaysVisible": true
       },
       {
         "key": "clocktower",
@@ -892,12 +1158,14 @@ export const EPISODE_DATA = {
       },
       {
         "key": "nebula-hall",
-        "locationId": "loc_nebula",
+        "locationId": "loc_nebula_hall",
         "name": "네블라 홀",
         "q": 2,
         "r": 0,
         "building": "dome",
-        "description": "아카데미 외곽에 자리한 돔형 강당입니다."
+        "description": "아카데미 외곽에 자리한 돔형 강당입니다.",
+        "visualOnly": false,
+        "alwaysVisible": true
       },
       {
         "key": "north-expansion",
@@ -1109,6 +1377,91 @@ export const EPISODE_DATA = {
         "unlocked": false,
         "hasInvestigation": false,
         "description": "장소 설명을 입력하세요."
+      },
+      {
+        "id": "loc_annex",
+        "name": "별관",
+        "subtitle": "아카데미 외곽의 별관 건물",
+        "icon": "🏛️",
+        "building": "annex",
+        "coords": {
+          "x": 65,
+          "y": 50
+        },
+        "unlocked": true,
+        "hasInvestigation": false,
+        "destinationType": "story",
+        "description": "조용한 복도와 개인 실험실이 자리한 별관입니다.",
+        "travelMode": "story",
+        "targetStoryNode": "ep2_annex_hallway"
+      },
+      {
+        "id": "loc_annex_hallway",
+        "parentLocationId": "loc_annex",
+        "name": "별관 복도",
+        "subtitle": "개인 실험실로 이어지는 조용한 복도",
+        "icon": "🚪",
+        "building": "annex",
+        "q": 0,
+        "r": 1,
+        "coords": {
+          "x": 66,
+          "y": 54
+        },
+        "unlocked": true,
+        "hasInvestigation": true,
+        "destinationType": "investigation",
+        "description": "먼지가 내려앉은 별관 복도입니다. 안쪽에 개인 실험실 문이 보입니다."
+      },
+      {
+        "id": "loc_private_lab",
+        "parentLocationId": "loc_annex",
+        "name": "개인 실험실",
+        "subtitle": "약초를 조합할 수 있는 개인 실험실",
+        "icon": "⚗️",
+        "building": "lab",
+        "q": 1,
+        "r": -1,
+        "coords": {
+          "x": 70,
+          "y": 48
+        },
+        "unlocked": false,
+        "requiresFlag": "unlock_private_lab",
+        "hasInvestigation": true,
+        "destinationType": "investigation",
+        "description": "약초 조합용 육각 연금술 보드가 놓인 아담한 개인 실험실입니다."
+      },
+      {
+        "id": "loc_nebula_hall",
+        "name": "네블라 홀",
+        "subtitle": "아카데미 외곽에 자리한 돔형 강당",
+        "icon": "🔭",
+        "building": "dome",
+        "coords": {
+          "x": 82,
+          "y": 52
+        },
+        "unlocked": true,
+        "hasInvestigation": false,
+        "destinationType": "story",
+        "targetStoryNode": "ep1_nebula_entrance",
+        "description": "어두운 밤하늘이 비치는 거대한 돔형 강당입니다."
+      },
+      {
+        "id": "loc_nebula_hall_ep2",
+        "name": "네블라 홀 조사 장면",
+        "subtitle": "어둠이 내려앉은 모노크롬 돔 내부",
+        "icon": "🔭",
+        "building": "dome",
+        "coords": {
+          "x": 82,
+          "y": 52
+        },
+        "unlocked": true,
+        "hasInvestigation": true,
+        "destinationType": "investigation",
+        "description": "반딧물 포션의 빛으로 밝혀진 네블라 홀 내부입니다."
       }
     ],
     "investigationScenes": {
@@ -1604,6 +1957,75 @@ export const EPISODE_DATA = {
         "layout": "library",
         "exitStoryNode": "story_1795161633215",
         "hotspots": []
+      },
+      "loc_annex_hallway": {
+        "id": "loc_annex_hallway",
+        "title": "별관 복도",
+        "subtitle": "개인 실험실로 이어지는 조용한 별관 복도입니다.",
+        "layout": "library",
+        "hotspots": [
+          {
+            "id": "hotspot_private_lab_door",
+            "title": "개인 실험실 문",
+            "type": "interactive",
+            "coords": {
+              "x": 54,
+              "y": 58
+            },
+            "icon": "🚪",
+            "requiresItem": "item_private_lab_key",
+            "lockedText": "굳게 잠겨 있다. [열쇠]가 필요해 보인다.",
+            "unlockFlag": "unlock_private_lab",
+            "unlockLocationId": "loc_private_lab",
+            "enterLocationId": "loc_private_lab",
+            "inspectText": "철컥! 개인 실험실 열쇠로 문을 열었다. 안쪽에는 약초 조합용 연금술 보드가 놓여 있다.",
+            "toast": "개인 실험실이 해금되었습니다!"
+          }
+        ]
+      },
+      "loc_private_lab": {
+        "id": "loc_private_lab",
+        "title": "개인 실험실",
+        "subtitle": "육각 연금술 보드에서 약초를 조합해 포션을 만들어 보세요.",
+        "layout": "lab",
+        "hotspots": []
+      },
+      "loc_nebula_hall_ep2": {
+        "id": "loc_nebula_hall_ep2",
+        "title": "네블라 홀 조사 장면",
+        "subtitle": "어둠이 내려앉은 모노크롬 돔 내부.",
+        "layout": "library",
+        "bgImage": "assets/images/scenes/nebula_bg.jpg",
+        "exitStoryNode": "ep2_hub",
+        "hotspots": [
+          {
+            "id": "hotspot_nebula_senior",
+            "title": "선배",
+            "type": "character",
+            "coords": {
+              "x": 52,
+              "y": 62
+            },
+            "icon": "🧑🏼‍🎓",
+            "characterName": "선배",
+            "characterRole": "아카데미 선배",
+            "characterId": "char_nebula_senior",
+            "memoId": "char_nebula_senior",
+            "monologue": "",
+            "dialogueTree": {
+              "start": {
+                "speaker": "선배",
+                "text": "“교과서 사러 왔어?”",
+                "options": [
+                  {
+                    "text": "대화를 마친다.",
+                    "nextNode": "exit"
+                  }
+                ]
+              }
+            }
+          }
+        ]
       }
     },
     "characters": [
@@ -1708,7 +2130,8 @@ export const EPISODE_DATA = {
         "r": 0,
         "building": "annex",
         "description": "아카데미 외곽의 별관 건물입니다.",
-        "visualOnly": true
+        "locationId": "loc_annex",
+        "alwaysVisible": true
       },
       {
         "key": "clocktower",
@@ -1720,12 +2143,14 @@ export const EPISODE_DATA = {
       },
       {
         "key": "nebula-hall",
-        "locationId": "loc_nebula",
+        "locationId": "loc_nebula_hall",
         "name": "네블라 홀",
         "q": 2,
         "r": 0,
         "building": "dome",
-        "description": "아카데미 외곽에 자리한 돔형 강당입니다."
+        "description": "아카데미 외곽에 자리한 돔형 강당입니다.",
+        "visualOnly": false,
+        "alwaysVisible": true
       },
       {
         "key": "north-expansion",
@@ -1885,10 +2310,11 @@ export const EPISODE_DATA = {
           "y": 80
         },
         "unlocked": true,
-        "hasInvestigation": true,
+        "hasInvestigation": false,
         "description": "아카데미의 연구와 강의가 이루어지는 연구관입니다.",
-        "destinationType": "investigation",
-        "travelMode": "investigation"
+        "destinationType": "story",
+        "travelMode": "story",
+        "targetStoryNode": "ep2_lab_entrance"
       },
       {
         "id": "loc_nebula",
@@ -1994,6 +2420,91 @@ export const EPISODE_DATA = {
         "unlocked": false,
         "hasInvestigation": false,
         "description": "장소 설명을 입력하세요."
+      },
+      {
+        "id": "loc_annex",
+        "name": "별관",
+        "subtitle": "아카데미 외곽의 별관 건물",
+        "icon": "🏛️",
+        "building": "annex",
+        "coords": {
+          "x": 65,
+          "y": 50
+        },
+        "unlocked": true,
+        "hasInvestigation": false,
+        "destinationType": "story",
+        "description": "조용한 복도와 개인 실험실이 자리한 별관입니다.",
+        "travelMode": "story",
+        "targetStoryNode": "ep2_annex_hallway"
+      },
+      {
+        "id": "loc_annex_hallway",
+        "parentLocationId": "loc_annex",
+        "name": "별관 복도",
+        "subtitle": "개인 실험실로 이어지는 조용한 복도",
+        "icon": "🚪",
+        "building": "annex",
+        "q": 0,
+        "r": 1,
+        "coords": {
+          "x": 66,
+          "y": 54
+        },
+        "unlocked": true,
+        "hasInvestigation": true,
+        "destinationType": "investigation",
+        "description": "먼지가 내려앉은 별관 복도입니다. 안쪽에 개인 실험실 문이 보입니다."
+      },
+      {
+        "id": "loc_private_lab",
+        "parentLocationId": "loc_annex",
+        "name": "개인 실험실",
+        "subtitle": "약초를 조합할 수 있는 개인 실험실",
+        "icon": "⚗️",
+        "building": "lab",
+        "q": 1,
+        "r": -1,
+        "coords": {
+          "x": 70,
+          "y": 48
+        },
+        "unlocked": false,
+        "requiresFlag": "unlock_private_lab",
+        "hasInvestigation": true,
+        "destinationType": "investigation",
+        "description": "약초 조합용 육각 연금술 보드가 놓인 아담한 개인 실험실입니다."
+      },
+      {
+        "id": "loc_nebula_hall",
+        "name": "네블라 홀",
+        "subtitle": "아카데미 외곽에 자리한 돔형 강당",
+        "icon": "🔭",
+        "building": "dome",
+        "coords": {
+          "x": 82,
+          "y": 52
+        },
+        "unlocked": true,
+        "hasInvestigation": false,
+        "destinationType": "story",
+        "targetStoryNode": "ep1_nebula_entrance",
+        "description": "어두운 밤하늘이 비치는 거대한 돔형 강당입니다."
+      },
+      {
+        "id": "loc_nebula_hall_ep2",
+        "name": "네블라 홀 조사 장면",
+        "subtitle": "어둠이 내려앉은 모노크롬 돔 내부",
+        "icon": "🔭",
+        "building": "dome",
+        "coords": {
+          "x": 82,
+          "y": 52
+        },
+        "unlocked": true,
+        "hasInvestigation": true,
+        "destinationType": "investigation",
+        "description": "반딧물 포션의 빛으로 밝혀진 네블라 홀 내부입니다."
       }
     ],
     "investigationScenes": {
@@ -2291,7 +2802,35 @@ export const EPISODE_DATA = {
         "layout": "library",
         "bgImage": "assets/images/scenes/nebula_bg.jpg",
         "exitStoryNode": "ep2_hub",
-        "hotspots": []
+        "hotspots": [
+          {
+            "id": "hotspot_nebula_senior",
+            "title": "선배",
+            "type": "character",
+            "coords": {
+              "x": 52,
+              "y": 62
+            },
+            "icon": "🧑🏼‍🎓",
+            "characterName": "선배",
+            "characterRole": "아카데미 선배",
+            "characterId": "char_nebula_senior",
+            "memoId": "char_nebula_senior",
+            "monologue": "",
+            "dialogueTree": {
+              "start": {
+                "speaker": "선배",
+                "text": "“교과서 사러 왔어?”",
+                "options": [
+                  {
+                    "text": "대화를 마친다.",
+                    "nextNode": "exit"
+                  }
+                ]
+              }
+            }
+          }
+        ]
       },
       "loc_main_classroom": {
         "id": "loc_main_classroom",
@@ -2314,10 +2853,12 @@ export const EPISODE_DATA = {
             "characterId": "char_lyla",
             "memoId": "char_lyla",
             "monologue": "",
+            "repeatStartNode": "rematch",
+            "repeatIfCardTab": true,
             "dialogueTree": {
               "start": {
                 "speaker": "라일라",
-                "text": "“어라, 신입생이네? 약초학 수업 복습은 잘 하고 있어? 내가 만든 약초 카드로 짝 맞추기 한 판 해볼래?”",
+                "text": "“안녕, 나는 라일라야. 약초 전문가지. 네가 제일 먼저 썼지? 용비늘풀.”\n“맞아. 나는 레이든…”\n“이름은 알고 있어, 입학식에서 엄청나게 빛나더라.”\n“아, 그건…”\n“아무튼, 너한테서 약초 냄새가 나. 열심히 찾았나 보네?”\n“어. 그런데 너는 약초 전문가라고…?”\n“맞아. 사실 처음부터 정답 알고 있었어.”\n“그런데 왜 정답을 안 썼어?”\n“너무 시시했거든. 사실 오답을 쓰면 나오는 덩굴이 더 재미있었어.”\n“뭐?”\n“일부러 계속 오답을 썼는데. 네가 정답을 쓰니까 더는 안 나오더라. 그 덩굴, 멋있었는데…”\n“…!”\n“아무튼, 네가 약초를 까먹지 않게 도와줄게. 나랑 게임 안 할래?”",
                 "options": [
                   {
                     "text": "좋아, 약초 카드 대결을 해보자!",
@@ -2334,10 +2875,27 @@ export const EPISODE_DATA = {
                   }
                 ]
               },
+              "rematch": {
+                "speaker": "라일라",
+                "text": "“또 왔네! 한 판 더할래?”",
+                "options": [
+                  {
+                    "text": "좋아, 한 판 더 하자!",
+                    "nextNode": "win",
+                    "memoryGameId": "herb_match_vs_npc",
+                    "onWinNode": "win",
+                    "onLoseNode": "lose"
+                  },
+                  {
+                    "text": "다음에 할게.",
+                    "nextNode": "exit"
+                  }
+                ]
+              },
               "win": {
                 "speaker": "라일라",
                 "unlockCardTab": true,
-                "text": "“우와, 정말 잘하네! 약초들을 벌써 다 외운 거야? 네 주머니에 약초 카드 도감 탭을 열어줬으니까, 언제든 혼자서도 연습해 봐!”",
+                "text": "“방금 가지고 논 카드는 네 주머니에 넣어놨어. 언제든지 꺼내서 놀아 봐. 같이 하고 싶으면 약초학 강의실로 와.”",
                 "options": [
                   {
                     "text": "고마워, 잘 쓸게!",
@@ -2348,10 +2906,37 @@ export const EPISODE_DATA = {
               "lose": {
                 "speaker": "라일라",
                 "unlockCardTab": true,
-                "text": "“이번엔 내가 이겼네! 그래도 꽤 아슬아슬했어. 주머니에 약초 카드 도감 탭을 열어줬으니까, 틈틈이 연습하고 다시 도전해!”",
+                "text": "“방금 가지고 논 카드는 네 주머니에 넣어놨어. 언제든지 꺼내서 놀아 봐. 같이 하고 싶으면 약초학 강의실로 와.”",
                 "options": [
                   {
-                    "text": "다음엔 꼭 이길게!",
+                    "text": "고마워, 다음에 또 하자!",
+                    "nextNode": "exit"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "hotspot_spedowag",
+            "title": "스페도와그",
+            "type": "character",
+            "coords": {
+              "x": 68,
+              "y": 65
+            },
+            "icon": "🧑🏼‍🎓",
+            "characterName": "스페도와그",
+            "characterRole": "아카데미 학생",
+            "characterId": "char_spedowag",
+            "memoId": "char_spedowag",
+            "monologue": "",
+            "dialogueTree": {
+              "start": {
+                "speaker": "스페도와그",
+                "text": "“본관 복도에 학교 게시판이 있던데, 봤어?”",
+                "options": [
+                  {
+                    "text": "대화를 마친다.",
                     "nextNode": "exit"
                   }
                 ]
@@ -2580,7 +3165,10 @@ export const EPISODE_DATA = {
             "dialogueTree": {
               "start": {
                 "speaker": "칼릭스",
-                "text": "“여기가 우리 방 204호다. 짐 정리는 마쳤나?”",
+                "effects": {
+                  "setFlag": "talked_calyx_204"
+                },
+                "text": "“하…”\n“무슨 일이야? 기숙사에 저 상자는 다 뭐고?”\n“방을 쓰던 선배가…”\n“…?”\n“아직도 짐을 안 뺀 모양이더군.”\n“그게 가능해?”\n“이 학교에서는 가능한 모양이다. 다들 제멋대로 구니까. 자기 말로는 짐에 갇혀서 나갈 수 없다는데…”\n“교수님을 불러올까?”\n“아니, 됐다. 교수님이 알게 되면 퇴학이라고 사정을 하더군.”\n“(의외로 너그럽네.)”\n“아무튼, 너는 어떻게 할 거지?”\n“나도 좀 쉬고 싶은데… 우선 선배가 어쩌고 있나 한 번 볼게.”",
                 "options": [
                   {
                     "text": "대화를 마친다.",
@@ -2592,8 +3180,11 @@ export const EPISODE_DATA = {
           },
           {
             "id": "hotspot_ep2_closed_box",
-            "title": "꽉 막힌 상자",
+            "title": "가득찬 짐상자",
             "type": "inspect",
+            "requiresFlags": [
+              "talked_calyx_204"
+            ],
             "coords": {
               "x": 68,
               "y": 74
@@ -2640,6 +3231,75 @@ export const EPISODE_DATA = {
                   },
                   {
                     "text": "나중에 다시 와서 연다.",
+                    "nextNode": "exit"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "loc_annex_hallway": {
+        "id": "loc_annex_hallway",
+        "title": "별관 복도",
+        "subtitle": "개인 실험실로 이어지는 조용한 별관 복도입니다.",
+        "layout": "library",
+        "hotspots": [
+          {
+            "id": "hotspot_private_lab_door",
+            "title": "개인 실험실 문",
+            "type": "interactive",
+            "coords": {
+              "x": 54,
+              "y": 58
+            },
+            "icon": "🚪",
+            "requiresItem": "item_private_lab_key",
+            "lockedText": "굳게 잠겨 있다. [열쇠]가 필요해 보인다.",
+            "unlockFlag": "unlock_private_lab",
+            "unlockLocationId": "loc_private_lab",
+            "enterLocationId": "loc_private_lab",
+            "inspectText": "철컥! 개인 실험실 열쇠로 문을 열었다. 안쪽에는 약초 조합용 연금술 보드가 놓여 있다.",
+            "toast": "개인 실험실이 해금되었습니다!"
+          }
+        ]
+      },
+      "loc_private_lab": {
+        "id": "loc_private_lab",
+        "title": "개인 실험실",
+        "subtitle": "육각 연금술 보드에서 약초를 조합해 포션을 만들어 보세요.",
+        "layout": "lab",
+        "hotspots": []
+      },
+      "loc_nebula_hall_ep2": {
+        "id": "loc_nebula_hall_ep2",
+        "title": "네블라 홀 조사 장면",
+        "subtitle": "어둠이 내려앉은 모노크롬 돔 내부.",
+        "layout": "library",
+        "bgImage": "assets/images/scenes/nebula_bg.jpg",
+        "exitStoryNode": "ep2_hub",
+        "hotspots": [
+          {
+            "id": "hotspot_nebula_senior",
+            "title": "선배",
+            "type": "character",
+            "coords": {
+              "x": 52,
+              "y": 62
+            },
+            "icon": "🧑🏼‍🎓",
+            "characterName": "선배",
+            "characterRole": "아카데미 선배",
+            "characterId": "char_nebula_senior",
+            "memoId": "char_nebula_senior",
+            "monologue": "",
+            "dialogueTree": {
+              "start": {
+                "speaker": "선배",
+                "text": "“교과서 사러 왔어?”",
+                "options": [
+                  {
+                    "text": "대화를 마친다.",
                     "nextNode": "exit"
                   }
                 ]

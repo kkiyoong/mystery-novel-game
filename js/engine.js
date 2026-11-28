@@ -7,6 +7,7 @@ import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261121_1900
 import { INVESTIGATION_SCENES, MAP_LOCATIONS } from './data/mapData.js?v=20261121_1900';
 import { CODEX_DATA, INVENTORY_ITEMS } from './data/codexData.js?v=20261121_1900';
 import { loadEpisodeToLive } from './data/episodeStore.js?v=20261121_1900';
+import { HexAlchemyBoard } from './alchemyBoard.js?v=20261128_2205';
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
   '&': '&amp;',
@@ -2526,8 +2527,8 @@ export class GameEngine {
 
     if (condition.hasItem) {
       if (!state.hasItem(condition.hasItem)) {
-        const itemObj = CODEX_DATA.find(c => c.id === condition.hasItem);
-        const name = itemObj ? itemObj.title : (condition.hasItem === 'item_ritual_journal' ? '봉인된 의식의 일지' : '특정 아이템');
+        const itemObj = CODEX_DATA.find(c => c.id === condition.hasItem) || INVENTORY_ITEMS.find(c => c.id === condition.hasItem);
+        const name = itemObj ? (itemObj.title || itemObj.name) : (condition.hasItem === 'item_ritual_journal' ? '봉인된 의식의 일지' : '특정 아이템');
         return {
           met: false,
           reason: `[아이템 필요] [${name}] 소지 필요`
@@ -2652,8 +2653,9 @@ export class GameEngine {
       }
       if (eff.removeItem || eff.consumeItem || eff.useItem) {
         const itemTarget = eff.removeItem || eff.consumeItem || eff.useItem;
+        const itemName = CODEX_DATA.find((c) => c.id === itemTarget)?.name || INVENTORY_ITEMS.find((c) => c.id === itemTarget)?.name || itemTarget;
         state.removeItem(itemTarget, 1);
-        this.showToast(`[${itemTarget}] 아이템을 사용했습니다.`, 'info', '🎒');
+        this.showToast(`[${itemName}] 아이템을 사용했습니다.`, 'info', '🧪');
       }
       if (eff.toast) {
         this.showToast(eff.toast, 'success', '✨');
@@ -2689,6 +2691,10 @@ export class GameEngine {
 
       if (choice.isInvestigationTrigger) {
         const locId = choice.locationId || state.getCurrentLocationId();
+        if (choice.targetEpisodeId) {
+          state.setCurrentEpisodeId(choice.targetEpisodeId);
+          loadEpisodeToLive(choice.targetEpisodeId);
+        }
         state.setMode('investigation', locId);
         this.startInvestigation(locId);
         return;
@@ -2818,6 +2824,24 @@ export class GameEngine {
     this.renderSceneIllustration(scene);
     this.renderHotspots(scene);
 
+    if (this.alchemyBoard) {
+      this.alchemyBoard.unmount();
+    }
+    if (locationId === 'loc_private_lab') {
+      if (!this.alchemyBoard) {
+        this.alchemyBoard = new HexAlchemyBoard({
+          playAudio: (name) => this.playAudio(name),
+          showToast: (msg, type, icon) => this.showToast(msg, type, icon),
+          onClose: () => {
+            if (typeof this.onOpenMap === 'function') {
+              this.onOpenMap('loc_private_lab');
+            }
+          }
+        });
+      }
+      this.alchemyBoard.mount(document.body);
+    }
+
     const leaveButton = document.getElementById('leave-investigation-btn');
     if (leaveButton) {
       leaveButton.disabled = false;
@@ -2833,6 +2857,7 @@ export class GameEngine {
   leaveInvestigation(scene) {
     if (this.isLeavingInvestigation) return;
     this.isLeavingInvestigation = true;
+    this.alchemyBoard?.unmount();
     this.playAudio('click');
     if (this.investigationView) {
       this.investigationView.classList.add('is-leaving');
@@ -2970,11 +2995,12 @@ export class GameEngine {
         return;
       }
 
-      const isCharDeparted = hs.type === 'character' && this.isCharacterDialogueDone(hs);
-      const isCollected = state.isHotspotCollected(hs.id) || isCharDeparted;
+      const shouldHideAfterDialogue = hs.type === 'character' && hs.hideAfterDialogue === true;
+      const isCharDeparted = shouldHideAfterDialogue && this.isCharacterDialogueDone(hs);
+      const isCollected = hs.type === 'character' ? isCharDeparted : state.isHotspotCollected(hs.id);
 
-      // 인물 핫스팟: 이미 대화를 마치고 자리를 떠난 경우(기본: 대화 후 사라짐) 장면에 아예 렌더링하지 않음
-      if (hs.type === 'character' && isCollected && hs.hideAfterDialogue !== false) {
+      // 인물 핫스팟: hideAfterDialogue === true 로 명시된 경우에만 대화 후 장면에 렌더링하지 않음 (기본값: 장소에 유지)
+      if (shouldHideAfterDialogue && isCharDeparted) {
         return;
       }
 
@@ -3248,7 +3274,7 @@ export class GameEngine {
     }
 
     if (hs.type === 'character') {
-      const isDone = this.isCharacterDialogueDone(hs);
+      const isDone = hs.hideAfterDialogue === true && this.isCharacterDialogueDone(hs);
       if (isDone) {
         this.showToast(`${hs.characterName || hs.title}은(는) 이미 대화를 마치고 자리를 떠났습니다.`, 'info', '👤');
         return;
@@ -3266,12 +3292,16 @@ export class GameEngine {
 
     if (hs.type === 'interactive') {
       if (isCollected) {
+        if (hs.enterLocationId) {
+          this.startInvestigation(hs.enterLocationId);
+          return;
+        }
         this.showToast('이미 서랍을 열고 [봉인된 의식의 일지]를 확보했습니다.', 'info', '📓');
         return;
       }
 
       if (hs.requiresItem && !state.hasItem(hs.requiresItem)) {
-        this.showToast(hs.lockedMessage, 'warning', '🔒');
+        this.showToast(hs.lockedMessage || hs.lockedText || '잠겨 있습니다.', 'warning', '🔒');
         return;
       }
 
@@ -3289,14 +3319,24 @@ export class GameEngine {
         this.playAudio('codexUnlock');
         this.showToast('새로운 세부 설명을 수첩에 기록했습니다!', 'success', '📝');
       }
-      if (hs.unlockedFlag) {
-        state.setFlag(hs.unlockedFlag, true);
+      const flagToSet = hs.unlockedFlag || hs.unlockFlag;
+      if (flagToSet) {
+        state.setFlag(flagToSet, true);
+      }
+      if (hs.unlockLocationId && Array.isArray(MAP_LOCATIONS)) {
+        const targetLoc = MAP_LOCATIONS.find((l) => l.id === hs.unlockLocationId);
+        if (targetLoc) targetLoc.unlocked = true;
       }
 
-      this.showToast(hs.unlockedToast, 'success', '✨');
-      this.showHotspotModal(hs.title, hs.unlockedText, grantedItem, hs.monologue, subItemGranted);
-
+      this.showToast(hs.unlockedToast || hs.toast, 'success', '✨');
       this.markHotspotCollectedInDOM(spotElement);
+
+      if (hs.enterLocationId) {
+        this.startInvestigation(hs.enterLocationId);
+        return;
+      }
+
+      this.showHotspotModal(hs.title, hs.unlockedText || hs.inspectText, grantedItem, hs.monologue, subItemGranted);
       return;
     }
 
@@ -3484,7 +3524,12 @@ export class GameEngine {
 
     this.currentDialogueHotspot = hs;
     this.currentDialogueTree = hs.dialogueTree;
-    this.currentDialogueNodeKey = 'start';
+    const hasRepeat = Boolean(hs.repeatStartNode && hs.dialogueTree?.[hs.repeatStartNode]);
+    const shouldRepeat = hasRepeat && (
+      (hs.repeatIfFlag && state.getFlag(hs.repeatIfFlag)) ||
+      (hs.repeatIfCardTab && state.hasCardTab())
+    );
+    this.currentDialogueNodeKey = shouldRepeat ? hs.repeatStartNode : 'start';
     this.currentDialoguePromptText = '';
     this.dialogueHadInteraction = false;
 
@@ -3868,10 +3913,10 @@ export class GameEngine {
     }
 
     // On follow-up question nodes, collapse character registration & initial monologue to maximize messenger height
-    const isStartNode = this.currentDialogueNodeKey === 'start';
+    const hs = this.currentDialogueHotspot;
+    const isStartNode = this.currentDialogueNodeKey === 'start' || this.currentDialogueNodeKey === hs?.repeatStartNode;
     const widgetEl = document.getElementById('dialogue-new-char-widget');
     const monologueBox = document.getElementById('dialogue-monologue-box');
-    const hs = this.currentDialogueHotspot;
     if (widgetEl) {
       widgetEl.style.display = isStartNode ? '' : 'none';
     }
@@ -4076,26 +4121,20 @@ export class GameEngine {
     this.closeCharacterDialogue();
 
     if (hs && markCompleted) {
-      state.collectHotspot(hs.id);
       state.setFlag(`dialogue_done_${hs.id}`, true);
 
-      // 장면 내 인물 버튼 요소 제거 또는 비활성화
-      const spotEl = this.hotspotsLayer?.querySelector(`[data-id="${hs.id}"]`);
-      if (spotEl) {
-        if (hs.type !== 'character') {
-          this.markHotspotCollectedInDOM(spotEl);
-        } else if (hs.hideAfterDialogue !== false) {
-          spotEl.classList.add('hotspot-departing');
-          setTimeout(() => {
-            if (spotEl.parentNode) spotEl.remove();
-          }, 500);
-        } else {
-          spotEl.classList.add('is-collected', 'is-departed');
-          spotEl.disabled = true;
-          spotEl.style.pointerEvents = 'none';
-          spotEl.style.opacity = '0.35';
-          const tip = spotEl.querySelector('.hotspot-tooltip');
-          if (tip) tip.innerHTML = `${escapeHtml(hs.title)} <span class="status-checked">[대화 완료 - 자리 비움]</span>`;
+      if (hs.type !== 'character' || hs.hideAfterDialogue === true) {
+        state.collectHotspot(hs.id);
+        const spotEl = this.hotspotsLayer?.querySelector(`[data-id="${hs.id}"]`);
+        if (spotEl) {
+          if (hs.type !== 'character') {
+            this.markHotspotCollectedInDOM(spotEl);
+          } else {
+            spotEl.classList.add('hotspot-departing');
+            setTimeout(() => {
+              if (spotEl.parentNode) spotEl.remove();
+            }, 500);
+          }
         }
       }
 
@@ -4134,6 +4173,10 @@ export class GameEngine {
     this.currentDialogueTree = null;
     this.currentDialogueNodeKey = null;
     this.currentDialoguePromptText = '';
+
+    if (this.currentLocationId && INVESTIGATION_SCENES[this.currentLocationId] && this.investigationView && !this.investigationView.classList.contains('hidden')) {
+      this.renderHotspots(INVESTIGATION_SCENES[this.currentLocationId]);
+    }
   }
 
   initBookReader() {

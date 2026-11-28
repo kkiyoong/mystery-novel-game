@@ -18,7 +18,7 @@ import {
   initEpisodeStore
 } from './data/episodeStore.js?v=20261121_1900';
 
-export const CODE_BUILD_ID = '20261128_2020';
+export const CODE_BUILD_ID = '20261128_2230';
 const STORAGE_KEY = 'mystery_novel_author_data_v1';
 const STAT_FIELDS = [
   { id: 'magic', label: '마법' },
@@ -221,7 +221,7 @@ function ensureMainBuildingData() {
     if (!scenes || typeof scenes !== 'object') return;
     if (scenes.loc_main_classroom?.hotspots) {
       scenes.loc_main_classroom.hotspots = scenes.loc_main_classroom.hotspots.filter(
-        (hs) => hs && hs.id === 'hotspot_lyla'
+        (hs) => hs && (hs.id === 'hotspot_lyla' || hs.id === 'hotspot_spedowag')
       );
     }
     if (scenes.loc_main_stairs) scenes.loc_main_stairs.hotspots = [];
@@ -489,6 +489,7 @@ function syncAllItemsFromData(storyNodes, investigationScenes, inventoryItems) {
 
 function applyData(data) {
   validateData(data);
+  const codeDefaultItems = clone(INVENTORY_ITEMS);
   replaceObject(STORY_EPISODES, data.storyEpisodes);
   replaceObject(STORY_NODES, data.storyNodes);
   replaceArray(MAP_LOCATIONS, data.mapLocations);
@@ -498,6 +499,11 @@ function applyData(data) {
   replaceArray(CODEX_DATA, data.codexData);
   replaceObject(CLUE_RECIPES, data.clueRecipes);
   replaceArray(INVENTORY_ITEMS, data.inventoryItems);
+  codeDefaultItems.forEach((defItem) => {
+    if (defItem?.id && !INVENTORY_ITEMS.some((existing) => existing.id === defItem.id)) {
+      INVENTORY_ITEMS.push(defItem);
+    }
+  });
   replaceObject(EPISODE_DATA, isRecord(data.episodeData) ? clone(data.episodeData) : {});
   syncAllItemsFromData(STORY_NODES, INVESTIGATION_SCENES, INVENTORY_ITEMS);
   ensureMainBuildingData();
@@ -5825,8 +5831,8 @@ export class AuthorEditor {
               ${field('인물 초상화 이미지 URL (선택)', 'hotspot:image', charImage, 'url', { attributes: `data-hotspot-index="${index}" placeholder="images/elena.png"` })}
             </div>
             <label style="display: flex; align-items: center; gap: 7px; margin-top: 10px; font-size: 12px; color: #e2e8f0; font-weight: 700; cursor: pointer; background: rgba(15, 23, 42, 0.6); padding: 7px 10px; border-radius: 6px; border: 1.5px solid rgba(96, 165, 250, 0.35);">
-              <input type="checkbox" data-author-field="hotspot:hideAfterDialogue" data-hotspot-index="${index}" ${hotspot.hideAfterDialogue !== false ? 'checked' : ''} style="cursor: pointer; width: 16px; height: 16px;" />
-              <span>🚶 대화 종료 후 장소에서 사라지기 (기본값: 체크됨 — 대화를 마치면 인물이 자리를 떠나며 다시 클릭되지 않음)</span>
+              <input type="checkbox" data-author-field="hotspot:hideAfterDialogue" data-hotspot-index="${index}" ${hotspot.hideAfterDialogue === true ? 'checked' : ''} style="cursor: pointer; width: 16px; height: 16px;" />
+              <span>🚶 대화 종료 후 장소에서 사라지기 (기본값: 해제 — 대화를 마쳐도 인물이 장소에 남아 다시 대화 가능)</span>
             </label>
           </div>
 
@@ -6630,7 +6636,7 @@ export class AuthorEditor {
             ${type === 'character' ? `
               <div style="grid-column: 1 / -1;">
                 <label style="display: flex; align-items: center; gap: 7px; font-size: 12px; color: #e2e8f0; font-weight: 700; cursor: pointer; background: rgba(15, 23, 42, 0.6); padding: 6px 10px; border-radius: 6px; border: 1.5px solid rgba(96, 165, 250, 0.35);">
-                  <input type="checkbox" data-author-field="hotspot:hideAfterDialogue" data-hotspot-index="${index}" ${hotspot.hideAfterDialogue !== false ? 'checked' : ''} style="cursor: pointer; width: 16px; height: 16px;" />
+                  <input type="checkbox" data-author-field="hotspot:hideAfterDialogue" data-hotspot-index="${index}" ${hotspot.hideAfterDialogue === true ? 'checked' : ''} style="cursor: pointer; width: 16px; height: 16px;" />
                   <span>🚶 대화 종료 후 장소에서 사라지기 (자리를 떠남)</span>
                 </label>
               </div>

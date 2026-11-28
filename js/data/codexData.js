@@ -454,6 +454,20 @@ export const CODEX_DATA = [
       "사감",
       "기숙사"
     ]
+  },
+  {
+    "id": "char_lyla",
+    "category": "character",
+    "title": "라일라",
+    "icon": "🌿",
+    "summary": "약초학 연구생",
+    "description": "약초학 강의실에서 만난 학생. 직접 만든 약초 카드로 복습 게임을 즐긴다.",
+    "relatedEpisode": "ep2",
+    "unlockedByDefault": false,
+    "keywords": [
+      "라일라",
+      "약초학"
+    ]
   }
 ];
 
@@ -493,5 +507,25 @@ export const INVENTORY_ITEMS = [
     "sourceNodeTitle": "반딧물 포션?",
     "sourceSceneId": "loc_library",
     "sourceSceneTitle": "도서관"
+  },
+  {
+    "id": "item_private_lab_key",
+    "name": "열쇠",
+    "icon": "🗝️",
+    "category": "key",
+    "type": "key_item",
+    "desc": "교수(?)가 준 열쇠. 어디에 쓰는 걸까?",
+    "quantity": 1,
+    "source": "investigation"
+  },
+  {
+    "id": "item_firefly_potion",
+    "name": "반딧물 포션",
+    "icon": "🧪",
+    "category": "material",
+    "type": "item",
+    "desc": "문플라워와 용비늘풀을 조합해 만든 포션. 어두운 곳에서도 앞을 환하게 볼 수 있다.",
+    "quantity": 1,
+    "source": "alchemy"
   }
 ];

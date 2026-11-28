@@ -4,6 +4,23 @@
  */
 
 export const PUZZLE_DEFINITIONS = {
+  puzzle_sample_1: {
+    id: 'puzzle_sample_1',
+    title: '가득찬 짐상자',
+    subtitle: '짐상자들을 밀어내어 상자 속에 갇힌 선배를 오른쪽 출구(EXIT)로 빼내자!',
+    gridSize: 6,
+    exitRow: 2,
+    blocks: [
+      { id: 'target', x: 1, y: 2, w: 2, h: 1, type: 'target', label: '갇힌 선배' },
+      { id: 'b1', x: 3, y: 1, w: 1, h: 2, type: 'vert', label: '짐상자 1' },
+      { id: 'b2', x: 0, y: 0, w: 2, h: 1, type: 'horiz', label: '큰 상자' },
+      { id: 'b3', x: 0, y: 1, w: 1, h: 2, type: 'vert', label: '짐상자 2' },
+      { id: 'b4', x: 1, y: 3, w: 2, h: 1, type: 'horiz', label: '책 상자' },
+      { id: 'b5', x: 3, y: 3, w: 1, h: 2, type: 'vert', label: '짐상자 3' },
+      { id: 'b6', x: 4, y: 1, w: 1, h: 3, type: 'vert', label: '옷장 상자' },
+      { id: 'b7', x: 0, y: 4, w: 2, h: 1, type: 'horiz', label: '이불 보따리' }
+    ]
+  },
   puzzle_nebula_box: {
     id: 'puzzle_nebula_box',
     title: '고대 보관함의 잠금장치',
@@ -232,7 +249,7 @@ export class SlidingBlockPuzzle {
             <span class="grip-groove"></span>
             <span class="grip-groove"></span>
           </div>
-          <span class="block-label">${block.type === 'target' ? '🔑 열쇠' : (block.label || '걸쇠')}</span>
+          <span class="block-label">${block.type === 'target' ? (block.label === '갇힌 선배' ? '📦 갇힌 선배' : `🔑 ${block.label || '열쇠'}`) : (block.label || '걸쇠')}</span>
         </div>
       `;
 
