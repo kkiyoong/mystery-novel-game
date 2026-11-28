@@ -502,11 +502,11 @@ export const INVENTORY_ITEMS = [
     "category": "material",
     "type": "item",
     "desc": "먹으면 어두운 곳도 잘 볼 수 있다.",
-    "source": "scene",
+    "source": "story",
     "sourceNodeId": "story_1795185391071",
     "sourceNodeTitle": "반딧물 포션?",
-    "sourceSceneId": "loc_library",
-    "sourceSceneTitle": "도서관"
+    "sourceSceneId": "loc_nebula",
+    "sourceSceneTitle": "네블라 홀"
   },
   {
     "id": "item_private_lab_key",

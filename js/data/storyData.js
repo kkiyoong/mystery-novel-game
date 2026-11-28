@@ -783,13 +783,15 @@ export const STORY_NODES = {
     "choices": [
       {
         "text": "기숙사에 가본다.",
-        "nextNode": "ep2_hub",
+        "nextNode": "map_loc:loc_dormitory",
         "desc": "많은 일이 휘몰아쳤어. 일단 한숨 돌리자.",
         "effects": {
           "rewardStat": {
             "stamina": 3
           }
-        }
+        },
+        "isOpenMapTrigger": true,
+        "mapLocationId": "loc_dormitory"
       },
       {
         "text": "여기저기 돌아다녀 볼까? ",

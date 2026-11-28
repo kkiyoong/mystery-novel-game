@@ -349,67 +349,7 @@ export const INVESTIGATION_SCENES = {
     "subtitle": "싱그러운 정원.",
     "layout": "garden",
     "exitStoryNode": "story_1795192473432",
-    "hotspots": [
-      {
-        "id": "hotspot_garden_clay",
-        "title": "텃밭",
-        "type": "inspect",
-        "coords": {
-          "x": 41,
-          "y": 61
-        },
-        "icon": "🪴",
-        "flag": "found_clay_source",
-        "toast": "붉은 점토의 흔적을 확인했습니다.",
-        "inspectText": "열매는 둥글고 통통했으며, 표면에는 매끄러운 윤기가 흘렀다.\n들여다보는데 매콤한 냄새가 나는 것도 같았다.\n표지판에 이름이 적혀 있었다.\n\n[세부타일: 약초 퀴즈 | 칠리카도 | 칠리카도]\n[기록: 칠리카도 | clue_herb_quiz_keyword_3_rec_2 | 매콤한 냄새가 난다.]",
-        "monologue": "이름도 생김새도 묘하네. 매콤한 냄새도 나.",
-        "memoId": "",
-        "grantsSubItemId": "clue_herb_quiz_keyword_3"
-      },
-      {
-        "id": "hotspot_1795184600662",
-        "title": "화단",
-        "type": "inspect",
-        "coords": {
-          "x": 90,
-          "y": 76
-        },
-        "icon": "🔍",
-        "monologue": "별별 꽃이 다 있네.",
-        "inspectText": "작은 종처럼 생긴 꽃들이 눈에 들어왔다.\n가느다란 줄기 끝에 매달린 꽃들은 아래를 향해 고개를 숙이고 있었다. \n꽃잎은 둥글게 벌어져 있었고, 그 안쪽에는 맑은 물방울 같은 것이 맺혀 있었다.\n무엇보다 인상적인 건 꽃잎의 색이었다.\n희미한 푸른빛이 감도는 흰 꽃잎은 햇빛을 받을 때마다 은은하게 반짝였다. \n바람이 불 때마다 꽃들이 흔들리자 작은 종들이 일제히 고개를 끄덕이는 것 같았다.\n\n[세부타일: 약초 퀴즈 | 별방울꽃 | 별방울꽃]\n",
-        "memoId": "",
-        "grantsSubItemId": "clue_herb_quiz_keyword_4",
-        "grantsRecordId": "clue_herb_quiz_keyword_4_rec_1"
-      },
-      {
-        "id": "hotspot_1795184634558",
-        "title": "수풀",
-        "type": "inspect",
-        "coords": {
-          "x": 8,
-          "y": 79
-        },
-        "icon": "🔍",
-        "monologue": "이름이 꽤 잘 어울리네.",
-        "inspectText": "길쭉하게 뻗은 잎사귀가 여러 겹으로 겹쳐져 있었는데, 그 모양이 마치 작은 비늘을 겹쳐 놓은 것 같았다.\n잎의 끝부분은 날카롭게 뾰족했고, 표면에는 푸른빛과 은빛이 뒤섞인 윤기가 흘렀다.\n햇빛이 닿을 때마다 잎맥을 따라 빛이 반사되어 반짝였다.\n\n[용비늘풀]\n\n이름만큼이나 독특한 생김새였다.\n나는 몸을 조금 숙여 잎사귀를 자세히 살펴보았다.\n잎의 표면은 매끄러워 보였지만, 겹쳐진 부분마다 미세한 굴곡이 있었다. 마치 진짜 용의 비늘을 잘게 잘라 붙여 놓은 듯했다.\n바람이 불자 잎사귀들이 서로 스치며 사각거리는 소리를 냈다.\n나는 잠시 그 모습을 바라보다가 몸을 일으켰다.",
-        "grantsSubItemId": "clue_herb_quiz_keyword_7",
-        "grantsRecordId": "clue_herb_quiz_keyword_7_rec_1"
-      },
-      {
-        "id": "hotspot_1795194671044",
-        "title": "뽑고 싶게 생긴 풀",
-        "type": "inspect",
-        "coords": {
-          "x": 64,
-          "y": 83
-        },
-        "icon": "🌱",
-        "monologue": "정말 못생겼다. 소리도 시끄러워.",
-        "inspectText": "넓적한 잎사귀들이 땅 위로 풍성하게 펼쳐져 있었다. \n잎은 짙은 녹색을 띠고 있었고, 가장자리에는 자잘한 굴곡이 있었다. \n얼핏 보면 흔히 볼 수 있는 평범한 식물과 다를 바 없었다.\n그런데 왠지 뽑고 싶게 생겼다....\n호기심이 생긴 나는 줄기 아랫부분을 잡고 살짝 당겨 보았다.\n“끼이이이이익!”\n“으아악!”\n갑작스러운 비명에 나도 모르게 손을 놓았다.\n귀가 아팠다.\n\n[스탯: 체력 -1 | 만드라고라의 울음 소리에 귀가 다쳤습니다.]\n\n흙이 우수수 쏟아지며 식물 하나가 통째로 뽑혀 나왔다. \n그리고 그 아래로 드러난 것은 놀랍게도 사람의 형상을 닮은 뿌리였다.\n굵은 몸통에 짧은 팔다리까지. 마치 작은 사람이 풀에 매달려 있는 듯한 모습이었다.\n[기록: 만드라고라 | clue_herb_quiz_keyword_1_rec_2 | 못생겼다.]",
-        "grantsSubItemId": "clue_herb_quiz_keyword_1",
-        "grantsRecordId": "clue_herb_quiz_keyword_1_rec_2"
-      }
-    ],
+    "hotspots": [],
     "bgImage": "assets/images/scenes/garden_bg.jpg"
   },
   "loc_lab": {
@@ -762,36 +702,7 @@ export const INVESTIGATION_SCENES = {
     "subtitle": "조사 지점을 눌러 단서를 찾거나 인물과 대화해 보세요.",
     "layout": "library",
     "exitStoryNode": "story_1795161633215",
-    "hotspots": [
-      {
-        "id": "hotspot_stairs_frama",
-        "title": "프라마",
-        "type": "character",
-        "coords": {
-          "x": 50,
-          "y": 62
-        },
-        "icon": "👨🏻‍🦰",
-        "characterName": "프라마",
-        "characterRole": "공간 마법학 교수",
-        "characterId": "char_laiden",
-        "memoId": "char_laiden",
-        "monologue": "",
-        "hideAfterDialogue": true,
-        "dialogueTree": {
-          "start": {
-            "speaker": "프라마",
-            "text": "“야, 꼬맹이. 빵 없냐?”\n“아저씨, 아니 교수님. 여기는 빵집이 아닌데요...”\n“쩝, 그렇지.”\n“그보다 외상값은요? 교수면 돈은 잘 벌지 않나요?”\n“이크, 미안 꼬맹아. 바빠서 이만... 다음에 보자!”",
-            "options": [
-              {
-                "text": "대화를 마친다.",
-                "nextNode": "exit"
-              }
-            ]
-          }
-        }
-      }
-    ]
+    "hotspots": []
   },
   "loc_dormitory": {
     "id": "loc_dormitory",
@@ -2459,67 +2370,7 @@ export const EPISODE_DATA = {
         "subtitle": "싱그러운 정원.",
         "layout": "garden",
         "exitStoryNode": "story_1795192473432",
-        "hotspots": [
-          {
-            "id": "hotspot_garden_clay",
-            "title": "텃밭",
-            "type": "inspect",
-            "coords": {
-              "x": 41,
-              "y": 61
-            },
-            "icon": "🪴",
-            "flag": "found_clay_source",
-            "toast": "붉은 점토의 흔적을 확인했습니다.",
-            "inspectText": "열매는 둥글고 통통했으며, 표면에는 매끄러운 윤기가 흘렀다.\n들여다보는데 매콤한 냄새가 나는 것도 같았다.\n표지판에 이름이 적혀 있었다.\n\n[세부타일: 약초 퀴즈 | 칠리카도 | 칠리카도]\n[기록: 칠리카도 | clue_herb_quiz_keyword_3_rec_2 | 매콤한 냄새가 난다.]",
-            "monologue": "이름도 생김새도 묘하네. 매콤한 냄새도 나.",
-            "memoId": "",
-            "grantsSubItemId": "clue_herb_quiz_keyword_3"
-          },
-          {
-            "id": "hotspot_1795184600662",
-            "title": "화단",
-            "type": "inspect",
-            "coords": {
-              "x": 90,
-              "y": 76
-            },
-            "icon": "🔍",
-            "monologue": "별별 꽃이 다 있네.",
-            "inspectText": "작은 종처럼 생긴 꽃들이 눈에 들어왔다.\n가느다란 줄기 끝에 매달린 꽃들은 아래를 향해 고개를 숙이고 있었다. \n꽃잎은 둥글게 벌어져 있었고, 그 안쪽에는 맑은 물방울 같은 것이 맺혀 있었다.\n무엇보다 인상적인 건 꽃잎의 색이었다.\n희미한 푸른빛이 감도는 흰 꽃잎은 햇빛을 받을 때마다 은은하게 반짝였다. \n바람이 불 때마다 꽃들이 흔들리자 작은 종들이 일제히 고개를 끄덕이는 것 같았다.\n\n[세부타일: 약초 퀴즈 | 별방울꽃 | 별방울꽃]\n",
-            "memoId": "",
-            "grantsSubItemId": "clue_herb_quiz_keyword_4",
-            "grantsRecordId": "clue_herb_quiz_keyword_4_rec_1"
-          },
-          {
-            "id": "hotspot_1795184634558",
-            "title": "수풀",
-            "type": "inspect",
-            "coords": {
-              "x": 8,
-              "y": 79
-            },
-            "icon": "🔍",
-            "monologue": "이름이 꽤 잘 어울리네.",
-            "inspectText": "길쭉하게 뻗은 잎사귀가 여러 겹으로 겹쳐져 있었는데, 그 모양이 마치 작은 비늘을 겹쳐 놓은 것 같았다.\n잎의 끝부분은 날카롭게 뾰족했고, 표면에는 푸른빛과 은빛이 뒤섞인 윤기가 흘렀다.\n햇빛이 닿을 때마다 잎맥을 따라 빛이 반사되어 반짝였다.\n\n[용비늘풀]\n\n이름만큼이나 독특한 생김새였다.\n나는 몸을 조금 숙여 잎사귀를 자세히 살펴보았다.\n잎의 표면은 매끄러워 보였지만, 겹쳐진 부분마다 미세한 굴곡이 있었다. 마치 진짜 용의 비늘을 잘게 잘라 붙여 놓은 듯했다.\n바람이 불자 잎사귀들이 서로 스치며 사각거리는 소리를 냈다.\n나는 잠시 그 모습을 바라보다가 몸을 일으켰다.",
-            "grantsSubItemId": "clue_herb_quiz_keyword_7",
-            "grantsRecordId": "clue_herb_quiz_keyword_7_rec_1"
-          },
-          {
-            "id": "hotspot_1795194671044",
-            "title": "뽑고 싶게 생긴 풀",
-            "type": "inspect",
-            "coords": {
-              "x": 64,
-              "y": 83
-            },
-            "icon": "🌱",
-            "monologue": "정말 못생겼다. 소리도 시끄러워.",
-            "inspectText": "넓적한 잎사귀들이 땅 위로 풍성하게 펼쳐져 있었다. \n잎은 짙은 녹색을 띠고 있었고, 가장자리에는 자잘한 굴곡이 있었다. \n얼핏 보면 흔히 볼 수 있는 평범한 식물과 다를 바 없었다.\n그런데 왠지 뽑고 싶게 생겼다....\n호기심이 생긴 나는 줄기 아랫부분을 잡고 살짝 당겨 보았다.\n“끼이이이이익!”\n“으아악!”\n갑작스러운 비명에 나도 모르게 손을 놓았다.\n귀가 아팠다.\n\n[스탯: 체력 -1 | 만드라고라의 울음 소리에 귀가 다쳤습니다.]\n\n흙이 우수수 쏟아지며 식물 하나가 통째로 뽑혀 나왔다. \n그리고 그 아래로 드러난 것은 놀랍게도 사람의 형상을 닮은 뿌리였다.\n굵은 몸통에 짧은 팔다리까지. 마치 작은 사람이 풀에 매달려 있는 듯한 모습이었다.\n[기록: 만드라고라 | clue_herb_quiz_keyword_1_rec_2 | 못생겼다.]",
-            "grantsSubItemId": "clue_herb_quiz_keyword_1",
-            "grantsRecordId": "clue_herb_quiz_keyword_1_rec_2"
-          }
-        ],
+        "hotspots": [],
         "bgImage": "assets/images/scenes/garden_bg.jpg"
       },
       "loc_lab": {
@@ -2872,36 +2723,7 @@ export const EPISODE_DATA = {
         "subtitle": "조사 지점을 눌러 단서를 찾거나 인물과 대화해 보세요.",
         "layout": "library",
         "exitStoryNode": "story_1795161633215",
-        "hotspots": [
-          {
-            "id": "hotspot_stairs_frama",
-            "title": "프라마",
-            "type": "character",
-            "coords": {
-              "x": 50,
-              "y": 62
-            },
-            "icon": "👨🏻‍🦰",
-            "characterName": "프라마",
-            "characterRole": "공간 마법학 교수",
-            "characterId": "char_laiden",
-            "memoId": "char_laiden",
-            "monologue": "",
-            "hideAfterDialogue": true,
-            "dialogueTree": {
-              "start": {
-                "speaker": "프라마",
-                "text": "“야, 꼬맹이. 빵 없냐?”\n“아저씨, 아니 교수님. 여기는 빵집이 아닌데요...”\n“쩝, 그렇지.”\n“그보다 외상값은요? 교수면 돈은 잘 벌지 않나요?”\n“이크, 미안 꼬맹아. 바빠서 이만... 다음에 보자!”",
-                "options": [
-                  {
-                    "text": "대화를 마친다.",
-                    "nextNode": "exit"
-                  }
-                ]
-              }
-            }
-          }
-        ]
+        "hotspots": []
       },
       "loc_dormitory": {
         "id": "loc_dormitory",

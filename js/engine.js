@@ -107,7 +107,7 @@ export class GameEngine {
 
   ensureAudioContext() {
     if (this.audioCtx && this.audioCtx.state === 'suspended') {
-      this.audioCtx.resume();
+      this.audioCtx.resume()?.catch?.(() => {});
     }
   }
 
@@ -1304,7 +1304,7 @@ export class GameEngine {
               });
               observer.observe(targetEl);
               // Safety fallback: if offscreen or observer delayed, auto-trigger after 800ms so story never blocks
-              setTimeout(triggerTarget, 800);
+              setTimeout(triggerTarget, 250);
             } else {
               triggerTarget();
             }
@@ -2785,7 +2785,7 @@ export class GameEngine {
 
       setTimeout(() => {
         proceed();
-      }, 2800);
+      }, 650);
     } else {
       proceed();
     }
@@ -3089,36 +3089,7 @@ export class GameEngine {
       spot.addEventListener('click', (e) => {
         e.stopPropagation();
         if (spot.disabled || spot.classList.contains('is-departed')) return;
-
-        const now = Date.now();
-        const timeSinceLastTap = now - lastTapTime;
-        lastTapTime = now;
-
-        const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
-        const isTouchPointer = e.pointerType === 'touch';
-        const isMobileLike = isTouchDevice || isTouchPointer;
-
-        if (hs.type === 'board' || hs.type === 'book') {
-          // Direct interaction for boards and books without requiring two taps
-          doInteract();
-          return;
-        }
-
-        if (isMobileLike) {
-          // If already selected or fast double-tap (<500ms) -> interact!
-          if (spot.classList.contains('is-selected') || timeSinceLastTap < 500) {
-            doInteract();
-          } else {
-            // First tap: select and show tooltip/explanation
-            this.hotspotsLayer.querySelectorAll('.investigation-hotspot.is-selected').forEach((s) => {
-              if (s !== spot) s.classList.remove('is-selected');
-            });
-            spot.classList.add('is-selected');
-          }
-        } else {
-          // Desktop mouse: hover already showed tooltip, direct click interacts
-          doInteract();
-        }
+        doInteract();
       });
 
       spot.addEventListener('dblclick', (e) => {

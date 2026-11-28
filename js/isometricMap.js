@@ -530,11 +530,27 @@ export class IsometricMap {
       }
     });
 
-    // Single click: ONLY select the tile and show description! Never navigate/expand on single click.
+    // Single tap selects; fast double-tap (<500ms) expands/travels (iOS Safari does not reliably fire dblclick on SVG <g>)
     tileGroup.addEventListener('click', () => {
       if (this.currentLevel !== 'world') return;
+      const now = Date.now();
+      const isDoubleTap = this._lastWorldTapKey === tile.key && (now - (this._lastWorldTapTime || 0)) < 500;
+      this._lastWorldTapKey = tile.key;
+      this._lastWorldTapTime = now;
+
       this.selectedKey = tile.key;
       this.setActiveTile(tile);
+
+      if (isDoubleTap) {
+        this._lastWorldTapKey = null;
+        if (tile.hasSubLocations) {
+          this.expandSubRegion(tile);
+        } else if (tile.canTravel && !tile.isCurrent) {
+          this.onTravelToLocation(tile.location);
+        } else {
+          this.onCannotTravel?.(tile);
+        }
+      }
     });
 
     // Double click: expand sub-region if subLocations exist, else travel
@@ -744,12 +760,26 @@ export class IsometricMap {
         if (this.currentLevel === 'subregion') this.restoreSelectedTile();
       });
 
-      // Single click: ONLY select the subregion tile and show description! Never navigate on single click.
+      // Single tap selects; fast double-tap (<500ms) travels (iOS Safari fallback for dblclick)
       tileGroup.addEventListener('click', (e) => {
         e.stopPropagation();
         if (this.currentLevel !== 'subregion') return;
+        const now = Date.now();
+        const isDoubleTap = this._lastSubTapKey === tile.key && (now - (this._lastSubTapTime || 0)) < 500;
+        this._lastSubTapKey = tile.key;
+        this._lastSubTapTime = now;
+
         this.selectedKey = tile.key;
         this.setActiveTile(tile);
+
+        if (isDoubleTap) {
+          this._lastSubTapKey = null;
+          if (tile.canTravel && !tile.isCurrent) {
+            this.onTravelToLocation(tile.location);
+          } else {
+            this.onCannotTravel?.(tile);
+          }
+        }
       });
 
       tileGroup.addEventListener('dblclick', (e) => {

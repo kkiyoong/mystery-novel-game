@@ -9719,3 +9719,17 @@ body:not(.author-mode) .author-only {
   background: #ffffff;
   color: #111111;
 }
+
+/* iOS Safari Touch Responsiveness & Tap Delay Prevention */
+button,
+[role="button"],
+.iso-tile-group,
+.investigation-hotspot,
+.story-choice-btn,
+.wheel-item,
+.herb-hex-card,
+.alchemy-herb-tile {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
