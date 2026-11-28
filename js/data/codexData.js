@@ -510,7 +510,7 @@ export const INVENTORY_ITEMS = [
   },
   {
     "id": "item_private_lab_key",
-    "name": "열쇠",
+    "name": "개인 실험실 열쇠",
     "icon": "🗝️",
     "category": "key",
     "type": "key_item",
@@ -527,5 +527,17 @@ export const INVENTORY_ITEMS = [
     "desc": "문플라워와 용비늘풀을 조합해 만든 포션. 어두운 곳에서도 앞을 환하게 볼 수 있다.",
     "quantity": 1,
     "source": "alchemy"
+  },
+  {
+    "id": "item_열쇠",
+    "name": "열쇠",
+    "icon": "🗝️",
+    "category": "clue",
+    "type": "clue_item",
+    "desc": "교수(?)가 준 열쇠. 어디에 쓰는 걸까?",
+    "quantity": 1,
+    "source": "story",
+    "sourceNodeId": "story_1795265012263",
+    "sourceNodeTitle": "정답!"
   }
 ];

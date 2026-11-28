@@ -116,10 +116,11 @@ export const MAP_LOCATIONS = [
       "y": 80
     },
     "unlocked": true,
-    "hasInvestigation": true,
+    "hasInvestigation": false,
     "description": "아카데미의 연구와 강의가 이루어지는 연구관입니다.",
-    "destinationType": "investigation",
-    "travelMode": "investigation"
+    "destinationType": "story",
+    "travelMode": "story",
+    "targetStoryNode": "ep2_lab_entrance"
   },
   {
     "id": "loc_nebula",
@@ -608,7 +609,35 @@ export const INVESTIGATION_SCENES = {
     "layout": "library",
     "bgImage": "assets/images/scenes/nebula_bg.jpg",
     "exitStoryNode": "ep2_hub",
-    "hotspots": []
+    "hotspots": [
+      {
+        "id": "hotspot_nebula_senior",
+        "title": "선배",
+        "type": "character",
+        "coords": {
+          "x": 52,
+          "y": 62
+        },
+        "icon": "🧑🏼‍🎓",
+        "characterName": "선배",
+        "characterRole": "아카데미 선배",
+        "characterId": "char_nebula_senior",
+        "memoId": "char_nebula_senior",
+        "monologue": "",
+        "dialogueTree": {
+          "start": {
+            "speaker": "선배",
+            "text": "“교과서 사러 왔어?”",
+            "options": [
+              {
+                "text": "대화를 마친다.",
+                "nextNode": "exit"
+              }
+            ]
+          }
+        }
+      }
+    ]
   },
   "loc_main_classroom": {
     "id": "loc_main_classroom",
@@ -1033,7 +1062,7 @@ export const INVESTIGATION_SCENES = {
         },
         "icon": "🚪",
         "requiresItem": "item_private_lab_key",
-        "lockedText": "굳게 잠겨 있다. [열쇠]가 필요해 보인다.",
+        "lockedText": "굳게 잠겨 있다. [개인 실험실 열쇠]가 필요해 보인다.",
         "unlockFlag": "unlock_private_lab",
         "unlockLocationId": "loc_private_lab",
         "enterLocationId": "loc_private_lab",
@@ -1974,7 +2003,7 @@ export const EPISODE_DATA = {
             },
             "icon": "🚪",
             "requiresItem": "item_private_lab_key",
-            "lockedText": "굳게 잠겨 있다. [열쇠]가 필요해 보인다.",
+            "lockedText": "굳게 잠겨 있다. [개인 실험실 열쇠]가 필요해 보인다.",
             "unlockFlag": "unlock_private_lab",
             "unlockLocationId": "loc_private_lab",
             "enterLocationId": "loc_private_lab",
@@ -2102,7 +2131,8 @@ export const EPISODE_DATA = {
         "r": -1,
         "building": "annex",
         "description": "아카데미의 연구와 강의가 이루어지는 연구관입니다.",
-        "locationId": "loc_lab"
+        "locationId": "loc_lab",
+        "alwaysVisible": true
       },
       {
         "key": "garden",
@@ -2129,8 +2159,7 @@ export const EPISODE_DATA = {
         "r": 0,
         "building": "annex",
         "description": "아카데미 외곽의 별관 건물입니다.",
-        "locationId": "loc_annex",
-        "alwaysVisible": true
+        "locationId": "loc_annex"
       },
       {
         "key": "clocktower",
@@ -2308,7 +2337,7 @@ export const EPISODE_DATA = {
           "x": 26,
           "y": 80
         },
-        "unlocked": false,
+        "unlocked": true,
         "hasInvestigation": false,
         "description": "아카데미의 연구와 강의가 이루어지는 연구관입니다.",
         "destinationType": "story",
@@ -2430,7 +2459,7 @@ export const EPISODE_DATA = {
           "x": 65,
           "y": 50
         },
-        "unlocked": true,
+        "unlocked": false,
         "hasInvestigation": false,
         "destinationType": "story",
         "description": "조용한 복도와 개인 실험실이 자리한 별관입니다.",
@@ -3254,7 +3283,7 @@ export const EPISODE_DATA = {
             },
             "icon": "🚪",
             "requiresItem": "item_private_lab_key",
-            "lockedText": "굳게 잠겨 있다. [열쇠]가 필요해 보인다.",
+            "lockedText": "굳게 잠겨 있다. [개인 실험실 열쇠]가 필요해 보인다.",
             "unlockFlag": "unlock_private_lab",
             "unlockLocationId": "loc_private_lab",
             "enterLocationId": "loc_private_lab",

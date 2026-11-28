@@ -70,7 +70,8 @@ export const MAP_TILES = [
     "r": 0,
     "building": "annex",
     "description": "아카데미 외곽의 별관 건물입니다.",
-    "visualOnly": true
+    "locationId": "loc_annex",
+    "alwaysVisible": true
   },
   {
     "key": "clocktower",
@@ -82,12 +83,14 @@ export const MAP_TILES = [
   },
   {
     "key": "nebula-hall",
-    "locationId": "loc_nebula",
+    "locationId": "loc_nebula_hall",
     "name": "네블라 홀",
     "q": 2,
     "r": 0,
     "building": "dome",
-    "description": "아카데미 외곽에 자리한 돔형 강당입니다."
+    "description": "아카데미 외곽에 자리한 돔형 강당입니다.",
+    "visualOnly": false,
+    "alwaysVisible": true
   },
   {
     "key": "north-expansion",

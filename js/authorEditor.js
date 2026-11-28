@@ -18,7 +18,7 @@ import {
   initEpisodeStore
 } from './data/episodeStore.js?v=20261121_1900';
 
-export const CODE_BUILD_ID = '20261128_2230';
+export const CODE_BUILD_ID = '20261128_2252';
 const STORAGE_KEY = 'mystery_novel_author_data_v1';
 const STAT_FIELDS = [
   { id: 'magic', label: '마법' },
