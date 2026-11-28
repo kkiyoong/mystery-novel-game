@@ -9069,3 +9069,401 @@ body:not(.author-mode) .author-only {
 
 
 
+
+/* ==========================================================================
+   5th Pocket Tab: Herb Card Codex & Hexagonal Memory Card Game
+   ========================================================================== */
+
+.herb-cards-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+  padding: 16px 18px 96px;
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+
+.herb-cards-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1.5px solid #111111;
+}
+
+.herb-cards-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.herb-cards-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: #111111;
+  letter-spacing: -0.02em;
+}
+
+.herb-best-badge,
+.herb-timer-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1.5px solid #111111;
+  background: #f5f2e9;
+  color: #111111;
+}
+
+.herb-timer-badge {
+  background: #111111;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.herb-cards-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.herb-btn {
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 1.5px solid #111111;
+  background: #ffffff;
+  color: #111111;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.herb-btn:hover {
+  background: #f3efe4;
+  transform: translateY(-1px);
+}
+
+.herb-btn.is-primary {
+  background: #111111;
+  color: #ffffff;
+}
+
+.herb-btn.is-primary:hover {
+  background: #2d2d2d;
+}
+
+.herb-btn.is-close {
+  background: #f5f5f5;
+}
+
+/* Honeycomb Horizontal-Scroll Viewport */
+.herb-honeycomb-viewport {
+  width: 100%;
+  flex: 0 0 auto;
+  min-height: 228px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 14px 14px 16px;
+  background: #faf7ef;
+  border: 1.5px solid #111111;
+  border-radius: 12px;
+  box-sizing: border-box;
+  -webkit-overflow-scrolling: touch;
+}
+
+.herb-honeycomb-viewport.is-game-board {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.herb-honeycomb-grid {
+  display: inline-flex;
+  flex-direction: column;
+  padding: 4px 8px;
+  min-width: max-content;
+}
+
+.herb-honeycomb-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.herb-honeycomb-row.is-row-2 {
+  margin-top: -20px;
+  margin-left: 52px;
+}
+
+.herb-hex-card {
+  position: relative;
+  width: 94px;
+  height: 108px;
+  flex: 0 0 94px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 0.16s ease, filter 0.16s ease;
+  perspective: 700px;
+}
+
+.herb-hex-card.is-unlocked:hover {
+  transform: translateY(-4px) scale(1.04);
+  z-index: 2;
+}
+
+.herb-hex-card.is-unlocked.is-selected {
+  transform: translateY(-5px) scale(1.06);
+  filter: drop-shadow(0 0 0 2px #111111) drop-shadow(0 6px 12px rgba(17, 17, 17, 0.25));
+  z-index: 3;
+}
+
+.herb-hex-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  display: block;
+  pointer-events: none;
+}
+
+/* Uncollected ? Hex Placeholder */
+.herb-hex-card.is-locked {
+  cursor: default;
+}
+
+.herb-hex-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e5e7eb;
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  border: 2px dashed #9ca3af;
+  color: #6b7280;
+  font-size: 26px;
+  font-weight: 800;
+  opacity: 0.78;
+}
+
+/* 3D Flip for Game Mode */
+.herb-hex-card.is-game-card:not(:disabled):hover {
+  transform: translateY(-3px) scale(1.03);
+}
+
+.herb-hex-flipper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.herb-hex-card.is-flipped .herb-hex-flipper,
+.herb-hex-card.is-matched .herb-hex-flipper {
+  transform: rotateY(180deg);
+}
+
+.herb-hex-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.herb-hex-face.is-front {
+  transform: rotateY(180deg);
+}
+
+.herb-hex-card.is-matched {
+  filter: drop-shadow(0 4px 10px rgba(16, 185, 129, 0.28));
+}
+
+/* Bottom Description Box */
+.herb-detail-box {
+  border: 1.5px solid #111111;
+  border-radius: 12px;
+  background: #ffffff;
+  padding: 14px 16px;
+  min-height: 112px;
+  box-shadow: 0 3px 0 #111111;
+}
+
+.herb-detail-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.herb-detail-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #111111;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.herb-detail-badge.is-clear {
+  background: #065f46;
+}
+
+.herb-detail-tag {
+  font-size: 12px;
+  font-weight: 600;
+  color: #52525b;
+}
+
+.herb-detail-desc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: #18181b;
+}
+
+/* VS NPC Modal */
+.memory-game-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.memory-game-modal.hidden {
+  display: none;
+}
+
+.memory-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(17, 17, 17, 0.72);
+  backdrop-filter: blur(2px);
+}
+
+.memory-modal-dialog {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 680px;
+  max-height: 92vh;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 2px solid #111111;
+  border-radius: 14px;
+  padding: 16px 18px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.memory-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.memory-modal-eyebrow {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: #52525b;
+}
+
+.memory-modal-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: #111111;
+}
+
+.memory-score-board {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.score-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1.5px solid #d4d4d8;
+  background: #f4f4f5;
+  font-size: 13px;
+  font-weight: 700;
+  color: #111111;
+}
+
+.score-pill.is-active-turn {
+  border-color: #111111;
+  background: #111111;
+  color: #ffffff;
+}
+
+.score-vs {
+  font-size: 11px;
+  font-weight: 800;
+  color: #71717a;
+}
+
+.memory-modal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1.5px solid #111111;
+  background: #ffffff;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.memory-turn-banner {
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  border: 1.5px solid #111111;
+}
+
+.memory-turn-banner.is-player {
+  background: #f5f2e9;
+  color: #111111;
+}
+
+.memory-turn-banner.is-npc {
+  background: #18181b;
+  color: #ffffff;
+}
+
+@media (max-width: 600px) {
+  .herb-hex-card {
+    width: 74px;
+    height: 85px;
+    flex: 0 0 74px;
+  }
+  .herb-honeycomb-row.is-row-2 {
+    margin-top: -15px;
+    margin-left: 42px;
+  }
+}

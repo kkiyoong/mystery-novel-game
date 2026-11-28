@@ -590,17 +590,20 @@ export class IsometricMap {
           this.currentLocationId === parentTile.locationId ||
           this.currentLocationId === parentTile.key
         );
+        const canTravelCenter = Boolean(parentTile.location?.hasInvestigation && parentTile.locationId !== 'loc_main');
         return {
           ...tile,
           key: `sub_parent_${parentTile.key}`,
+          location: parentTile.location,
+          locationId: parentTile.locationId,
           isParent: true,
           isBuilt: true,
           isEmpty: false,
-          canTravel: false,
+          canTravel: canTravelCenter,
           isCurrent: isCenterCurrent,
           name: parentTile.displayName,
           displayName: parentTile.displayName,
-          description: `${parentTile.displayName} 중앙 홀입니다.`,
+          description: parentTile.location?.description || `${parentTile.displayName} 중앙 홀입니다.`,
           building: parentTile.building || 'main',
           image: parentTile.image,
           centerX,
@@ -901,15 +904,29 @@ export class IsometricMap {
       // 2. Sub-region tile: enter investigation scene
       else if (this.currentLevel === 'subregion') {
         if (tile.isParent) {
-          descBox.classList.remove('can-travel', 'is-current', 'is-locked');
+          descBox.classList.toggle('can-travel', Boolean(tile.canTravel && tile.location));
+          descBox.classList.remove('is-current', 'is-locked');
           if (actionWrap) {
             actionWrap.innerHTML = `
+              ${(tile.canTravel && tile.location) ? `
+                <button type="button" class="academy-map-action-btn is-investigation" data-map-action="travel" title="${escapeHtml(tile.displayName)} 조사하기" style="margin-right: 6px;">
+                  <span>조사하기</span>
+                  <span class="academy-map-arrow" aria-hidden="true">→</span>
+                </button>
+              ` : ''}
               <button type="button" class="academy-map-action-btn" data-map-action="collapse-subregion" title="상위 지도로 돌아가기">
                 <span>상위 지도로</span>
                 <span class="academy-map-arrow" aria-hidden="true">↖</span>
               </button>
             `;
-            const collapseBtn = actionWrap.querySelector('.academy-map-action-btn');
+            const travelBtn = actionWrap.querySelector('[data-map-action="travel"]');
+            if (travelBtn) {
+              travelBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.onTravelToLocation(tile.location);
+              });
+            }
+            const collapseBtn = actionWrap.querySelector('[data-map-action="collapse-subregion"]');
             if (collapseBtn) {
               collapseBtn.addEventListener('click', (e) => {
                 e.stopPropagation();

@@ -14,6 +14,7 @@ import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261121_1900
 import { AuthorEditor, applySavedAuthorData } from './authorEditor.js?v=20261121_1900';
 import { initEpisodeStore, loadEpisodeToLive } from './data/episodeStore.js?v=20261121_1900';
 import { SlidingBlockPuzzle, PUZZLE_DEFINITIONS } from './slidingPuzzle.js?v=20261121_1900';
+import { HerbCardPanel, MemoryCardMatchModal } from './memoryCardGame.js?v=20261121_1900';
 
 const AUTHOR_DATA_LOAD_RESULT = applySavedAuthorData();
 // 저장된 진행 회차에 맞는 지도 / 조사 / 인물 데이터를 불러옵니다.
@@ -74,6 +75,20 @@ class App {
       window.slidingPuzzle = this.slidingPuzzle;
       this.engine.slidingPuzzle = this.slidingPuzzle;
     }, 'slidingPuzzle');
+
+    this.safeInit(() => {
+      this.herbCardPanel = new HerbCardPanel({
+        onClose: () => this.closePocketModal(),
+        playAudio: (type) => this.engine.playAudio(type),
+        showToast: (msg, type, icon) => this.engine.showToast(msg, type, icon)
+      });
+      this.memoryCardMatchModal = new MemoryCardMatchModal({
+        playAudio: (type) => this.engine.playAudio(type),
+        showToast: (msg, type, icon) => this.engine.showToast(msg, type, icon)
+      });
+      window.memoryCardMatch = this.memoryCardMatchModal;
+      this.engine.memoryCardMatch = this.memoryCardMatchModal;
+    }, 'herbCards');
 
     this.safeInit(() => {
       this.wheel = new RotaryWheel({
@@ -995,7 +1010,8 @@ class App {
         this.closePocketModal();
         const currentEp = (state.getCurrentEpisodeId && state.getCurrentEpisodeId()) || 'ep1';
         const hubNode = STORY_EPISODES[currentEp]?.hubNode ||
-          Object.values(STORY_NODES).find((n) => n.isHubNode || (n.chapter && n.chapter.includes('탐사 허브')))?.id ||
+          Object.values(STORY_NODES).find((n) => n.episodeId === currentEp && (n.isHubNode || (n.chapter && n.chapter.includes('탐사 허브'))))?.id ||
+          STORY_EPISODES[currentEp]?.startNode ||
           (STORY_NODES['story_1795192473432'] ? 'story_1795192473432' : 'ep1_return_from_investigation');
         const currentLocId = state.getCurrentLocationId();
         const scene = INVESTIGATION_SCENES[currentLocId];
@@ -1176,6 +1192,7 @@ class App {
     const modal = document.getElementById('pocket-drawer-modal');
     if (!modal) return;
 
+    this.herbCardPanel?.stopTimer();
     modal.classList.remove('is-open');
     setTimeout(() => {
       modal.classList.add('hidden');
@@ -1211,6 +1228,8 @@ class App {
       this.renderInventory();
     } else if (panelId === 'stats') {
       this.renderStats();
+    } else if (panelId === 'cards') {
+      this.herbCardPanel?.render();
     }
   }
 
@@ -2063,8 +2082,12 @@ class App {
       ))
     );
 
+    const currentEp = (state.getCurrentEpisodeId && state.getCurrentEpisodeId()) || 'ep1';
+    const targetEp = hasStory ? STORY_NODES[loc.targetStoryNode]?.episodeId : null;
+    const isCrossEpisodeStory = Boolean(hasStory && targetEp && targetEp !== currentEp);
+
     let mode = preferredMode;
-    if (isNebulaBranched && hasInv) {
+    if ((isNebulaBranched || isCrossEpisodeStory) && hasInv) {
       mode = 'investigation';
     } else if (!mode) {
       if (loc.destinationType === 'story') mode = 'story';

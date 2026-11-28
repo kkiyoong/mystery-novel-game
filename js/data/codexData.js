@@ -440,6 +440,20 @@ export const CODEX_DATA = [
       "사서",
       "도서관"
     ]
+  },
+  {
+    "id": "char_warden",
+    "category": "character",
+    "title": "사감",
+    "icon": "🧐",
+    "summary": "기숙사 사감",
+    "description": "기숙사를 관리하는 사감. 8층에 대한 이야기가 나오면 단호하게 부정한다.",
+    "relatedEpisode": "ep2",
+    "unlockedByDefault": false,
+    "keywords": [
+      "사감",
+      "기숙사"
+    ]
   }
 ];
 
@@ -477,7 +491,7 @@ export const INVENTORY_ITEMS = [
     "source": "scene",
     "sourceNodeId": "story_1795185391071",
     "sourceNodeTitle": "반딧물 포션?",
-    "sourceSceneId": "loc_nebula",
-    "sourceSceneTitle": "네블라 홀"
+    "sourceSceneId": "loc_library",
+    "sourceSceneTitle": "도서관"
   }
 ];

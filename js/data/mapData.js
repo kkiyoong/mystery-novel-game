@@ -14,9 +14,14 @@ export const MAP_LOCATIONS = [
       "y": 45
     },
     "unlocked": true,
-    "hasInvestigation": true,
+    "hasInvestigation": false,
     "destinationType": "investigation",
-    "description": "아카데미 학생들이 생활하는 기숙사 건물입니다."
+    "description": "아카데미 학생들이 생활하는 기숙사 건물입니다.",
+    "travelMode": "investigation",
+    "subLocations": [
+      "loc_dormitory_hallway",
+      "loc_dormitory_204"
+    ]
   },
   {
     "id": "loc_dormitory_hallway",
@@ -34,7 +39,27 @@ export const MAP_LOCATIONS = [
     "unlocked": true,
     "hasInvestigation": true,
     "destinationType": "investigation",
-    "description": "기숙사 방들이 나란히 이어진 복도입니다."
+    "description": "기숙사 방들이 나란히 이어진 복도입니다.",
+    "travelMode": "investigation"
+  },
+  {
+    "id": "loc_dormitory_204",
+    "parentLocationId": "loc_dormitory",
+    "name": "204호",
+    "subtitle": "레이든과 칼릭스의 기숙사 방",
+    "icon": "🛏️",
+    "building": "dormitory",
+    "q": 1,
+    "r": -1,
+    "coords": {
+      "x": 32,
+      "y": 42
+    },
+    "unlocked": true,
+    "hasInvestigation": true,
+    "destinationType": "investigation",
+    "travelMode": "investigation",
+    "description": "레이든과 칼릭스가 함께 배정받은 기숙사 204호입니다."
   },
   {
     "id": "loc_library",
@@ -48,7 +73,6 @@ export const MAP_LOCATIONS = [
     "unlocked": true,
     "hasInvestigation": true,
     "description": "수만 권의 고서와 마법 봉인 구역이 자리 잡은 웅장한 도서관. ",
-    "targetStoryNode": "story_1795179565179",
     "travelMode": "investigation",
     "destinationType": "investigation"
   },
@@ -79,9 +103,8 @@ export const MAP_LOCATIONS = [
     "unlocked": true,
     "hasInvestigation": true,
     "description": "특유의 붉은 점토와 희귀 약초들이 자라는 정원입니다.",
-    "destinationType": "story",
-    "travelMode": "story",
-    "targetStoryNode": "story_1795179345197"
+    "destinationType": "investigation",
+    "travelMode": "investigation"
   },
   {
     "id": "loc_lab",
@@ -95,9 +118,8 @@ export const MAP_LOCATIONS = [
     "unlocked": true,
     "hasInvestigation": true,
     "description": "아카데미의 연구와 강의가 이루어지는 연구관입니다.",
-    "destinationType": "story",
-    "travelMode": "story",
-    "targetStoryNode": "story_1795202607078"
+    "destinationType": "investigation",
+    "travelMode": "investigation"
   },
   {
     "id": "loc_nebula",
@@ -111,9 +133,8 @@ export const MAP_LOCATIONS = [
     "unlocked": true,
     "hasInvestigation": true,
     "description": "아카데미 외곽에 자리한 돔형 강당. 제국의 첫 마법사가 지었다고 한다. 천장에는 빛 마법에 반응하는 조명이 달려 있다.",
-    "destinationType": "story",
-    "travelMode": "story",
-    "targetStoryNode": "story_1795180010121"
+    "destinationType": "investigation",
+    "travelMode": "investigation"
   },
   {
     "id": "loc_main",
@@ -125,14 +146,15 @@ export const MAP_LOCATIONS = [
       "y": 55
     },
     "unlocked": true,
-    "hasInvestigation": false,
-    "targetStoryNode": "story_1795161633215",
+    "hasInvestigation": true,
     "description": "아카데미 중앙 본관. 강의실, 중앙 복도, 교수 연구실 등 주요 세부 구역으로 연결됩니다.",
     "subLocations": [
       "loc_main_classroom",
       "loc_main_hallway",
       "loc_main_stairs"
-    ]
+    ],
+    "destinationType": "investigation",
+    "travelMode": "investigation"
   },
   {
     "id": "loc_main_classroom",
@@ -150,7 +172,8 @@ export const MAP_LOCATIONS = [
     "unlocked": true,
     "hasInvestigation": true,
     "destinationType": "investigation",
-    "description": "다양한 약초 표본과 포션 조제대가 놓인 1층 강의실입니다."
+    "description": "다양한 약초 표본과 포션 조제대가 놓인 1층 강의실입니다.",
+    "travelMode": "investigation"
   },
   {
     "id": "loc_main_hallway",
@@ -168,7 +191,8 @@ export const MAP_LOCATIONS = [
     "unlocked": true,
     "hasInvestigation": true,
     "destinationType": "investigation",
-    "description": "아카데미 수석 학생들의 초상화와 안내 게시판이 자리한 복도입니다."
+    "description": "아카데미 수석 학생들의 초상화와 안내 게시판이 자리한 복도입니다.",
+    "travelMode": "investigation"
   },
   {
     "id": "loc_main_stairs",
@@ -186,7 +210,8 @@ export const MAP_LOCATIONS = [
     "unlocked": true,
     "hasInvestigation": true,
     "destinationType": "investigation",
-    "description": "본관 상층부로 이어지는 고풍스러운 나선형 중앙 계단입니다."
+    "description": "본관 상층부로 이어지는 고풍스러운 나선형 중앙 계단입니다.",
+    "travelMode": "investigation"
   },
   {
     "id": "loc_custom_1795174793503",
@@ -497,75 +522,8 @@ export const INVESTIGATION_SCENES = {
     "subtitle": "불 꺼진 네블라 홀.",
     "layout": "library",
     "bgImage": "assets/images/scenes/nebula_bg.jpg",
-    "exitStoryNode": "story_1795192473432",
-    "hotspots": [
-      {
-        "id": "hotspot_1795188613657",
-        "title": "에밀리",
-        "type": "character",
-        "coords": {
-          "x": 21,
-          "y": 80
-        },
-        "icon": "images/elena_avatar.png",
-        "monologue": "",
-        "characterName": "에밀리",
-        "characterRole": "네블라 홀에서 만난 선배.",
-        "hideIfFlags": [
-          "chose_forward_in_nebula"
-        ],
-        "dialogueTree": {
-          "start": {
-            "speaker": "에밀리",
-            "text": "“너 뭐야. 여기서는 빛 마법 금지인 거 몰라?”\n“네? 입학식에서는….”\n“그건 입학식에서만 그런 거고. 보통은 다들 숨을 곳이 필요할 때 여기 와서 할 일을 한다고. 가만 보니 너, 신입생이구나?”\n“네.”\n“이름이 뭐야? 난 에밀리야.”\n“레이든 부르크입니다.”\n“그래, 레이든. 이제 그 빛 좀 꺼줄래? 다들 여기를 쳐다보잖아.”\n“아, 네…! 그런데 불을 끄면 하나도 안 보이는데요.”\n“에휴, 그러니까. 안 보여서 다들 숨어 있는 거라고.”\n“왜 숨나요?”\n“그건 과제를 못해서… 아니, 아니다. 자, 이거 얼른 받아서 마셔. 시선 끌리니까.”\n\n[아이템: 반딧물 포션 | 먹으면 어두운 곳도 잘 볼 수 있다. | 🧪]\n\n[아이템사용: 반딧물 포션 | 반딧물 포션을(를) 사용하여 상호작용했습니다. | 🧪]\n\"신입생이니까 특별히 줄게. 원래는 비싸게 파는 건데….”\n\"우와, 빛을 꺼도 앞이 보이네요? 감사합니다!”\n“그래, 이제 빨리 가 봐. 이목이 끌려서 곤란하다고.”\n“어, 저기, 물어볼 게….”",
-            "options": [
-              {
-                "text": "잠깐만요!",
-                "nextNode": "q_1795259236049",
-                "condition": {
-                  "stat": {
-                    "social": 4
-                  }
-                }
-              },
-              {
-                "text": "대화를 마친다.",
-                "nextNode": "exit"
-              }
-            ]
-          },
-          "q_1795259236049": {
-            "speaker": "에밀리",
-            "text": "\"뭐야, 바빠 죽겠는데.\"\n\"그러지 말고, 이 퀴즈 한 번만 봐주시면 안될까요?\"\n\"아, 허비스 교수님이 낸 퀴즈야? 입학식 첫 날의 악몽이 떠오르네.... 정답을 못 맞추면....\"\n\"못 맞추면?\"\n\"그건 말해줄 수 없지만 힌트는 줄게. 독초는 아니고, 반짝이는 식물일 거야. 교수님은 발광 식물을 제일 좋아하시거든.\"\n\n[단서: 독초 X | 약초 퀴즈 | 독성이 없는 식물이어야 한다.]\n[단서: 반짝임 | 약초 퀴즈 | 반짝여야 한다.]\n\n\"이제 됐지? 너무 간절해 보여서 특별히 알려주는 거야.\"\n\"감사합니다!\"\n\"그래, 나는 이만 가볼게.\"",
-            "options": [
-              {
-                "text": "다른 질문을 한다.",
-                "nextNode": "start"
-              },
-              {
-                "text": "대화를 마친다.",
-                "nextNode": "exit"
-              }
-            ]
-          }
-        },
-        "memoId": "char_elena",
-        "characterId": "char_elena",
-        "image": "images/elena.png"
-      },
-      {
-        "id": "hotspot_1795194907673",
-        "title": "바닥에 떨어진 쪽지",
-        "type": "inspect",
-        "coords": {
-          "x": 68,
-          "y": 87
-        },
-        "icon": "📜",
-        "monologue": "아름다움이나 허기를 위해서 존재하지 않는다니.\n아름다움...식물...꽃?\n꽃이 아니라는 거 아닐까?\n\n[스탯: 관찰력 +1 | 스스로 생각해냈습니다.]\n\n[단서: 꽃 X | 약초 퀴즈 | 꽃이 아니다.]\n",
-        "inspectText": "여긴 지옥이야. 얼른 도망쳐! 신입생에게. \n*추신. 약초학 퀴즈 받았지? 퀴즈 문장에 정답이 다 들어 있을 거야.*\n나는 메모해 둔 퀴즈를 다시 읽었다.\n"
-      }
-    ]
+    "exitStoryNode": "ep2_hub",
+    "hotspots": []
   },
   "loc_main_classroom": {
     "id": "loc_main_classroom",
@@ -743,6 +701,42 @@ export const INVESTIGATION_SCENES = {
     "exitStoryNode": "ep2_hub",
     "hotspots": [
       {
+        "id": "hotspot_ep2_warden",
+        "title": "사감",
+        "type": "character",
+        "coords": {
+          "x": 48,
+          "y": 66
+        },
+        "icon": "🧐",
+        "characterName": "사감",
+        "characterRole": "기숙사 사감",
+        "characterId": "char_warden",
+        "memoId": "char_warden",
+        "monologue": "",
+        "dialogueTree": {
+          "start": {
+            "speaker": "사감",
+            "text": "“기숙사 8층은 없다니까 그러네!”",
+            "options": [
+              {
+                "text": "대화를 마친다.",
+                "nextNode": "exit"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "loc_dormitory_204": {
+    "id": "loc_dormitory_204",
+    "title": "204호",
+    "subtitle": "조사 지점을 눌러 단서를 찾거나 인물과 대화해 보세요.",
+    "layout": "library",
+    "exitStoryNode": "ep2_hub",
+    "hotspots": [
+      {
         "id": "hotspot_ep2_calyx",
         "title": "칼릭스",
         "type": "character",
@@ -759,7 +753,7 @@ export const INVESTIGATION_SCENES = {
         "dialogueTree": {
           "start": {
             "speaker": "칼릭스",
-            "text": "“기숙사 복도에서 뭘 그렇게 찾고 있지?”",
+            "text": "\"하...\"\n\"왜 안 들어가고 거기 있어?\"\n\"뒤를 봐라.\"\n\"우리 기숙사 방... 막혀 있네? 너 저렇게 짐을 많이 가져왔어?\"\n\"...내 짐이 아니다.\"\n\"그럼 누구 짐인데? 나는 짐가방 하나만 가져왔다고.\"\n\"...선배가. 방학 내내 짐을 빼지 않았다고 한다.\"\n\"그게 가능해?\"\n\"나도 모르겠다. 도대체 이 학교는...\"\n\"교수님을 불러올까?\"\n\"조금이라도 잘못 움직이면, 짐 상자에 깔릴 것 같다는군.\"\n\"그럼 교수님을 더 불러와야 하는 거 아냐?\"\n\"나한테 싹싹 빌더군. 교수님을 부르면 퇴학 당할거니 제발 비밀로 해달라고... 너도 대화를 해 봐라.\"",
             "options": [
               {
                 "text": "대화를 마친다.",
@@ -778,8 +772,52 @@ export const INVESTIGATION_SCENES = {
           "y": 74
         },
         "icon": "📦",
-        "inspectText": "단단히 닫혀서 열리지 않는 낡은 상자다.",
-        "monologue": "열쇠가 있거나 다른 방법을 찾아야 열릴 것 같다."
+        "characterName": "상자 안의 선배",
+        "monologue": "",
+        "dialogueTree": {
+          "start": {
+            "speaker": "상자 안의 선배",
+            "text": "“여기야, 여기! 좀 꺼내줘!”\n단단히 닫힌 상자 안에서 다급한 목소리가 들려온다.\n상자 앞면의 걸쇠가 미로처럼 복잡하게 맞물려 있다.",
+            "options": [
+              {
+                "text": "상자의 걸쇠를 풀어 선배를 꺼내준다.",
+                "puzzleId": "puzzle_sample_1",
+                "onSuccessNode": "opened",
+                "onSkipNode": "skipped"
+              },
+              {
+                "text": "잠시 물러선다.",
+                "nextNode": "exit"
+              }
+            ]
+          },
+          "opened": {
+            "speaker": "상자 안의 선배",
+            "text": "철컥! 걸쇠가 풀리며 상자 뚜껑이 열렸다.\n“휴, 살았다! 덕분에 살았어, 후배님!”",
+            "options": [
+              {
+                "text": "대화를 마친다.",
+                "nextNode": "exit"
+              }
+            ]
+          },
+          "skipped": {
+            "speaker": "상자 안의 선배",
+            "text": "“으악, 아직 안 열렸어! 조금만 더 힘내서 풀어줘!”",
+            "options": [
+              {
+                "text": "다시 시도해본다.",
+                "puzzleId": "puzzle_sample_1",
+                "onSuccessNode": "opened",
+                "onSkipNode": "skipped"
+              },
+              {
+                "text": "나중에 다시 와서 연다.",
+                "nextNode": "exit"
+              }
+            ]
+          }
+        }
       }
     ]
   }
@@ -795,8 +833,7 @@ export const EPISODE_DATA = {
         "r": 0,
         "building": "dormitory",
         "description": "아카데미 구성원들이 생활하는 기숙사입니다.",
-        "locationId": "loc_dormitory",
-        "alwaysVisible": true
+        "visualOnly": true
       },
       {
         "key": "archive-tower",
@@ -1072,20 +1109,6 @@ export const EPISODE_DATA = {
         "unlocked": false,
         "hasInvestigation": false,
         "description": "장소 설명을 입력하세요."
-      },
-      {
-        "id": "loc_dormitory",
-        "name": "기숙사",
-        "subtitle": "아카데미 학생 기숙사",
-        "icon": "🛏️",
-        "coords": {
-          "x": 30,
-          "y": 45
-        },
-        "unlocked": false,
-        "hasInvestigation": false,
-        "unlockHint": "2회차부터 이동할 수 있습니다.",
-        "description": "아카데미 학생들이 생활하는 기숙사 건물입니다. (2회차부터 입장 가능)"
       }
     ],
     "investigationScenes": {
@@ -1760,10 +1783,14 @@ export const EPISODE_DATA = {
           "y": 45
         },
         "unlocked": true,
-        "hasInvestigation": true,
+        "hasInvestigation": false,
         "destinationType": "investigation",
         "description": "아카데미 학생들이 생활하는 기숙사 건물입니다.",
-        "travelMode": "investigation"
+        "travelMode": "investigation",
+        "subLocations": [
+          "loc_dormitory_hallway",
+          "loc_dormitory_204"
+        ]
       },
       {
         "id": "loc_dormitory_hallway",
@@ -1783,6 +1810,25 @@ export const EPISODE_DATA = {
         "destinationType": "investigation",
         "description": "기숙사 방들이 나란히 이어진 복도입니다.",
         "travelMode": "investigation"
+      },
+      {
+        "id": "loc_dormitory_204",
+        "parentLocationId": "loc_dormitory",
+        "name": "204호",
+        "subtitle": "레이든과 칼릭스의 기숙사 방",
+        "icon": "🛏️",
+        "building": "dormitory",
+        "q": 1,
+        "r": -1,
+        "coords": {
+          "x": 32,
+          "y": 42
+        },
+        "unlocked": true,
+        "hasInvestigation": true,
+        "destinationType": "investigation",
+        "travelMode": "investigation",
+        "description": "레이든과 칼릭스가 함께 배정받은 기숙사 204호입니다."
       },
       {
         "id": "loc_library",
@@ -1956,7 +2002,7 @@ export const EPISODE_DATA = {
         "title": "도서관",
         "subtitle": "조사 지점을 눌러 단서를 찾거나 인물과 대화해 보세요.",
         "layout": "library",
-        "exitStoryNode": "ep2_hub",
+        "exitStoryNode": "story_1795192473432",
         "hotspots": [
           {
             "id": "hotspot_1795178580065",
@@ -2124,7 +2170,7 @@ export const EPISODE_DATA = {
         "title": "정원",
         "subtitle": "싱그러운 정원.",
         "layout": "garden",
-        "exitStoryNode": "ep2_hub",
+        "exitStoryNode": "story_1795192473432",
         "hotspots": [
           {
             "id": "hotspot_garden_clay",
@@ -2193,7 +2239,7 @@ export const EPISODE_DATA = {
         "title": "지하 연금술 연구실",
         "subtitle": "실험대와 연구 기록을 살펴보세요.",
         "layout": "laboratory",
-        "exitStoryNode": "ep2_hub",
+        "exitStoryNode": "story_1795192473432",
         "hotspots": [
           {
             "id": "hotspot_lab_notes",
@@ -2245,89 +2291,81 @@ export const EPISODE_DATA = {
         "layout": "library",
         "bgImage": "assets/images/scenes/nebula_bg.jpg",
         "exitStoryNode": "ep2_hub",
-        "hotspots": [
-          {
-            "id": "hotspot_1795188613657",
-            "title": "에밀리",
-            "type": "character",
-            "coords": {
-              "x": 21,
-              "y": 80
-            },
-            "icon": "images/elena_avatar.png",
-            "monologue": "",
-            "characterName": "에밀리",
-            "characterRole": "네블라 홀에서 만난 선배.",
-            "hideIfFlags": [
-              "chose_forward_in_nebula"
-            ],
-            "dialogueTree": {
-              "start": {
-                "speaker": "에밀리",
-                "text": "“너 뭐야. 여기서는 빛 마법 금지인 거 몰라?”\n“네? 입학식에서는….”\n“그건 입학식에서만 그런 거고. 보통은 다들 숨을 곳이 필요할 때 여기 와서 할 일을 한다고. 가만 보니 너, 신입생이구나?”\n“네.”\n“이름이 뭐야? 난 에밀리야.”\n“레이든 부르크입니다.”\n“그래, 레이든. 이제 그 빛 좀 꺼줄래? 다들 여기를 쳐다보잖아.”\n“아, 네…! 그런데 불을 끄면 하나도 안 보이는데요.”\n“에휴, 그러니까. 안 보여서 다들 숨어 있는 거라고.”\n“왜 숨나요?”\n“그건 과제를 못해서… 아니, 아니다. 자, 이거 얼른 받아서 마셔. 시선 끌리니까.”\n\n[아이템: 반딧물 포션 | 먹으면 어두운 곳도 잘 볼 수 있다. | 🧪]\n\n[아이템사용: 반딧물 포션 | 반딧물 포션을(를) 사용하여 상호작용했습니다. | 🧪]\n\"신입생이니까 특별히 줄게. 원래는 비싸게 파는 건데….”\n\"우와, 빛을 꺼도 앞이 보이네요? 감사합니다!”\n“그래, 이제 빨리 가 봐. 이목이 끌려서 곤란하다고.”\n“어, 저기, 물어볼 게….”",
-                "options": [
-                  {
-                    "text": "잠깐만요!",
-                    "nextNode": "q_1795259236049",
-                    "condition": {
-                      "stat": {
-                        "social": 4
-                      }
-                    }
-                  },
-                  {
-                    "text": "대화를 마친다.",
-                    "nextNode": "exit"
-                  }
-                ]
-              },
-              "q_1795259236049": {
-                "speaker": "에밀리",
-                "text": "\"뭐야, 바빠 죽겠는데.\"\n\"그러지 말고, 이 퀴즈 한 번만 봐주시면 안될까요?\"\n\"아, 허비스 교수님이 낸 퀴즈야? 입학식 첫 날의 악몽이 떠오르네.... 정답을 못 맞추면....\"\n\"못 맞추면?\"\n\"그건 말해줄 수 없지만 힌트는 줄게. 독초는 아니고, 반짝이는 식물일 거야. 교수님은 발광 식물을 제일 좋아하시거든.\"\n\n[단서: 독초 X | 약초 퀴즈 | 독성이 없는 식물이어야 한다.]\n[단서: 반짝임 | 약초 퀴즈 | 반짝여야 한다.]\n\n\"이제 됐지? 너무 간절해 보여서 특별히 알려주는 거야.\"\n\"감사합니다!\"\n\"그래, 나는 이만 가볼게.\"",
-                "options": [
-                  {
-                    "text": "다른 질문을 한다.",
-                    "nextNode": "start"
-                  },
-                  {
-                    "text": "대화를 마친다.",
-                    "nextNode": "exit"
-                  }
-                ]
-              }
-            },
-            "memoId": "char_elena",
-            "characterId": "char_elena",
-            "image": "images/elena.png"
-          },
-          {
-            "id": "hotspot_1795194907673",
-            "title": "바닥에 떨어진 쪽지",
-            "type": "inspect",
-            "coords": {
-              "x": 68,
-              "y": 87
-            },
-            "icon": "📜",
-            "monologue": "아름다움이나 허기를 위해서 존재하지 않는다니.\n아름다움...식물...꽃?\n꽃이 아니라는 거 아닐까?\n\n[스탯: 관찰력 +1 | 스스로 생각해냈습니다.]\n\n[단서: 꽃 X | 약초 퀴즈 | 꽃이 아니다.]\n",
-            "inspectText": "여긴 지옥이야. 얼른 도망쳐! 신입생에게. \n*추신. 약초학 퀴즈 받았지? 퀴즈 문장에 정답이 다 들어 있을 거야.*\n나는 메모해 둔 퀴즈를 다시 읽었다.\n"
-          }
-        ]
+        "hotspots": []
       },
       "loc_main_classroom": {
         "id": "loc_main_classroom",
         "title": "약초학 강의실",
         "subtitle": "조사 지점을 눌러 단서를 찾거나 인물과 대화해 보세요.",
         "layout": "garden",
-        "exitStoryNode": "ep2_hub",
-        "hotspots": []
+        "exitStoryNode": "story_1795161633215",
+        "hotspots": [
+          {
+            "id": "hotspot_lyla",
+            "title": "라일라",
+            "type": "character",
+            "coords": {
+              "x": 46,
+              "y": 65
+            },
+            "icon": "🌿",
+            "characterName": "라일라",
+            "characterRole": "약초학 연구생",
+            "characterId": "char_lyla",
+            "memoId": "char_lyla",
+            "monologue": "",
+            "dialogueTree": {
+              "start": {
+                "speaker": "라일라",
+                "text": "“어라, 신입생이네? 약초학 수업 복습은 잘 하고 있어? 내가 만든 약초 카드로 짝 맞추기 한 판 해볼래?”",
+                "options": [
+                  {
+                    "text": "좋아, 약초 카드 대결을 해보자!",
+                    "nextNode": "win",
+                    "memoryGameId": "herb_match_vs_npc",
+                    "unlockCardTab": true,
+                    "onWinNode": "win",
+                    "onLoseNode": "lose"
+                  },
+                  {
+                    "text": "대화를 마친다.",
+                    "nextNode": "exit",
+                    "unlockCardTab": true
+                  }
+                ]
+              },
+              "win": {
+                "speaker": "라일라",
+                "unlockCardTab": true,
+                "text": "“우와, 정말 잘하네! 약초들을 벌써 다 외운 거야? 네 주머니에 약초 카드 도감 탭을 열어줬으니까, 언제든 혼자서도 연습해 봐!”",
+                "options": [
+                  {
+                    "text": "고마워, 잘 쓸게!",
+                    "nextNode": "exit"
+                  }
+                ]
+              },
+              "lose": {
+                "speaker": "라일라",
+                "unlockCardTab": true,
+                "text": "“이번엔 내가 이겼네! 그래도 꽤 아슬아슬했어. 주머니에 약초 카드 도감 탭을 열어줬으니까, 틈틈이 연습하고 다시 도전해!”",
+                "options": [
+                  {
+                    "text": "다음엔 꼭 이길게!",
+                    "nextNode": "exit"
+                  }
+                ]
+              }
+            }
+          }
+        ]
       },
       "loc_main_hallway": {
         "id": "loc_main_hallway",
         "title": "본관 복도",
         "subtitle": "조사 지점을 눌러 단서를 찾거나 인물과 대화해 보세요.",
         "layout": "library",
-        "exitStoryNode": "ep2_hub",
+        "exitStoryNode": "story_1795161633215",
         "hotspots": [
           {
             "id": "hotspot_main_hallway_notice",
@@ -2471,7 +2509,7 @@ export const EPISODE_DATA = {
         "title": "중앙 계단",
         "subtitle": "조사 지점을 눌러 단서를 찾거나 인물과 대화해 보세요.",
         "layout": "library",
-        "exitStoryNode": "ep2_hub",
+        "exitStoryNode": "story_1795161633215",
         "hotspots": []
       },
       "loc_dormitory": {
@@ -2485,6 +2523,42 @@ export const EPISODE_DATA = {
       "loc_dormitory_hallway": {
         "id": "loc_dormitory_hallway",
         "title": "기숙사 복도",
+        "subtitle": "조사 지점을 눌러 단서를 찾거나 인물과 대화해 보세요.",
+        "layout": "library",
+        "exitStoryNode": "ep2_hub",
+        "hotspots": [
+          {
+            "id": "hotspot_ep2_warden",
+            "title": "사감",
+            "type": "character",
+            "coords": {
+              "x": 48,
+              "y": 66
+            },
+            "icon": "🧐",
+            "characterName": "사감",
+            "characterRole": "기숙사 사감",
+            "characterId": "char_warden",
+            "memoId": "char_warden",
+            "monologue": "",
+            "dialogueTree": {
+              "start": {
+                "speaker": "사감",
+                "text": "“기숙사 8층은 없다니까 그러네!”",
+                "options": [
+                  {
+                    "text": "대화를 마친다.",
+                    "nextNode": "exit"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "loc_dormitory_204": {
+        "id": "loc_dormitory_204",
+        "title": "204호",
         "subtitle": "조사 지점을 눌러 단서를 찾거나 인물과 대화해 보세요.",
         "layout": "library",
         "exitStoryNode": "ep2_hub",
@@ -2506,7 +2580,7 @@ export const EPISODE_DATA = {
             "dialogueTree": {
               "start": {
                 "speaker": "칼릭스",
-                "text": "“기숙사 복도에서 뭘 그렇게 찾고 있지?”",
+                "text": "“여기가 우리 방 204호다. 짐 정리는 마쳤나?”",
                 "options": [
                   {
                     "text": "대화를 마친다.",
@@ -2616,6 +2690,34 @@ export const EPISODE_DATA = {
           "엘레나",
           "사서",
           "도서관"
+        ]
+      },
+      {
+        "id": "char_warden",
+        "category": "character",
+        "title": "사감",
+        "icon": "🧐",
+        "summary": "기숙사 사감",
+        "description": "기숙사를 관리하는 사감. 8층에 대한 이야기가 나오면 단호하게 부정한다.",
+        "relatedEpisode": "ep2",
+        "unlockedByDefault": false,
+        "keywords": [
+          "사감",
+          "기숙사"
+        ]
+      },
+      {
+        "id": "char_lyla",
+        "category": "character",
+        "title": "라일라",
+        "icon": "🌿",
+        "summary": "약초학 연구생",
+        "description": "약초학 강의실에서 만난 학생. 직접 만든 약초 카드로 복습 게임을 즐긴다.",
+        "relatedEpisode": "ep2",
+        "unlockedByDefault": false,
+        "keywords": [
+          "라일라",
+          "약초학"
         ]
       }
     ]

@@ -18,7 +18,7 @@ import {
   initEpisodeStore
 } from './data/episodeStore.js?v=20261121_1900';
 
-export const CODE_BUILD_ID = '20261128_1320';
+export const CODE_BUILD_ID = '20261128_2020';
 const STORAGE_KEY = 'mystery_novel_author_data_v1';
 const STAT_FIELDS = [
   { id: 'magic', label: '마법' },
@@ -219,7 +219,11 @@ function ensureMainBuildingData() {
 
   const cleanSceneHotspots = (scenes) => {
     if (!scenes || typeof scenes !== 'object') return;
-    if (scenes.loc_main_classroom) scenes.loc_main_classroom.hotspots = [];
+    if (scenes.loc_main_classroom?.hotspots) {
+      scenes.loc_main_classroom.hotspots = scenes.loc_main_classroom.hotspots.filter(
+        (hs) => hs && hs.id === 'hotspot_lyla'
+      );
+    }
     if (scenes.loc_main_stairs) scenes.loc_main_stairs.hotspots = [];
     delete scenes.loc_main_office;
     if (scenes.loc_main_hallway?.hotspots) {
@@ -3798,6 +3802,40 @@ export class AuthorEditor {
       }
       return false;
     }
+    if (name.startsWith('dialogueUnlockCardTab:') || name.startsWith('dialogueMemoryGameId:') || name.startsWith('dialogueOnWinNode:') || name.startsWith('dialogueOnLoseNode:')) {
+      const parts = name.split(':');
+      const fieldPrefix = parts[0];
+      const sceneId = parts[1];
+      const hotspotIndex = Number(parts[2]);
+      const nodeKey = parts[3];
+      const scene = INVESTIGATION_SCENES[sceneId];
+      const hotspot = scene?.hotspots?.[hotspotIndex];
+      const opt = hotspot?.dialogueTree?.start?.options?.find((o) => o.nextNode === nodeKey)
+                  || hotspot?.dialogueTree?.start?.options?.[Number(nodeKey)];
+      const answerNode = hotspot?.dialogueTree?.[nodeKey];
+      if (fieldPrefix === 'dialogueUnlockCardTab') {
+        const checked = Boolean(value);
+        if (answerNode) answerNode.unlockCardTab = checked;
+        if (opt) opt.unlockCardTab = checked;
+        return false;
+      }
+      if (opt) {
+        if (fieldPrefix === 'dialogueMemoryGameId') {
+          if (value) opt.memoryGameId = value;
+          else delete opt.memoryGameId;
+          return true;
+        }
+        if (fieldPrefix === 'dialogueOnWinNode') {
+          if (value) opt.onWinNode = value;
+          else delete opt.onWinNode;
+        }
+        if (fieldPrefix === 'dialogueOnLoseNode') {
+          if (value) opt.onLoseNode = value;
+          else delete opt.onLoseNode;
+        }
+      }
+      return false;
+    }
     if (name.startsWith('bookPageIndexTitle:')) {
       const parts = name.split(':');
       const hsIdx = Number(parts[1]);
@@ -5875,6 +5913,46 @@ export class AuthorEditor {
                           ${statKey ? `<span style="font-size: 11px; color: #fbbf24; margin-left: auto;">💡 플레이어의 스탯이 ${statVal} 미만이면 잠금(🔒) 상태로 표시됩니다.</span>` : ''}
                         </div>
 
+                        <!-- 🃏 카드 탭 해금 & VS NPC 카드 대결 설정 -->
+                        <div style="background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(52, 211, 153, 0.3); border-radius: 6px; padding: 8px 12px; display: flex; flex-direction: column; gap: 8px;">
+                          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px;">
+                            <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #6ee7b7; cursor: pointer;">
+                              <input type="checkbox" data-author-field="dialogueUnlockCardTab:${sceneId}:${index}:${nodeKey}" ${Boolean(answerNode.unlockCardTab || opt.unlockCardTab) ? 'checked' : ''} />
+                              <span>🃏 주머니 [카드] 탭 해금 (unlockCardTab)</span>
+                            </label>
+                            <div style="display: inline-flex; align-items: center; gap: 6px; margin-left: auto;">
+                              <span style="font-size: 12px; font-weight: 700; color: #93c5fd;">🃏 VS NPC 카드 대결:</span>
+                              <select data-author-field="dialogueMemoryGameId:${sceneId}:${index}:${nodeKey}" style="padding: 4px 8px; font-size: 12px; background: #0f172a; color: #f8fafc; border: 1.5px solid rgba(147, 197, 253, 0.4); border-radius: 5px; font-weight: 600;">
+                                <option value="" ${!opt.memoryGameId ? 'selected' : ''}>-- 없음 (일반 대화) --</option>
+                                <option value="herb_match_vs_npc" ${opt.memoryGameId === 'herb_match_vs_npc' ? 'selected' : ''}>약초 카드 짝 맞추기 대결 (VS NPC)</option>
+                              </select>
+                            </div>
+                          </div>
+                          ${opt.memoryGameId ? (() => {
+                            const dlgKeys = Object.keys(hotspot.dialogueTree || {});
+                            return `
+                              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 6px; border-top: 1px dashed rgba(255,255,255,0.12);">
+                                <div>
+                                  <label style="display: block; font-size: 11px; font-weight: 700; color: #86efac; margin-bottom: 3px;">🏆 승리 시 다음 대화 (onWinNode)</label>
+                                  <select data-author-field="dialogueOnWinNode:${sceneId}:${index}:${nodeKey}" style="width: 100%; padding: 4px 6px; font-size: 11.5px; background: #0f172a; color: #f8fafc; border: 1px solid rgba(134, 239, 172, 0.4); border-radius: 4px;">
+                                    <option value="">-- 기본 연결 (${escapeHtml(nodeKey)}) --</option>
+                                    ${dlgKeys.map((dk) => `<option value="${escapeHtml(dk)}" ${opt.onWinNode === dk ? 'selected' : ''}>${escapeHtml(dk)}</option>`).join('')}
+                                    <option value="exit" ${opt.onWinNode === 'exit' ? 'selected' : ''}>대화 종료 (exit)</option>
+                                  </select>
+                                </div>
+                                <div>
+                                  <label style="display: block; font-size: 11px; font-weight: 700; color: #fca5a5; margin-bottom: 3px;">💧 패배 시 다음 대화 (onLoseNode)</label>
+                                  <select data-author-field="dialogueOnLoseNode:${sceneId}:${index}:${nodeKey}" style="width: 100%; padding: 4px 6px; font-size: 11.5px; background: #0f172a; color: #f8fafc; border: 1px solid rgba(252, 165, 165, 0.4); border-radius: 4px;">
+                                    <option value="">-- 기본 연결 (${escapeHtml(nodeKey)}) --</option>
+                                    ${dlgKeys.map((dk) => `<option value="${escapeHtml(dk)}" ${opt.onLoseNode === dk ? 'selected' : ''}>${escapeHtml(dk)}</option>`).join('')}
+                                    <option value="exit" ${opt.onLoseNode === 'exit' ? 'selected' : ''}>대화 종료 (exit)</option>
+                                  </select>
+                                </div>
+                              </div>
+                            `;
+                          })() : ''}
+                        </div>
+
                         ${this.renderRichTextareaField('💬 인물의 답변 대사 (선택 시 인물이 대답할 말 · 단서/세부설명/아이템 태그 지원)', `dialogueAnswerText:${sceneId}:${index}:${nodeKey}`, answerNode.text || '', {
                           rows: 3,
                           placeholder: '예: “자정에 서고 안쪽에서 결계 경보가 울렸어요……”'
@@ -7649,12 +7727,13 @@ export class AuthorEditor {
   }
 
   createScene(location) {
+    const curEp = getLiveEpisodeId() || 'ep1';
     return {
       id: location.id,
       title: location.name,
       subtitle: location.subtitle || '조사 지점을 눌러 단서를 찾아보세요.',
       layout: 'library',
-      exitStoryNode: 'ep1_return_from_investigation',
+      exitStoryNode: STORY_EPISODES[curEp]?.hubNode || 'ep1_return_from_investigation',
       hotspots: []
     };
   }
@@ -7662,7 +7741,8 @@ export class AuthorEditor {
   addStoryNode() {
     const id = `story_${Date.now()}`;
     const episodeId = getLiveEpisodeId() || Object.keys(STORY_EPISODES)[0] || 'ep1';
-    const firstTarget = Object.keys(STORY_NODES).find((nodeId) => nodeId !== this.selectedStoryNodeId) || '';
+    const epNodes = Object.values(STORY_NODES).filter((n) => n.episodeId === episodeId && n.id !== this.selectedStoryNodeId);
+    const firstTarget = STORY_EPISODES[episodeId]?.hubNode || epNodes[0]?.id || '';
     STORY_NODES[id] = {
       id,
       episodeId,
@@ -7710,7 +7790,11 @@ export class AuthorEditor {
     const node = STORY_NODES[this.selectedStoryNodeId];
     if (!node) return;
     node.choices ||= [];
-    node.choices.push({ text: '새 선택지', nextNode: Object.keys(STORY_NODES).find((id) => id !== node.id) || node.id, hideIfChosen: true });
+    const epId = node.episodeId || getLiveEpisodeId() || 'ep1';
+    const defaultTarget = STORY_EPISODES[epId]?.hubNode ||
+      Object.values(STORY_NODES).find((n) => n.episodeId === epId && n.id !== node.id)?.id ||
+      node.id;
+    node.choices.push({ text: '새 선택지', nextNode: defaultTarget, hideIfChosen: true });
     this.persist();
     this.render();
     this.saveToDisk();

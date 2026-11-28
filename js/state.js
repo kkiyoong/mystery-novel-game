@@ -15,6 +15,9 @@ const DEFAULT_STATE = {
   currentMapTileKey: null,
   hasPocket: false,
   hasOpenedPocket: false,
+  hasCardTab: false,
+  unlockedHerbs: ['mandragora', 'dragonscale', 'moonflower', 'starbell', 'hungervine'],
+  bestCardTime: null,
   player: {
     name: '레이든 브루크',
     title: '아카데미 신입생',
@@ -114,6 +117,13 @@ class GameState {
           hasOpenedPocket: Object.prototype.hasOwnProperty.call(parsed, 'hasOpenedPocket')
             ? Boolean(parsed.hasOpenedPocket)
             : hasPocket,
+          hasCardTab: Boolean(parsed.hasCardTab),
+          unlockedHerbs: Array.isArray(parsed.unlockedHerbs)
+            ? parsed.unlockedHerbs
+            : [...DEFAULT_STATE.unlockedHerbs],
+          bestCardTime: typeof parsed.bestCardTime === 'number' && Number.isFinite(parsed.bestCardTime)
+            ? parsed.bestCardTime
+            : null,
           player: {
             ...DEFAULT_STATE.player,
             ...(parsed.player && typeof parsed.player === 'object' ? parsed.player : {}),
@@ -827,6 +837,59 @@ class GameState {
     this.save();
     this.emit('pocketOpened');
     this.emit('change', this.data);
+  }
+
+  hasCardTab() {
+    return Boolean(this.data.hasCardTab);
+  }
+
+  setHasCardTab(value) {
+    const unlocked = Boolean(value);
+    if (Boolean(this.data.hasCardTab) === unlocked) return false;
+    this.data.hasCardTab = unlocked;
+    this.save();
+    this.emit('cardTabChanged', unlocked);
+    this.emit('change', this.data);
+    return true;
+  }
+
+  getUnlockedHerbs() {
+    return Array.isArray(this.data.unlockedHerbs)
+      ? this.data.unlockedHerbs
+      : [...DEFAULT_STATE.unlockedHerbs];
+  }
+
+  unlockHerb(herbId) {
+    if (!herbId) return false;
+    this.data.unlockedHerbs ||= [...DEFAULT_STATE.unlockedHerbs];
+    if (!this.data.unlockedHerbs.includes(herbId)) {
+      this.data.unlockedHerbs.push(herbId);
+      this.save();
+      this.emit('herbUnlocked', herbId);
+      this.emit('change', this.data);
+      return true;
+    }
+    return false;
+  }
+
+  getBestCardTime() {
+    return typeof this.data.bestCardTime === 'number' && Number.isFinite(this.data.bestCardTime)
+      ? this.data.bestCardTime
+      : null;
+  }
+
+  updateBestCardTime(seconds) {
+    const val = Number(seconds);
+    if (!Number.isFinite(val) || val <= 0) return false;
+    const prev = this.getBestCardTime();
+    if (prev === null || val < prev) {
+      this.data.bestCardTime = Number(val.toFixed(1));
+      this.save();
+      this.emit('bestCardTimeUpdated', this.data.bestCardTime);
+      this.emit('change', this.data);
+      return true;
+    }
+    return false;
   }
 
   getPlayer() {

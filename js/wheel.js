@@ -8,7 +8,8 @@ export const POCKET_ITEMS = [
   { id: 'codex', label: '메모', icon: '📖', subtitle: '단서 및 인물 도감' },
   { id: 'map', label: '지도', icon: '🗺️', subtitle: '아카데미 전도 & 이동' },
   { id: 'inventory', label: '인벤토리', icon: '🎒', subtitle: '아이템' },
-  { id: 'stats', label: '스탯', icon: '📊', subtitle: '능력치 & 상태' }
+  { id: 'stats', label: '스탯', icon: '📊', subtitle: '능력치 & 상태' },
+  { id: 'cards', label: '카드', icon: '🃏', subtitle: '약초 카드 도감 & 게임' }
 ];
 
 export class RotaryWheel {
@@ -21,10 +22,24 @@ export class RotaryWheel {
     this.playAudio = options.playAudio || (() => {});
 
     this.isOpen = false;
-    this.items = POCKET_ITEMS;
+    this.items = this.getVisibleItems();
     this.activeIndex = 0;
 
     this.init();
+  }
+
+  getVisibleItems() {
+    return POCKET_ITEMS.filter((item) => item.id !== 'cards' || state.hasCardTab());
+  }
+
+  refreshItems() {
+    const prevId = this.items[this.activeIndex]?.id;
+    this.items = this.getVisibleItems();
+    const newIndex = prevId ? this.items.findIndex((item) => item.id === prevId) : 0;
+    this.activeIndex = newIndex >= 0 ? newIndex : 0;
+    this.renderWheelItems();
+    this.updateActiveItem(true);
+    this.updateNotificationBadge();
   }
 
   init() {
@@ -36,10 +51,13 @@ export class RotaryWheel {
     state.on('codexUnlocked', () => this.updateNotificationBadge());
     state.on('codexRead', () => this.updateNotificationBadge());
     state.on('itemAdded', () => this.updateNotificationBadge());
+    state.on('cardTabChanged', () => this.refreshItems());
+    state.on('reset', () => this.refreshItems());
   }
 
   renderWheelItems() {
     if (!this.wheelEl) return;
+    this.items = this.getVisibleItems();
     this.wheelEl.innerHTML = '';
 
     this.items.forEach((item, index) => {

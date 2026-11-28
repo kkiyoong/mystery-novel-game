@@ -35,7 +35,7 @@ export const STORY_EPISODES = {
       "desc": "조사할 구역을 클릭하면 즉시 이동합니다. 기숙사와 주변 구역을 조사해 보세요.",
       "locations": [
         "loc_dormitory_hallway",
-        "loc_dormitory",
+        "loc_dormitory_204",
         "loc_main_hallway"
       ],
       "deductionTopic": "",
@@ -792,7 +792,7 @@ export const STORY_NODES = {
       },
       {
         "text": "약초학 강의실에 머문다.",
-        "nextNode": "ep1_pocket_intro",
+        "nextNode": "ep2_hub",
         "hideIfChosen": true,
         "desc": "나한테 말을 걸고 싶어하는 애들이 많던데. 대화나 해볼까?",
         "isInvestigationTrigger": true,
@@ -826,7 +826,7 @@ export const STORY_NODES = {
     "isHubNode": true,
     "paragraphs": [
       "[타이핑: 이제 어디로 갈까?]",
-      "[브리핑카드: story_1795161633215 | 약초 퀴즈]"
+      "[브리핑카드]"
     ],
     "choices": []
   },
@@ -843,7 +843,7 @@ export const STORY_NODES = {
     "choices": [
       {
         "text": "다음 장면으로 이동한다.",
-        "nextNode": "ep1_pocket_intro"
+        "nextNode": "ep2_hub"
       }
     ]
   },
@@ -934,8 +934,8 @@ export const STORY_NODES = {
     ],
     "choices": [
       {
-        "text": "다음 장면으로 이동한다.",
-        "nextNode": "ep1_pocket_intro"
+        "text": "기숙사로 돌아간다.",
+        "nextNode": "ep2_hub"
       }
     ]
   },

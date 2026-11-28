@@ -677,8 +677,8 @@ export class GameEngine {
             window.app?.openPocketModal?.('map');
           }
         } else if (action === 'goto-conclusion') {
-          const targetNode = btn.dataset.conclusionNode || 'story_1795161633215';
-          if (STORY_NODES[targetNode]) {
+          const targetNode = btn.dataset.conclusionNode;
+          if (targetNode && STORY_NODES[targetNode]) {
             state.setMode('story');
             state.setCurrentNode(targetNode);
             this.renderStoryNode(targetNode);
@@ -1323,7 +1323,10 @@ export class GameEngine {
     const currentEp = STORY_EPISODES[currentEpId] || {};
     const hubConfig = currentEp.hubConfig || {};
 
-    const effectiveTopicQuery = deductionTopicQuery || hubConfig.deductionTopic || (currentEpId === 'ep1' ? 'clue_herb_quiz' : '');
+    const sanitizedTopicArg = (currentEpId !== 'ep1' && (deductionTopicQuery === '약초 퀴즈' || deductionTopicQuery === 'clue_herb_quiz'))
+      ? ''
+      : deductionTopicQuery;
+    const effectiveTopicQuery = sanitizedTopicArg || hubConfig.deductionTopic || (currentEpId === 'ep1' ? 'clue_herb_quiz' : '');
     const existingTopic = effectiveTopicQuery
       ? (CODEX_DATA.find(
           (c) => c.id === effectiveTopicQuery || c.title === effectiveTopicQuery || (c.keywords && c.keywords.includes(effectiveTopicQuery))
@@ -1331,10 +1334,16 @@ export class GameEngine {
       : null;
     const topicId = existingTopic ? existingTopic.id : (effectiveTopicQuery || '');
 
-    let targetConclusionNode = conclusionNodeId || hubConfig.conclusionNode || (currentEpId === 'ep1' ? 'story_1795161633215' : '');
+    const sanitizedConclusionArg = (conclusionNodeId && STORY_NODES[conclusionNodeId]?.episodeId && STORY_NODES[conclusionNodeId].episodeId !== currentEpId)
+      ? ''
+      : conclusionNodeId;
+    let targetConclusionNode = sanitizedConclusionArg || hubConfig.conclusionNode || (currentEpId === 'ep1' ? 'story_1795161633215' : '');
     if (targetConclusionNode && !STORY_NODES[targetConclusionNode]) {
-      const matchedNode = Object.values(STORY_NODES).find((n) => n.title === targetConclusionNode || n.id === targetConclusionNode);
+      const matchedNode = Object.values(STORY_NODES).find((n) => n.episodeId === currentEpId && (n.title === targetConclusionNode || n.id === targetConclusionNode));
       targetConclusionNode = matchedNode ? matchedNode.id : '';
+    }
+    if (targetConclusionNode && STORY_NODES[targetConclusionNode]?.episodeId && STORY_NODES[targetConclusionNode].episodeId !== currentEpId) {
+      targetConclusionNode = '';
     }
 
     let hubLocations = [];
@@ -1345,7 +1354,7 @@ export class GameEngine {
     if (configuredIds) {
       hubLocations = configuredIds.map((locId) => {
         const found = (MAP_LOCATIONS || []).find((l) => l.id === locId);
-        const storyNode = locId === 'loc_nebula'
+        const storyNode = (locId === 'loc_nebula' && currentEpId === 'ep1')
           ? (this.isNebulaChoiceCompleted() ? '' : 'story_1795180010121')
           : (found?.targetStoryNode || '');
         return {
@@ -2472,7 +2481,8 @@ export class GameEngine {
     const currentEp = (state.getCurrentEpisodeId && state.getCurrentEpisodeId()) || 'ep1';
     const hubNodeId =
       STORY_EPISODES[currentEp]?.hubNode ||
-      Object.values(STORY_NODES).find((n) => n.isHubNode || (n.chapter && n.chapter.includes('탐사 허브')))?.id ||
+      Object.values(STORY_NODES).find((n) => n.episodeId === currentEp && (n.isHubNode || (n.chapter && n.chapter.includes('탐사 허브'))))?.id ||
+      STORY_EPISODES[currentEp]?.startNode ||
       (STORY_NODES['story_1795192473432'] ? 'story_1795192473432' : 'ep1_pocket_intro');
 
     state.setMode('story');
@@ -2840,11 +2850,12 @@ export class GameEngine {
     this.leaveTimeoutId = setTimeout(() => {
       const currentEp = (state.getCurrentEpisodeId && state.getCurrentEpisodeId()) || 'ep1';
       const defaultHub = STORY_EPISODES[currentEp]?.hubNode ||
-        Object.values(STORY_NODES).find((n) => n.isHubNode || (n.chapter && n.chapter.includes('탐사 허브')))?.id ||
+        Object.values(STORY_NODES).find((n) => n.episodeId === currentEp && (n.isHubNode || (n.chapter && n.chapter.includes('탐사 허브'))))?.id ||
+        STORY_EPISODES[currentEp]?.startNode ||
         (STORY_NODES['story_1795192473432'] ? 'story_1795192473432' : 'ep1_return_from_investigation');
-      const nextNode = (scene?.exitStoryNode && scene.exitStoryNode !== 'ep1_return_from_investigation')
-        ? scene.exitStoryNode
-        : defaultHub;
+      const exitNodeEp = scene?.exitStoryNode ? STORY_NODES[scene.exitStoryNode]?.episodeId : null;
+      const isValidExitForEp = scene?.exitStoryNode && scene.exitStoryNode !== 'ep1_return_from_investigation' && (!exitNodeEp || exitNodeEp === currentEp);
+      const nextNode = isValidExitForEp ? scene.exitStoryNode : defaultHub;
       state.setMode('story');
       state.setCurrentNode(nextNode);
       this.renderStoryNode(nextNode);
@@ -3873,6 +3884,13 @@ export class GameEngine {
       }
     }
 
+    if (node.unlockCardTab) {
+      if (state.setHasCardTab(true)) {
+        this.playAudio('codexUnlock');
+        this.showToast('🃏 주머니에 [카드] 탭이 열렸습니다! 약초 카드 도감과 짝 맞추기 게임을 즐길 수 있습니다.', 'success', '🃏');
+      }
+    }
+
     if (node.effects) {
       if (node.effects.setFlag) {
         state.setFlag(node.effects.setFlag, true);
@@ -3924,10 +3942,10 @@ export class GameEngine {
 
         const puzzleBadgeHtml = opt.puzzleId
           ? `<span class="opt-puzzle-badge">🧩 퍼즐</span>`
-          : '';
+          : (opt.memoryGameId ? `<span class="opt-puzzle-badge">🃏 카드 대결</span>` : '');
 
         btn.innerHTML = `
-          <span class="opt-bullet">${opt.puzzleId ? '🧩' : (evaluation.met ? '💬' : '🔒')}</span>
+          <span class="opt-bullet">${opt.puzzleId ? '🧩' : (opt.memoryGameId ? '🃏' : (evaluation.met ? '💬' : '🔒'))}</span>
           <span class="opt-text">${escapeHtml(opt.text)}</span>
           ${puzzleBadgeHtml}
           ${reqBadgeHtml}
@@ -3936,8 +3954,18 @@ export class GameEngine {
 
         btn.addEventListener('click', () => {
           this.playAudio('click');
+          if (opt.unlockCardTab) {
+            if (state.setHasCardTab(true)) {
+              this.playAudio('codexUnlock');
+              this.showToast('🃏 주머니에 [카드] 탭이 열렸습니다! 약초 카드 도감과 짝 맞추기 게임을 즐길 수 있습니다.', 'success', '🃏');
+            }
+          }
           if (opt.puzzleId) {
             this.openSlidingPuzzle(opt);
+            return;
+          }
+          if (opt.memoryGameId) {
+            this.openMemoryCardMatch(opt);
             return;
           }
           if (opt.nextNode === 'exit') {
@@ -3997,6 +4025,40 @@ export class GameEngine {
       onSkip: () => {
         this.showToast('퍼즐을 포기하고 대화를 이어갑니다.', 'info', '🏳️');
         const nextKey = opt.onSkipNode || opt.nextNode || 'start';
+        if (nextKey === 'exit') {
+          this.finishCharacterDialogue(true);
+        } else {
+          this.dialogueHadInteraction = true;
+          this.currentDialoguePromptText = opt.text || '';
+          this.currentDialogueNodeKey = nextKey;
+          this.renderDialogueStep();
+        }
+      }
+    });
+  }
+
+  openMemoryCardMatch(opt) {
+    const matchModal = window.memoryCardMatch || this.memoryCardMatch;
+    if (!matchModal) {
+      console.error('Memory card match module not ready');
+      return;
+    }
+    const npcName = this.currentDialogueHotspot?.characterName || this.currentDialogueHotspot?.title || '상대';
+    matchModal.open({
+      npcName,
+      onWin: () => {
+        const nextKey = opt.onWinNode || opt.nextNode || 'start';
+        if (nextKey === 'exit') {
+          this.finishCharacterDialogue(true);
+        } else {
+          this.dialogueHadInteraction = true;
+          this.currentDialoguePromptText = opt.text || '';
+          this.currentDialogueNodeKey = nextKey;
+          this.renderDialogueStep();
+        }
+      },
+      onLose: () => {
+        const nextKey = opt.onLoseNode || opt.nextNode || 'start';
         if (nextKey === 'exit') {
           this.finishCharacterDialogue(true);
         } else {
