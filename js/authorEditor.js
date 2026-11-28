@@ -224,7 +224,11 @@ function ensureMainBuildingData() {
         (hs) => hs && (hs.id === 'hotspot_lyla' || hs.id === 'hotspot_spedowag')
       );
     }
-    if (scenes.loc_main_stairs) scenes.loc_main_stairs.hotspots = [];
+    if (scenes.loc_main_stairs?.hotspots) {
+      scenes.loc_main_stairs.hotspots = scenes.loc_main_stairs.hotspots.filter(
+        (hs) => hs && hs.id === 'hotspot_stairs_frama'
+      );
+    }
     delete scenes.loc_main_office;
     if (scenes.loc_main_hallway?.hotspots) {
       scenes.loc_main_hallway.title = '본관 복도';

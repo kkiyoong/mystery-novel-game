@@ -4443,6 +4443,27 @@ export class GameEngine {
     this.bulletinBoardModal.classList.remove('hidden');
     this.playAudio('click');
     if (this.bulletinBoardModal) this.bulletinBoardModal.scrollTop = 0;
+
+    // 게시판 클릭 시 안내 팝업 표시
+    const existingPopup = this.bulletinBoardModal.querySelector('#board-intro-popup');
+    if (existingPopup) existingPopup.remove();
+    const introPopup = document.createElement('div');
+    introPopup.id = 'board-intro-popup';
+    introPopup.className = 'alchemy-intro-popup';
+    introPopup.setAttribute('role', 'dialog');
+    introPopup.setAttribute('aria-modal', 'true');
+    introPopup.innerHTML = `
+      <div class="alchemy-popup-card">
+        <span class="alchemy-popup-icon">📌</span>
+        <p class="alchemy-popup-text">학교의 여러가지 소식이 붙나 봐.<br>자주 확인해보자.</p>
+        <button type="button" id="btn-board-popup-ok" class="alchemy-btn is-primary">확인</button>
+      </div>
+    `;
+    introPopup.querySelector('#btn-board-popup-ok')?.addEventListener('click', () => {
+      this.playAudio('click');
+      introPopup.remove();
+    });
+    this.bulletinBoardModal.appendChild(introPopup);
   }
 
   closeBulletinBoard() {

@@ -70,8 +70,7 @@ export const MAP_TILES = [
     "r": 0,
     "building": "annex",
     "description": "아카데미 외곽의 별관 건물입니다.",
-    "locationId": "loc_annex",
-    "alwaysVisible": true
+    "locationId": "loc_annex"
   },
   {
     "key": "clocktower",

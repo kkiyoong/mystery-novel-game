@@ -483,7 +483,17 @@ class GameState {
   }
 
   hasItem(itemId) {
-    return this.data.inventory.some(item => item.id === itemId && item.quantity > 0);
+    if (!itemId) return false;
+    if (this.data.inventory.some(item => item.id === itemId && (item.quantity === undefined || item.quantity > 0))) {
+      return true;
+    }
+    if (itemId === 'item_private_lab_key' || itemId === 'item_열쇠' || itemId === '열쇠') {
+      return this.data.inventory.some(
+        item => (item.id === 'item_private_lab_key' || item.id === 'item_열쇠' || item.name === '열쇠') &&
+          (item.quantity === undefined || item.quantity > 0)
+      );
+    }
+    return false;
   }
 
   getItem(itemId) {

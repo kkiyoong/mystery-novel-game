@@ -1196,7 +1196,7 @@ export const STORY_NODES = {
         "condition": {
           "hasItem": "item_private_lab_key"
         },
-        "requirementText": "[개인 실험실 열쇠] 필요",
+        "requirementText": "[열쇠] 필요",
         "effects": {
           "setFlag": "unlock_private_lab",
           "toast": "철컥! 열쇠로 개인 실험실 문을 열었습니다!"
@@ -1231,7 +1231,7 @@ export const STORY_NODES = {
         "condition": {
           "hasItem": "item_private_lab_key"
         },
-        "requirementText": "[개인 실험실 열쇠] 필요",
+        "requirementText": "[열쇠] 필요",
         "effects": {
           "setFlag": "unlock_private_lab",
           "toast": "철컥! 열쇠로 개인 실험실 문을 열었습니다!"
