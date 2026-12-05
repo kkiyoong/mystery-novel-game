@@ -509,12 +509,14 @@ export class IsometricMap {
     tileGroup.appendChild(tileArt);
     this.layer.appendChild(tileGroup);
 
-    tileGroup.addEventListener('pointerenter', () => {
+    tileGroup.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'touch') return;
       if (this.currentLevel === 'world') {
         this.setActiveTile(tile);
       }
     });
-    tileGroup.addEventListener('pointerleave', () => {
+    tileGroup.addEventListener('pointerleave', (e) => {
+      if (e.pointerType === 'touch') return;
       if (this.currentLevel === 'world') {
         this.restoreSelectedTile();
       }
@@ -530,18 +532,24 @@ export class IsometricMap {
       }
     });
 
-    // Single tap selects; fast double-tap (<500ms) expands/travels (iOS Safari does not reliably fire dblclick on SVG <g>)
-    tileGroup.addEventListener('click', () => {
+    const handleWorldTap = () => {
       if (this.currentLevel !== 'world') return;
       const now = Date.now();
-      const isDoubleTap = this._lastWorldTapKey === tile.key && (now - (this._lastWorldTapTime || 0)) < 500;
+      if (this._lastWorldHandledKey === tile.key && (now - (this._lastWorldHandledAt || 0)) < 120) {
+        return; // Deduplicate pointerup + synthesized click on touch devices
+      }
+      this._lastWorldHandledKey = tile.key;
+      this._lastWorldHandledAt = now;
+
+      const wasAlreadySelected = this.selectedKey === tile.key;
+      const isFastSecondTap = this._lastWorldTapKey === tile.key && (now - (this._lastWorldTapTime || 0)) < 650;
       this._lastWorldTapKey = tile.key;
       this._lastWorldTapTime = now;
 
       this.selectedKey = tile.key;
       this.setActiveTile(tile);
 
-      if (isDoubleTap) {
+      if (wasAlreadySelected || isFastSecondTap) {
         this._lastWorldTapKey = null;
         if (tile.hasSubLocations) {
           this.expandSubRegion(tile);
@@ -551,6 +559,29 @@ export class IsometricMap {
           this.onCannotTravel?.(tile);
         }
       }
+    };
+
+    let worldDownX = 0;
+    let worldDownY = 0;
+    tileGroup.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch') {
+        worldDownX = e.clientX;
+        worldDownY = e.clientY;
+      }
+    });
+    tileGroup.addEventListener('pointerup', (e) => {
+      if (e.pointerType === 'touch') {
+        const dist = Math.hypot(e.clientX - worldDownX, e.clientY - worldDownY);
+        if (dist < 16) {
+          e.preventDefault();
+          handleWorldTap();
+        }
+      }
+    });
+
+    tileGroup.addEventListener('click', (e) => {
+      e.stopPropagation();
+      handleWorldTap();
     });
 
     // Double click: expand sub-region if subLocations exist, else travel
@@ -747,10 +778,12 @@ export class IsometricMap {
         }, 30);
       });
 
-      tileGroup.addEventListener('pointerenter', () => {
+      tileGroup.addEventListener('pointerenter', (e) => {
+        if (e.pointerType === 'touch') return;
         if (this.currentLevel === 'subregion') this.setActiveTile(tile);
       });
-      tileGroup.addEventListener('pointerleave', () => {
+      tileGroup.addEventListener('pointerleave', (e) => {
+        if (e.pointerType === 'touch') return;
         if (this.currentLevel === 'subregion') this.restoreSelectedTile();
       });
       tileGroup.addEventListener('focus', () => {
@@ -760,19 +793,24 @@ export class IsometricMap {
         if (this.currentLevel === 'subregion') this.restoreSelectedTile();
       });
 
-      // Single tap selects; fast double-tap (<500ms) travels (iOS Safari fallback for dblclick)
-      tileGroup.addEventListener('click', (e) => {
-        e.stopPropagation();
+      const handleSubTap = () => {
         if (this.currentLevel !== 'subregion') return;
         const now = Date.now();
-        const isDoubleTap = this._lastSubTapKey === tile.key && (now - (this._lastSubTapTime || 0)) < 500;
+        if (this._lastSubHandledKey === tile.key && (now - (this._lastSubHandledAt || 0)) < 120) {
+          return;
+        }
+        this._lastSubHandledKey = tile.key;
+        this._lastSubHandledAt = now;
+
+        const wasAlreadySelected = this.selectedKey === tile.key;
+        const isFastSecondTap = this._lastSubTapKey === tile.key && (now - (this._lastSubTapTime || 0)) < 650;
         this._lastSubTapKey = tile.key;
         this._lastSubTapTime = now;
 
         this.selectedKey = tile.key;
         this.setActiveTile(tile);
 
-        if (isDoubleTap) {
+        if (wasAlreadySelected || isFastSecondTap) {
           this._lastSubTapKey = null;
           if (tile.canTravel && !tile.isCurrent) {
             this.onTravelToLocation(tile.location);
@@ -780,6 +818,30 @@ export class IsometricMap {
             this.onCannotTravel?.(tile);
           }
         }
+      };
+
+      let subDownX = 0;
+      let subDownY = 0;
+      tileGroup.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch') {
+          subDownX = e.clientX;
+          subDownY = e.clientY;
+        }
+      });
+      tileGroup.addEventListener('pointerup', (e) => {
+        if (e.pointerType === 'touch') {
+          const dist = Math.hypot(e.clientX - subDownX, e.clientY - subDownY);
+          if (dist < 16) {
+            e.preventDefault();
+            e.stopPropagation();
+            handleSubTap();
+          }
+        }
+      });
+
+      tileGroup.addEventListener('click', (e) => {
+        e.stopPropagation();
+        handleSubTap();
       });
 
       tileGroup.addEventListener('dblclick', (e) => {

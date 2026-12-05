@@ -9709,3 +9709,22 @@ button,
   -webkit-tap-highlight-color: transparent;
   cursor: pointer;
 }
+
+.btn-reader-back {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+.btn-reader-back:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+#academy-map-svg,
+#academy-map-svg * {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}

@@ -144,6 +144,9 @@ class App {
     this.syncPocketAvailability();
     this.updateCategoryUnreadBadges();
 
+    this.initHistoryNavigation();
+
+    this.engine.isRestoringHistory = true;
     try {
       if (state.getMode() === 'home') {
         this.showHomeView();
@@ -155,7 +158,72 @@ class App {
     } catch (modeErr) {
       console.warn('[App] 초기 화면 렌더링 오류, 홈 화면으로 안전 복구:', modeErr);
       this.showHomeView();
+    } finally {
+      this.engine.isRestoringHistory = false;
     }
+
+    if (window.history?.replaceState) {
+      const initNodeId = state.getCurrentNodeId() || 'ep1_pocket_intro';
+      window.history.replaceState(
+        {
+          mode: state.getMode(),
+          nodeId: initNodeId,
+          locationId: state.getCurrentLocationId(),
+          episodeId: state.getCurrentEpisodeId()
+        },
+        '',
+        `#${initNodeId}`
+      );
+    }
+    this.engine.updateBackButtonState();
+  }
+
+  initHistoryNavigation() {
+    const backBtn = document.getElementById('btn-reader-back');
+    if (backBtn) {
+      backBtn.addEventListener('click', () => {
+        if (this.engine.historyDepth <= 0) return;
+        this.engine.playAudio('click');
+        window.history.back();
+      });
+    }
+
+    window.addEventListener('popstate', (event) => {
+      const st = event.state;
+      this.engine.historyDepth = Math.max(0, this.engine.historyDepth - 1);
+      this.engine.updateBackButtonState();
+
+      if (!st) return;
+
+      this.engine.isRestoringHistory = true;
+      try {
+        this.closePocketModal?.();
+        this.engine.alchemyBoard?.unmount?.();
+        this.engine.closeCharacterDialogue?.();
+
+        if (st.episodeId && st.episodeId !== state.getCurrentEpisodeId()) {
+          state.setCurrentEpisodeId(st.episodeId);
+          loadEpisodeToLive(st.episodeId);
+        }
+
+        if (st.mode === 'home') {
+          this.showHomeView();
+        } else if (st.mode === 'investigation' && st.locationId) {
+          const homeView = document.getElementById('home-view');
+          if (homeView) homeView.classList.add('hidden');
+          state.setMode('investigation', st.locationId);
+          this.engine.startInvestigation(st.locationId);
+        } else if (st.nodeId) {
+          const homeView = document.getElementById('home-view');
+          if (homeView) homeView.classList.add('hidden');
+          state.setMode('story');
+          state.setCurrentNode(st.nodeId);
+          this.engine.renderStoryNode(st.nodeId);
+        }
+      } finally {
+        this.engine.isRestoringHistory = false;
+      }
+    });
   }
 
   initAuthorEditor() {

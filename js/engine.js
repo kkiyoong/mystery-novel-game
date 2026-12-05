@@ -33,11 +33,41 @@ export class GameEngine {
     this.currentDialogueNodeKey = null;
     this.isLeavingInvestigation = false;
     this.leaveTimeoutId = null;
+    this.isRestoringHistory = false;
+    this.historyDepth = 0;
 
     this.initAudio();
     this.initExplanationModal();
     this.initBookReader();
     this.initBulletinBoard();
+  }
+
+  updateBackButtonState() {
+    const backBtn = document.getElementById('btn-reader-back');
+    if (backBtn) {
+      backBtn.disabled = this.historyDepth <= 0;
+    }
+  }
+
+  pushHistoryState({ mode, nodeId = null, locationId = null, episodeId = null } = {}) {
+    if (this.isRestoringHistory || typeof window === 'undefined' || !window.history?.pushState) return;
+    const epId = episodeId || state.getCurrentEpisodeId();
+    const nId = nodeId || state.getCurrentNodeId();
+    const lId = locationId || state.getCurrentLocationId();
+    const cur = window.history.state;
+    if (cur && cur.mode === mode && cur.nodeId === nId && cur.locationId === lId && cur.episodeId === epId) {
+      return;
+    }
+    const hash = mode === 'investigation'
+      ? `#inv_${lId || 'scene'}`
+      : (mode === 'home' ? '#home' : `#${nId || 'story'}`);
+    window.history.pushState(
+      { mode, nodeId: nId, locationId: lId, episodeId: epId },
+      '',
+      hash
+    );
+    this.historyDepth += 1;
+    this.updateBackButtonState();
   }
 
   initExplanationModal() {
@@ -408,6 +438,13 @@ export class GameEngine {
       this.investigationView.classList.remove('is-leaving');
       this.investigationView.classList.add('hidden');
     }
+
+    this.pushHistoryState({
+      mode: 'story',
+      nodeId,
+      locationId: resolvedLocId || this.currentLocationId,
+      episodeId: node.episodeId || state.getCurrentEpisodeId()
+    });
 
     const episode = STORY_EPISODES[node.episodeId];
     const epIndicator = document.getElementById('viewer-episode-title');
@@ -2801,6 +2838,13 @@ export class GameEngine {
     this.currentLocationId = locationId;
     state.setCurrentLocationId(locationId);
     state.setMode('investigation', locationId);
+
+    this.pushHistoryState({
+      mode: 'investigation',
+      nodeId: state.getCurrentNodeId(),
+      locationId,
+      episodeId: state.getCurrentEpisodeId()
+    });
 
     if (this.leaveTimeoutId !== null) {
       clearTimeout(this.leaveTimeoutId);
