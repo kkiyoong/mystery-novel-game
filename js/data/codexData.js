@@ -440,34 +440,6 @@ export const CODEX_DATA = [
       "사서",
       "도서관"
     ]
-  },
-  {
-    "id": "char_warden",
-    "category": "character",
-    "title": "사감",
-    "icon": "🧐",
-    "summary": "기숙사 사감",
-    "description": "기숙사를 관리하는 사감. 8층에 대한 이야기가 나오면 단호하게 부정한다.",
-    "relatedEpisode": "ep2",
-    "unlockedByDefault": false,
-    "keywords": [
-      "사감",
-      "기숙사"
-    ]
-  },
-  {
-    "id": "char_lyla",
-    "category": "character",
-    "title": "라일라",
-    "icon": "🌿",
-    "summary": "약초학 연구생",
-    "description": "약초학 강의실에서 만난 학생. 직접 만든 약초 카드로 복습 게임을 즐긴다.",
-    "relatedEpisode": "ep2",
-    "unlockedByDefault": false,
-    "keywords": [
-      "라일라",
-      "약초학"
-    ]
   }
 ];
 
@@ -502,7 +474,7 @@ export const INVENTORY_ITEMS = [
     "category": "material",
     "type": "item",
     "desc": "먹으면 어두운 곳도 잘 볼 수 있다.",
-    "source": "story",
+    "source": "scene",
     "sourceNodeId": "story_1795185391071",
     "sourceNodeTitle": "반딧물 포션?",
     "sourceSceneId": "loc_nebula",

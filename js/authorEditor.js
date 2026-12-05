@@ -18,7 +18,7 @@ import {
   initEpisodeStore
 } from './data/episodeStore.js?v=20261121_1900';
 
-export const CODE_BUILD_ID = '20261129_0045';
+export const CODE_BUILD_ID = '20261130_1550';
 const STORAGE_KEY = 'mystery_novel_author_data_v1';
 const STAT_FIELDS = [
   { id: 'magic', label: '마법' },
@@ -90,19 +90,19 @@ function dataSnapshot() {
   syncLiveToEpisode();
   return {
     liveEpisodeId: getLiveEpisodeId(),
-    episodeData: clone(EPISODE_DATA),
+    episodeData: EPISODE_DATA,
     version: 1,
     buildId: CODE_BUILD_ID,
     savedAt: new Date().toISOString(),
-    storyEpisodes: clone(STORY_EPISODES),
-    storyNodes: clone(STORY_NODES),
-    mapLocations: clone(MAP_LOCATIONS),
-    investigationScenes: clone(INVESTIGATION_SCENES),
-    mapTiles: clone(MAP_TILES),
-    codexCategories: clone(CODEX_CATEGORIES),
-    codexData: clone(CODEX_DATA),
-    clueRecipes: clone(CLUE_RECIPES),
-    inventoryItems: clone(INVENTORY_ITEMS)
+    storyEpisodes: STORY_EPISODES,
+    storyNodes: STORY_NODES,
+    mapLocations: MAP_LOCATIONS,
+    investigationScenes: INVESTIGATION_SCENES,
+    mapTiles: MAP_TILES,
+    codexCategories: CODEX_CATEGORIES,
+    codexData: CODEX_DATA,
+    clueRecipes: CLUE_RECIPES,
+    inventoryItems: INVENTORY_ITEMS
   };
 }
 
@@ -994,15 +994,20 @@ export class AuthorEditor {
   }
 
   persist() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(dataSnapshot()));
-      this.onDataChanged?.();
-      this.setStatus('내용이 수정되었습니다. 실제 파일에 자동 저장 중...');
-      this.scheduleAutoDiskSave();
-    } catch (error) {
-      console.error('편집 데이터를 저장하지 못했습니다.', error);
-      this.setStatus(`임시 저장 오류: ${error.message || '브라우저 저장 공간을 확인해 주세요.'}`, true);
-    }
+    this.setStatus('수정 중... 잠시 후 자동 저장됩니다.');
+    if (this.persistTimer) clearTimeout(this.persistTimer);
+    this.persistTimer = setTimeout(() => {
+      this.persistTimer = null;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(dataSnapshot()));
+        this.onDataChanged?.();
+        this.setStatus('내용이 수정되었습니다. 실제 파일에 자동 저장 중...');
+        this.scheduleAutoDiskSave(350);
+      } catch (error) {
+        console.error('편집 데이터를 저장하지 못했습니다.', error);
+        this.setStatus(`임시 저장 오류: ${error.message || '브라우저 저장 공간을 확인해 주세요.'}`, true);
+      }
+    }, 350);
   }
 
   scheduleAutoDiskSave(delay = 600) {
@@ -1479,7 +1484,7 @@ export class AuthorEditor {
         id: `notice_${Date.now()}`,
         title: '《새 공고》 제목을 입력하세요',
         coords: { x: 50, y: 50, left: 50, top: 50, width: 28 },
-        noteImage: 'assets/board/01_notice_welcome.png',
+        noteImage: 'assets/board/01_notice_welcome.webp',
         detailImage: '',
         text: '공고문 상세 내용을 작성해 주세요.',
         memoId: ''
@@ -1542,7 +1547,7 @@ export class AuthorEditor {
     }
     else if (action === 'reset-board-bg') {
       const boardHotspot = this.getActiveBoardHotspot();
-      boardHotspot.boardBgImage = 'assets/board/00_board_bg.png';
+      boardHotspot.boardBgImage = 'assets/board/00_board_bg.jpg';
       this.persist();
       this.render();
       this.setStatus('게시판 배경이 기본 코르크보드로 재설정되었습니다.');
@@ -3119,7 +3124,7 @@ export class AuthorEditor {
             title: `${targetScene.title || targetSceneId} 게시판`,
             type: 'board',
             boardSubtitle: '부착된 쪽지와 공고문을 터치하여 상세 내용을 확인하세요.',
-            boardBgImage: 'assets/board/00_board_bg.png',
+            boardBgImage: 'assets/board/00_board_bg.jpg',
             coords: { x: 75, y: 50 },
             notes: []
           };
@@ -3169,7 +3174,7 @@ export class AuthorEditor {
     if (name === 'boardBgImage') {
       const bh = this.getActiveBoardHotspot();
       if (bh) {
-        bh.boardBgImage = value || 'assets/board/00_board_bg.png';
+        bh.boardBgImage = value || 'assets/board/00_board_bg.jpg';
         this.persist();
         this.render();
       }
@@ -6254,7 +6259,7 @@ export class AuthorEditor {
         title: '아카데미 중앙 게시판',
         type: 'board',
         boardSubtitle: '부착된 쪽지와 공고문을 터치하여 상세 내용을 확인하세요.',
-        boardBgImage: 'assets/board/00_board_bg.png',
+        boardBgImage: 'assets/board/00_board_bg.jpg',
         coords: { x: 75, y: 45 },
         notes: []
       };
@@ -6262,7 +6267,7 @@ export class AuthorEditor {
       this.selectedBoardHotspotId = hotspot.id;
     }
 
-    hotspot.boardBgImage ||= 'assets/board/00_board_bg.png';
+    hotspot.boardBgImage ||= 'assets/board/00_board_bg.jpg';
     hotspot.notes ||= [];
     return hotspot;
   }
@@ -6378,16 +6383,16 @@ export class AuthorEditor {
     const activeNote = boardHotspot.notes[this.selectedBoardNoteIndex] || null;
 
     const notePresets = [
-      { name: '01 환영', path: 'assets/board/01_notice_welcome.png' },
-      { name: '02 동아리', path: 'assets/board/02_club_relic_research.png' },
-      { name: '03 경연', path: 'assets/board/03_event_magic_contest.png' },
-      { name: '04 주의', path: 'assets/board/04_warning_no_pranks.png' },
-      { name: '05 분실물', path: 'assets/board/05_lost_bookmark.png' },
-      { name: '06 괴담', path: 'assets/board/06_anonymous_mirror.png' },
-      { name: '07 부사감', path: 'assets/board/07_warning_rumor.png' },
-      { name: '08 학사경고', path: 'assets/board/08_academic_warning.png' },
-      { name: '09 교재판매', path: 'assets/board/09_sell_magic_books.png' },
-      { name: '10 소식지', path: 'assets/board/10_novaris_newsletter.png' }
+      { name: '01 환영', path: 'assets/board/01_notice_welcome.webp' },
+      { name: '02 동아리', path: 'assets/board/02_club_relic_research.webp' },
+      { name: '03 경연', path: 'assets/board/03_event_magic_contest.webp' },
+      { name: '04 주의', path: 'assets/board/04_warning_no_pranks.webp' },
+      { name: '05 분실물', path: 'assets/board/05_lost_bookmark.webp' },
+      { name: '06 괴담', path: 'assets/board/06_anonymous_mirror.webp' },
+      { name: '07 부사감', path: 'assets/board/07_warning_rumor.webp' },
+      { name: '08 학사경고', path: 'assets/board/08_academic_warning.webp' },
+      { name: '09 교재판매', path: 'assets/board/09_sell_magic_books.webp' },
+      { name: '10 소식지', path: 'assets/board/10_novaris_newsletter.webp' }
     ];
 
     const memoOptions = [
@@ -6398,13 +6403,13 @@ export class AuthorEditor {
       }))
     ];
 
-    const boardBg = boardHotspot.boardBgImage || 'assets/board/00_board_bg.png';
+    const boardBg = boardHotspot.boardBgImage || 'assets/board/00_board_bg.jpg';
     const stageNotesHtml = boardHotspot.notes.map((n, idx) => {
       const isSelected = idx === this.selectedBoardNoteIndex;
       const left = n.coords?.left ?? n.coords?.x ?? 50;
       const top = n.coords?.top ?? n.coords?.y ?? 50;
       const width = n.coords?.width ?? 28;
-      const imgSrc = n.noteImage || 'assets/board/01_notice_welcome.png';
+      const imgSrc = n.noteImage || 'assets/board/01_notice_welcome.webp';
 
       return `
         <div class="author-board-pinned-note ${isSelected ? 'is-selected' : ''}"
@@ -6452,7 +6457,7 @@ export class AuthorEditor {
             ${field('게시판 이름 (팝업 상단 타이틀)', 'boardTitle', boardHotspot.title || '', 'text', { placeholder: '예: 아카데미 중앙 게시판' })}
             ${field('게시판 부제 (안내 문구)', 'boardSubtitle', boardHotspot.boardSubtitle || '', 'text', { placeholder: '예: 부착된 쪽지와 공고문을 터치하여 상세 내용을 확인하세요.' })}
             <div style="display: flex; flex-direction: column; gap: 4px;">
-              ${field('게시판 배경 이미지 URL (00_board_bg.png)', 'boardBgImage', boardBg, 'text', { placeholder: 'assets/board/00_board_bg.png' })}
+              ${field('게시판 배경 이미지 URL (00_board_bg.png)', 'boardBgImage', boardBg, 'text', { placeholder: 'assets/board/00_board_bg.jpg' })}
               <button type="button" class="author-board-preset-chip" data-author-action="reset-board-bg" style="align-self: flex-start; margin-top: 2px;">
                 기본 코르크보드 배경 적용
               </button>
@@ -6532,7 +6537,7 @@ export class AuthorEditor {
 
               <!-- 이미지 경로 및 크기 -->
               <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 12px;">
-                ${field('쪽지 이미지 경로 (noteImage)', 'boardNoteImage', activeNote.noteImage || '', 'text', { placeholder: 'assets/board/01_notice_welcome.png' })}
+                ${field('쪽지 이미지 경로 (noteImage)', 'boardNoteImage', activeNote.noteImage || '', 'text', { placeholder: 'assets/board/01_notice_welcome.webp' })}
                 ${field('가로 너비 Width (%)', 'boardNoteWidth', activeNote.coords?.width ?? 28, 'number', { placeholder: '28' })}
               </div>
 

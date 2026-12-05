@@ -4405,7 +4405,7 @@ export class GameEngine {
     if (this.bulletinBoardBgEl) {
       const bgImg = (hs.boardBgImage && String(hs.boardBgImage).trim())
         ? hs.boardBgImage.trim()
-        : 'assets/board/00_board_bg.png';
+        : 'assets/board/00_board_bg.jpg';
       this.bulletinBoardBgEl.style.backgroundImage = `url("${escapeHtml(bgImg)}")`;
       this.bulletinBoardBgEl.classList.remove('is-sketch');
     }

@@ -131,10 +131,14 @@ class App {
     });
 
     state.on('change', () => {
-      this.refreshCurrentPanel();
-      this.syncPocketAvailability();
-      this.wheel?.updateNotificationBadge();
-      this.updateCategoryUnreadBadges();
+      if (this._pendingChangeRaf) return;
+      this._pendingChangeRaf = requestAnimationFrame(() => {
+        this._pendingChangeRaf = null;
+        this.refreshCurrentPanel();
+        this.syncPocketAvailability();
+        this.wheel?.updateNotificationBadge();
+        this.updateCategoryUnreadBadges();
+      });
     });
 
     this.syncPocketAvailability();
@@ -1243,9 +1247,9 @@ class App {
   }
 
   refreshCurrentPanel() {
-    if (this.currentActivePanel) {
-      this.switchPocketPanel(this.currentActivePanel);
-    }
+    if (!this.currentActivePanel) return;
+    if (this.pocketModal && this.pocketModal.classList.contains('hidden')) return;
+    this.switchPocketPanel(this.currentActivePanel);
   }
 
   renderCodexList() {

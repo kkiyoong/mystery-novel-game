@@ -22,8 +22,7 @@ export const MAP_TILES = [
     "r": 0,
     "building": "dormitory",
     "description": "아카데미 구성원들이 생활하는 기숙사입니다.",
-    "locationId": "loc_dormitory",
-    "alwaysVisible": true
+    "visualOnly": true
   },
   {
     "key": "archive-tower",
@@ -70,7 +69,8 @@ export const MAP_TILES = [
     "r": 0,
     "building": "annex",
     "description": "아카데미 외곽의 별관 건물입니다.",
-    "locationId": "loc_annex"
+    "locationId": "loc_annex",
+    "alwaysVisible": true
   },
   {
     "key": "clocktower",
