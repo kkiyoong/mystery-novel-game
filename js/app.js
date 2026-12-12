@@ -3,14 +3,14 @@
  */
 
 import { state, NEW_GAME_NODE_ID } from './state.js?v=20261212_sil';
-import { GameEngine } from './engine.js?v=20261212_ev5';
+import { GameEngine } from './engine.js?v=20261212_end';
 import { RotaryWheel } from './wheel.js?v=20261212_inv';
 import { HexBoard } from './hexBoard.js?v=20261121_1900';
 import { MemoBoard } from './memoBoard.js?v=20261212_0245';
 import { IsometricMap, MAP_TILES } from './isometricMap.js?v=20261212_tap2';
 import { CODEX_CATEGORIES, CODEX_DATA, CLUE_RECIPES } from './data/codexData.js?v=20261212_ev5';
 import { MAP_LOCATIONS, INVESTIGATION_SCENES } from './data/mapData.js?v=20261212_sil2';
-import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_tap';
+import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_end';
 import { onMapPanelOpened, onStatsPanelOpened } from './investigationTutorial.js?v=20261212_inv';
 import { AuthorEditor, applySavedAuthorData } from './authorEditor.js?v=20261212_entr';
 import { initEpisodeStore, loadEpisodeToLive } from './data/episodeStore.js?v=20261212_0332';
@@ -1384,17 +1384,21 @@ class App {
   }
 
   /** 포털: 이세계 오파츠 상점(외부 페이지)으로 갈지 묻는다. */
-  openPortalConfirm() {
+  openPortalConfirm({ ending = false } = {}) {
     // 포털이 여는 외부 주소 (오파츠 위키 홈페이지). 비어 있으면 '아직 연결되지 않음' 안내만 띄운다.
     const PORTAL_URL = 'https://kkiyoong.github.io/oopartswiki/';
     document.querySelector('.portal-confirm')?.remove();
     const el = document.createElement('div');
-    el.className = 'portal-confirm';
+    el.className = `portal-confirm${ending ? ' is-ending' : ''}`;
     el.setAttribute('role', 'dialog');
     el.innerHTML = `
       <div class="portal-confirm-box">
-        <div class="portal-confirm-icon">🌀</div>
-        <p class="portal-confirm-text">포털로 이세계 오파츠 상점을 엿볼 수 있어요.<br>이동할까요?</p>
+        ${ending
+          ? '<img class="portal-confirm-swirl" src="assets/images/story/portal_swirl.png" alt="" draggable="false">'
+          : '<div class="portal-confirm-icon">🌀</div>'}
+        <p class="portal-confirm-text">${ending
+          ? '재미있게 플레이하셨나요?<br>포털을 통해 이세계 오파츠 상점을 구경할 수 있어요.'
+          : '포털로 이세계 오파츠 상점을 엿볼 수 있어요.<br>이동할까요?'}</p>
         <div class="portal-confirm-actions">
           <button type="button" class="portal-confirm-no">아니오</button>
           <button type="button" class="portal-confirm-yes">예</button>

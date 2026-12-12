@@ -1,5 +1,5 @@
 import { state } from './state.js?v=20261212_sil';
-import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_tap';
+import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_end';
 import { INVESTIGATION_SCENES, MAP_LOCATIONS } from './data/mapData.js?v=20261212_sil2';
 import {
   CODEX_CATEGORIES,
@@ -18,7 +18,7 @@ import {
   initEpisodeStore
 } from './data/episodeStore.js?v=20261212_0332';
 
-export const CODE_BUILD_ID = '20261212_1415';
+export const CODE_BUILD_ID = '20261212_1425';
 const STORAGE_KEY = 'mystery_novel_author_data_v1';
 const STAT_FIELDS = [
   { id: 'magic', label: '마법' },

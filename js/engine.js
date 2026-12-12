@@ -3,7 +3,7 @@
  */
 
 import { state } from './state.js?v=20261212_sil';
-import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_tap';
+import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_end';
 import { INVESTIGATION_SCENES, MAP_LOCATIONS } from './data/mapData.js?v=20261212_sil2';
 import { CODEX_DATA, INVENTORY_ITEMS } from './data/codexData.js?v=20261212_ev5';
 import { loadEpisodeToLive } from './data/episodeStore.js?v=20261212_0332';
@@ -12,7 +12,7 @@ import { getActiveMapSet } from './data/mapSets.js?v=20261212_prologue';
 import { maybeShowInvestigationTutorial, maybeShowPocketTutorial, maybeShowMapTutorial, maybeShowMapPanelTutorial, maybeShowMemoTutorial, maybeShowStatsTutorial } from './investigationTutorial.js?v=20261212_inv';
 import { HexAlchemyBoard } from './alchemyBoard.js?v=20261128_2205';
 import { playGameStart } from './gameStartSfx.js?v=20261212_quiet';
-import { openShopSequence, openChaseSequence } from './storyEvents.js?v=20261212_ev3';
+import { openShopSequence, openChaseSequence } from './storyEvents.js?v=20261212_swirl';
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
   '&': '&amp;',
@@ -593,6 +593,11 @@ export class GameEngine {
         }
         return;
       }
+      // [엔딩포털] : 여기까지 읽으면 포털 그림과 함께 '재미있게 플레이하셨나요?' 창을 띄운다.
+      if (/^\[엔딩포털\]$/.test(t)) {
+        html += '<div class="story-ending-portal-marker" data-ending-portal aria-hidden="true"></div>';
+        return;
+      }
       html += this.parseStoryParagraph(p, idx, node.id);
     });
 
@@ -804,6 +809,17 @@ export class GameEngine {
     this.bindStoryFx(contentContainer);
     this.bindSceneTransitions(contentContainer);
     this.bindStoryEvents(contentContainer);
+    this._endingPortalObs?.disconnect();
+    const endingMarker = contentContainer.querySelector('[data-ending-portal]');
+    if (endingMarker && 'IntersectionObserver' in window) {
+      this._endingPortalObs = new IntersectionObserver((entries) => {
+        if (!entries.some((en) => en.isIntersecting)) return;
+        if (endingMarker.closest('.is-event-hidden, .is-scene-hidden') || document.querySelector('.oparts-shop, .chase-view')) return;
+        this._endingPortalObs.disconnect();
+        setTimeout(() => window.app?.openPortalConfirm?.({ ending: true }), 900);
+      }, { threshold: 0 });
+      this._endingPortalObs.observe(endingMarker);
+    }
     this.bindBlackoutMarkers(contentContainer);
 
     const hubActionBtns = contentContainer.querySelectorAll('[data-hub-action]');

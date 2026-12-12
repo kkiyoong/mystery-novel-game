@@ -31,7 +31,7 @@ export function openShopSequence({ lines = [], callText = '「인벤타리움!�
   root.className = 'oparts-shop';
   root.innerHTML = `
     <div class="os-blur"></div>
-    <div class="os-portal"><div class="os-ring"></div><div class="os-core"></div><div class="os-call">${esc(callText)}</div></div>
+    <div class="os-portal"><img class="os-swirl" src="assets/images/story/portal_swirl.png" alt="" draggable="false"><div class="os-call">${esc(callText)}</div></div>
     <div class="os-bubble"></div>
     <img class="os-possum" src="assets/images/home/home_possum.png" alt="">
     <div class="os-cards"></div>
