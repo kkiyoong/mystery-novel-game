@@ -2,7 +2,7 @@
  * Herb Card Codex & Hexagonal Memory Card Game (Solo & VS NPC)
  */
 
-import { state } from './state.js?v=20261212_portal';
+import { state } from './state.js?v=20261212_sil';
 
 export const HERB_CARDS = [
   {

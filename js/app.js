@@ -2,16 +2,16 @@
  * Main Application Controller
  */
 
-import { state, NEW_GAME_NODE_ID } from './state.js?v=20261212_portal';
-import { GameEngine } from './engine.js?v=20261212_foot';
-import { RotaryWheel } from './wheel.js?v=20261212_portal';
+import { state, NEW_GAME_NODE_ID } from './state.js?v=20261212_sil';
+import { GameEngine } from './engine.js?v=20261212_ev5';
+import { RotaryWheel } from './wheel.js?v=20261212_inv';
 import { HexBoard } from './hexBoard.js?v=20261121_1900';
 import { MemoBoard } from './memoBoard.js?v=20261212_0245';
 import { IsometricMap, MAP_TILES } from './isometricMap.js?v=20261212_letter';
-import { CODEX_CATEGORIES, CODEX_DATA, CLUE_RECIPES } from './data/codexData.js?v=20261212_novaris';
-import { MAP_LOCATIONS, INVESTIGATION_SCENES } from './data/mapData.js?v=20261212_foot2';
-import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_foot2';
-import { onMapPanelOpened, onStatsPanelOpened } from './investigationTutorial.js?v=20261212_portal';
+import { CODEX_CATEGORIES, CODEX_DATA, CLUE_RECIPES } from './data/codexData.js?v=20261212_ev5';
+import { MAP_LOCATIONS, INVESTIGATION_SCENES } from './data/mapData.js?v=20261212_sil2';
+import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_ev5';
+import { onMapPanelOpened, onStatsPanelOpened } from './investigationTutorial.js?v=20261212_inv';
 import { AuthorEditor, applySavedAuthorData } from './authorEditor.js?v=20261212_entr';
 import { initEpisodeStore, loadEpisodeToLive } from './data/episodeStore.js?v=20261212_0332';
 import { SlidingBlockPuzzle, PUZZLE_DEFINITIONS } from './slidingPuzzle.js?v=20261121_1900';
@@ -506,6 +506,18 @@ class App {
       });
     }
 
+    // 제작용: 회차마다 바로가기 버튼 (이야기 데이터의 회차 목록을 그대로 읽어 만듭니다)
+    const jumpsEl = document.getElementById('home-episode-jumps');
+    if (jumpsEl) {
+      jumpsEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-home-episode]');
+        if (!btn) return;
+        e.stopPropagation();
+        this.startEpisode(btn.dataset.homeEpisode);
+      });
+      this.renderHomeEpisodeJumps();
+    }
+
     if (settingsBtn) {
       settingsBtn.addEventListener('click', (e) => {
         e.stopPropagation(); // 바깥 클릭으로 보고 팝업을 바로 닫지 않도록
@@ -526,6 +538,16 @@ class App {
     }
   }
 
+  renderHomeEpisodeJumps() {
+    const listEl = document.querySelector('#home-episode-jumps .home-episode-jumps-list');
+    if (!listEl) return;
+    let n = 0;
+    listEl.innerHTML = Object.entries(STORY_EPISODES || {}).map(([id, ep]) => {
+      const label = ep?.isPrologue ? '' : `제${++n}장 · `;
+      return `<button type="button" class="home-episode-jump" data-home-episode="${escapeHtml(id)}">${escapeHtml(label + (ep?.title || id))}</button>`;
+    }).join('');
+  }
+
   showHomeView() {
     const homeView = document.getElementById('home-view');
     const storyView = document.getElementById('story-view');
@@ -543,6 +565,7 @@ class App {
     state.setMode('home');
     this.renderHomeProgress();
     this.syncPocketAvailability();
+    this.renderHomeEpisodeJumps();
     this.prepareHomeIntro();
   }
 
@@ -1360,7 +1383,37 @@ class App {
     return true;
   }
 
+  /** 포털: 이세계 오파츠 상점(외부 페이지)으로 갈지 묻는다. */
+  openPortalConfirm() {
+    // 포털이 여는 외부 주소 (오파츠 위키 홈페이지). 비어 있으면 '아직 연결되지 않음' 안내만 띄운다.
+    const PORTAL_URL = 'https://kkiyoong.github.io/oopartswiki/';
+    document.querySelector('.portal-confirm')?.remove();
+    const el = document.createElement('div');
+    el.className = 'portal-confirm';
+    el.setAttribute('role', 'dialog');
+    el.innerHTML = `
+      <div class="portal-confirm-box">
+        <div class="portal-confirm-icon">🌀</div>
+        <p class="portal-confirm-text">포털로 이세계 오파츠 상점을 엿볼 수 있어요.<br>이동할까요?</p>
+        <div class="portal-confirm-actions">
+          <button type="button" class="portal-confirm-no">아니오</button>
+          <button type="button" class="portal-confirm-yes">예</button>
+        </div>
+      </div>`;
+    const close = () => el.remove();
+    el.addEventListener('click', (e) => { if (e.target === el) close(); });
+    el.querySelector('.portal-confirm-no').onclick = close;
+    el.querySelector('.portal-confirm-yes').onclick = () => {
+      close();
+      if (PORTAL_URL) window.open(PORTAL_URL, '_blank', 'noopener');
+      else this.engine?.showToast?.('포털이 아직 연결되지 않았어요.', 'info', '🌀');
+    };
+    document.body.appendChild(el);
+    this.engine?.playAudio?.('click');
+  }
+
   openPocketModal(panelId = 'codex') {
+    if (panelId === 'portal') { this.openPortalConfirm(); return; }
     const modal = document.getElementById('pocket-drawer-modal');
     if (!modal) return;
     if (panelId === 'map' && this.blockMapIfLocked()) return;
@@ -2362,14 +2415,14 @@ class App {
       capLabel.textContent = `${items.length} / ${totalSlots}`;
     }
     const headingEl = document.querySelector('#panel-inventory .inventory-heading');
-    if (headingEl) headingEl.textContent = state.isFeatureUnlocked('inventory_portal') ? '주머니 인벤토리' : '주머니';
+    if (headingEl) headingEl.textContent = state.isFeatureUnlocked('inventory_portal') ? '인벤토리' : '주머니';
     const moneyEl = document.getElementById('inventory-money');
     if (moneyEl) {
       const money = state.getMoney();
       moneyEl.innerHTML = `
         <span class="inventory-money-title">💰 돈</span>
         <span class="inventory-money-coins">
-          <span class="coin coin-gold">${money.gold}<small>골드</small></span>
+          <span class="coin coin-gold">${money.gold}<small>실</small></span>
         </span>`;
     }
 

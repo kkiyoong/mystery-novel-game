@@ -21,7 +21,7 @@ export const FEATURE_LOCKS = {
   pocket_map: true,    // 지도
   pocket_stats: true,  // 스탯
   pocket_cards: true,  // 약초 카드
-  inventory_portal: true // '주머니' 메뉴 이름이 '주머니 인벤토리'로 바뀜 (입학식 뒤 포랫과 계약)
+  inventory_portal: true // '주머니' 메뉴 이름이 '인벤토리'로 바뀜 (입학식 뒤 포랫과 계약)
 };
 
 /** 본문 태그에서 쓰는 한글 이름 → 기능 키 */

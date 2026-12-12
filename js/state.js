@@ -2,7 +2,7 @@
  * Centralized Game State Manager with localStorage Persistence
  */
 
-import { FEATURE_LOCKS, FEATURE_ALIASES } from './data/featureLocks.js?v=20261212_portal';
+import { FEATURE_LOCKS, FEATURE_ALIASES } from './data/featureLocks.js?v=20261212_inv';
 
 const STORAGE_KEY = 'mystery_novel_game_state_v1';
 
@@ -40,7 +40,7 @@ const DEFAULT_STATE = {
   },
   // 새 게임은 빈 주머니로 시작합니다. (예전 시작 아이템: 손전등 item_inquisitor_badge)
   inventory: [],
-  // 주머니의 돈 (단위는 골드 하나)
+  // 주머니의 돈 (단위는 실 하나, 저장 값 이름은 gold)
   money: { gold: 0 },
   unlockedCodex: {},
   unlockedTileRecords: {},

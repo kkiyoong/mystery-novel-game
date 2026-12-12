@@ -6,9 +6,9 @@
  * - 회차를 바꾸면 해당 회차의 복사본이 live 로 교체되어, 다른 회차 데이터는 절대 덮어쓰이지 않습니다.
  * - 이야기 본문(STORY_NODES)은 node.episodeId 로 이미 회차별로 분리되어 있습니다.
  */
-import { MAP_LOCATIONS, INVESTIGATION_SCENES, EPISODE_DATA } from './mapData.js?v=20261212_foot2';
-import { CODEX_DATA } from './codexData.js?v=20261212_novaris';
-import { STORY_EPISODES } from './storyData.js?v=20261212_foot2';
+import { MAP_LOCATIONS, INVESTIGATION_SCENES, EPISODE_DATA } from './mapData.js?v=20261212_sil2';
+import { CODEX_DATA } from './codexData.js?v=20261212_ev5';
+import { STORY_EPISODES } from './storyData.js?v=20261212_ev5';
 import { MAP_TILES } from '../isometricMap.js?v=20261212_letter';
 
 const clone = (value) => JSON.parse(JSON.stringify(value));

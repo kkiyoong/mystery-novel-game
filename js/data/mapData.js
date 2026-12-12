@@ -32,7 +32,7 @@ export const MAP_LOCATIONS = [
     "unlocked": false,
     "requiredFlag": "elena_clue_clocktower",
     "unlockHint": "엘레나에게 침입자의 행방을 물어보면 이동할 수 있습니다.",
-    "hasInvestigation": true,
+    "hasInvestigation": false,
     "description": "12시 정각에 멈춰선 아카데미의 대시계탑. 짙은 안개 속에서 수상한 불빛이 목격되었습니다."
   },
   {
@@ -1268,13 +1268,13 @@ export const EPISODE_DATA = {
               },
               "robe": {
                 "speaker": "폴",
-                "text": "폴: “흐음. 노바리스 아카데미 말이지. 마법사로는 안 보이는데 말이야.”\n레이든: “저도 얼떨결에 들어간 거라…. 가격은 어느정도 하나요?”\n폴: “100골드.”\n레이든: “네? 교복이 그만큼이나 한다고요?” (전재산 보다 비싸네….)\n폴: “…비싸다면 중고 물품도 있다.”\n레이든: “…! 그건 얼마 정도 하나요?”\n폴: “흐음…” (레이든의 주머니를 유심히 쳐다본다.) “75골드.”\n레이든: “네? 중고도 그만큼이나 비싸요?” (용돈 전부잖아!)\n폴: “여기 근처에서 제일 쌀 거다. 마법 관련 물품은 뭐든 비싸다고.”\n레이든: “…어쩔 수 없지. 살게요.”\n폴: “후회하지 않을 거다.”\n폴: “덤으로 이것도 가져가라. 마법사의 필수품, 메모장이다. 보고 들은 건 죄다 여기 적어 두라고.”",
+                "text": "폴: “흐음. 노바리스 아카데미 말이지. 마법사로는 안 보이는데 말이야.”\n레이든: “저도 얼떨결에 들어간 거라…. 가격은 어느정도 하나요?”\n폴: “450실.”\n레이든: “네? 교복이 그만큼이나 한다고요?” (전재산 보다 비싸네….)\n폴: “…비싸다면 중고 물품도 있다.”\n레이든: “…! 그건 얼마 정도 하나요?”\n폴: “흐음…” (레이든의 주머니를 유심히 쳐다본다.) “250실.”\n레이든: “네? 중고도 그만큼이나 비싸요?” (용돈 전부잖아!)\n폴: “여기 근처에서 제일 쌀 거다. 마법 관련 물품은 뭐든 비싸다고.”\n레이든: “…어쩔 수 없지. 살게요.”\n폴: “후회하지 않을 거다.”\n폴: “덤으로 이것도 가져가라. 마법사의 필수품, 메모장이다. 보고 들은 건 죄다 여기 적어 두라고.”",
                 "options": [
                   {
                     "text": "메모장을 펼쳐 본다.",
                     "nextNode": "thanks",
                     "moneyDelta": {
-                      "gold": -75
+                      "gold": -250
                     },
                     "unlockFeature": "메모",
                     "openPocketPanel": "codex",
@@ -1554,7 +1554,7 @@ export const EPISODE_DATA = {
         "unlocked": false,
         "requiredFlag": "elena_clue_clocktower",
         "unlockHint": "엘레나에게 침입자의 행방을 물어보면 이동할 수 있습니다.",
-        "hasInvestigation": true,
+        "hasInvestigation": false,
         "description": "12시 정각에 멈춰선 아카데미의 대시계탑. 짙은 안개 속에서 수상한 불빛이 목격되었습니다."
       },
       {
@@ -2564,7 +2564,7 @@ export const EPISODE_DATA = {
         "unlocked": false,
         "requiredFlag": "elena_clue_clocktower",
         "unlockHint": "엘레나에게 침입자의 행방을 물어보면 이동할 수 있습니다.",
-        "hasInvestigation": true,
+        "hasInvestigation": false,
         "description": "12시 정각에 멈춰선 아카데미의 대시계탑. 짙은 안개 속에서 수상한 불빛이 목격되었습니다."
       },
       {
@@ -3646,7 +3646,7 @@ export const EPISODE_DATA = {
         "unlocked": false,
         "requiredFlag": "elena_clue_clocktower",
         "unlockHint": "엘레나에게 침입자의 행방을 물어보면 이동할 수 있습니다.",
-        "hasInvestigation": true,
+        "hasInvestigation": false,
         "description": "12시 정각에 멈춰선 아카데미의 대시계탑. 짙은 안개 속에서 수상한 불빛이 목격되었습니다."
       },
       {
@@ -4751,7 +4751,7 @@ export const EPISODE_DATA = {
         "unlocked": false,
         "requiredFlag": "elena_clue_clocktower",
         "unlockHint": "엘레나에게 침입자의 행방을 물어보면 이동할 수 있습니다.",
-        "hasInvestigation": true,
+        "hasInvestigation": false,
         "description": "12시 정각에 멈춰선 아카데미의 대시계탑. 짙은 안개 속에서 수상한 불빛이 목격되었습니다."
       },
       {
@@ -5791,7 +5791,7 @@ export const EPISODE_DATA = {
         "unlocked": false,
         "requiredFlag": "elena_clue_clocktower",
         "unlockHint": "엘레나에게 침입자의 행방을 물어보면 이동할 수 있습니다.",
-        "hasInvestigation": true,
+        "hasInvestigation": false,
         "description": "12시 정각에 멈춰선 아카데미의 대시계탑. 짙은 안개 속에서 수상한 불빛이 목격되었습니다."
       },
       {

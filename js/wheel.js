@@ -2,14 +2,15 @@
  * Interactive horizontal dock controller for the bottom pocket menu.
  */
 
-import { state } from './state.js?v=20261212_portal';
+import { state } from './state.js?v=20261212_sil';
 
 export const POCKET_ITEMS = [
   { id: 'codex', label: '메모', icon: '📖', subtitle: '단서 및 인물 도감' },
   { id: 'map', label: '지도', icon: '🗺️', subtitle: '전도 & 이동' },
   { id: 'inventory', label: '주머니', icon: '🎒', subtitle: '소지품' },
   { id: 'stats', label: '스탯', icon: '📊', subtitle: '능력치 & 상태' },
-  { id: 'cards', label: '카드', icon: '🃏', subtitle: '약초 카드 도감 & 게임' }
+  { id: 'cards', label: '카드', icon: '🃏', subtitle: '약초 카드 도감 & 게임' },
+  { id: 'portal', label: '포털', icon: '🌀', subtitle: '이세계 오파츠 상점' }
 ];
 
 export class RotaryWheel {
@@ -31,12 +32,15 @@ export class RotaryWheel {
   getVisibleItems() {
     return POCKET_ITEMS.filter((item) =>
       (item.id !== 'cards' || state.hasCardTab()) &&
-      // 메뉴별 미해금 잠금 (data/featureLocks.js 의 pocket_메뉴id)
-      state.isFeatureUnlocked(`pocket_${item.id}`)
+      // 포털은 포랫과 계약한 뒤(주머니 인벤토리 해금)부터 보인다.
+      (item.id === 'portal'
+        ? state.isFeatureUnlocked('inventory_portal')
+        // 메뉴별 미해금 잠금 (data/featureLocks.js 의 pocket_메뉴id)
+        : state.isFeatureUnlocked(`pocket_${item.id}`))
     ).map((item) => (
-      // 포랫과 계약한 뒤에는 '주머니'가 '주머니 인벤토리'가 된다.
+      // 포랫과 계약한 뒤에는 '주머니'가 '인벤토리'가 된다.
       item.id === 'inventory' && state.isFeatureUnlocked('inventory_portal')
-        ? { ...item, label: '주머니 인벤토리' }
+        ? { ...item, label: '인벤토리' }
         : item
     ));
   }

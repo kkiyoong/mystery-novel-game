@@ -1,5 +1,5 @@
-import { state } from './state.js?v=20261212_portal';
-import { CODEX_DATA } from './data/codexData.js?v=20261212_novaris';
+import { state } from './state.js?v=20261212_sil';
+import { CODEX_DATA } from './data/codexData.js?v=20261212_ev5';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 

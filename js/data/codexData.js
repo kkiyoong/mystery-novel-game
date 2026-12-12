@@ -457,6 +457,37 @@ export const CODEX_DATA = [
     "keywords": [
       "어머니"
     ]
+  },
+  {
+    "id": "clue_topic_black_magic",
+    "category": "clue",
+    "role": "keyword",
+    "title": "흑마법?",
+    "icon": "🌑",
+    "summary": "쥴리아가 보라색 불길에 휩싸였다. 포랫은 학교 안에 흑마법사가 있다고 했다.",
+    "description": "쥴리아가 보라색 불길에 휩싸였다. 포랫은 학교 안에 흑마법사가 있다고 했다.",
+    "keywords": [
+      "흑마법"
+    ],
+    "relatedEpisode": "ep3",
+    "unlockedByDefault": false,
+    "subClues": [],
+    "subItems": [
+      {
+        "id": "clue_burnt_cloth",
+        "label": "그을린 천 조각",
+        "sub": "세부 타일",
+        "desc": "식당 뒤편에서 주운 검게 그을린 천 조각. 처음 보는 문양이 희미하게 새겨져 있다.",
+        "records": [
+          {
+            "id": "rec_burnt_cloth",
+            "title": "발견",
+            "text": "식당 뒤편에서 주운 검게 그을린 천 조각. 처음 보는 문양이 희미하게 새겨져 있다."
+          }
+        ],
+        "unlockedByDefault": true
+      }
+    ]
   }
 ];
 

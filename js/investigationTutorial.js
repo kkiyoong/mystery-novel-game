@@ -7,7 +7,7 @@
  * 본 기록은 진행 데이터(state 의 플래그 tutorial_investigation_done)에 남고, "새로 시작하기" 하면 다시 나옵니다.
  * 다시 보고 싶으면 콘솔에서 state.setFlag('tutorial_investigation_done', false)
  */
-import { state } from './state.js?v=20261212_portal';
+import { state } from './state.js?v=20261212_sil';
 
 const DONE_FLAG = 'tutorial_investigation_done';
 
@@ -175,7 +175,7 @@ const STATS_STEPS = [
   },
   {
     target: () => document.querySelector('.wheel-item[data-id="inventory"]'),
-    text: '<b>주머니 인벤토리</b>에는<br>포털로 보관한 아이템이 들어가요.'
+    text: '<b>인벤토리</b>에는<br>포털로 보관한 아이템이 들어가요.'
   },
   {
     target: () => document.getElementById('pocket-handle'),

@@ -2,16 +2,17 @@
  * Narrative Branching Engine & Layton-Style Investigation Controller
  */
 
-import { state } from './state.js?v=20261212_portal';
-import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_foot2';
-import { INVESTIGATION_SCENES, MAP_LOCATIONS } from './data/mapData.js?v=20261212_foot2';
-import { CODEX_DATA, INVENTORY_ITEMS } from './data/codexData.js?v=20261212_novaris';
+import { state } from './state.js?v=20261212_sil';
+import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_ev5';
+import { INVESTIGATION_SCENES, MAP_LOCATIONS } from './data/mapData.js?v=20261212_sil2';
+import { CODEX_DATA, INVENTORY_ITEMS } from './data/codexData.js?v=20261212_ev5';
 import { loadEpisodeToLive } from './data/episodeStore.js?v=20261212_0332';
 import { playChapterTransition, chapterLabelFor } from './chapterTransition.js?v=20261212_possum2';
 import { getActiveMapSet } from './data/mapSets.js?v=20261212_prologue';
-import { maybeShowInvestigationTutorial, maybeShowPocketTutorial, maybeShowMapTutorial, maybeShowMapPanelTutorial, maybeShowMemoTutorial, maybeShowStatsTutorial } from './investigationTutorial.js?v=20261212_portal';
+import { maybeShowInvestigationTutorial, maybeShowPocketTutorial, maybeShowMapTutorial, maybeShowMapPanelTutorial, maybeShowMemoTutorial, maybeShowStatsTutorial } from './investigationTutorial.js?v=20261212_inv';
 import { HexAlchemyBoard } from './alchemyBoard.js?v=20261128_2205';
 import { playGameStart } from './gameStartSfx.js?v=20261212_quiet';
+import { openShopSequence, openChaseSequence } from './storyEvents.js?v=20261212_ev3';
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
   '&': '&amp;',
@@ -553,11 +554,33 @@ export class GameEngine {
 
     // [장면전환: …] ~ [/장면전환] 사이의 줄은 본문 대신 전환 연출 화면에 차례로 띄운다.
     let sceneSeq = null;
+    let storyEv = null;
     node.paragraphs.forEach((p, idx) => {
       const t = String(p ?? '').trim();
       const open = t.match(/^\[(?:장면전환|손전등)\s*:\s*(.+?)\]$/);
       if (open && !sceneSeq) {
         sceneSeq = { opts: open[1].split('|').map((x) => x.trim()), lines: [] };
+        return;
+      }
+      // [오파츠상점: 버튼] ~ [/오파츠상점], [추격: 버튼] ~ [/추격] : 버튼을 누르면 전용 연출 화면에서 보여 준다.
+      const evOpen = !sceneSeq && !storyEv && t.match(/^\[(오파츠상점|추격)\s*:\s*(.+?)\]$/);
+      if (evOpen) {
+        storyEv = { kind: evOpen[1] === '추격' ? 'chase' : 'shop', label: evOpen[2], lines: [], idx };
+        return;
+      }
+      if (storyEv) {
+        if (/^\[\/(?:오파츠상점|추격)\]$/.test(t)) {
+          const key = `ev_${node.id}_${storyEv.idx}`;
+          const done = Boolean(state.getFlag && state.getFlag(key));
+          const data = escapeHtml(JSON.stringify({ kind: storyEv.kind, label: storyEv.label, lines: storyEv.lines }));
+          const icon = storyEv.kind === 'chase' ? '👣' : '🌀';
+          html += `<div class="story-event-marker${done ? ' is-done' : ''}" data-story-event="${storyEv.kind}" data-event-key="${escapeHtml(key)}" data-event-data="${data}">
+            <button type="button" class="story-event-btn"><span class="seb-icon">${icon}</span><span class="seb-label">${escapeHtml(storyEv.label)}</span><span class="seb-sub">${done ? '다시 보기' : '탭하기'}</span></button>
+          </div>`;
+          storyEv = null;
+        } else if (t) {
+          storyEv.lines.push(t);
+        }
         return;
       }
       if (sceneSeq) {
@@ -778,7 +801,9 @@ export class GameEngine {
 
     contentContainer.innerHTML = html;
     this.bindFeatureUnlockMarkers(contentContainer);
+    this.bindStoryFx(contentContainer);
     this.bindSceneTransitions(contentContainer);
+    this.bindStoryEvents(contentContainer);
     this.bindBlackoutMarkers(contentContainer);
 
     const hubActionBtns = contentContainer.querySelectorAll('[data-hub-action]');
@@ -1617,7 +1642,7 @@ export class GameEngine {
       // 주머니는 '받은 상태'도 함께 켜야 손잡이가 나타납니다.
       if (isPocket) state.setHasPocket(true);
       if (wasNew && ['인벤토리', '주머니 인벤토리'].includes(featureName)) {
-        this.showToast?.('주머니가 [주머니 인벤토리]가 되었습니다!', 'success', '🎒');
+        this.showToast?.('주머니가 [인벤토리]가 되었습니다!', 'success', '🎒');
         this.playAudio?.('itemPickup');
       } else if (wasNew) {
         this.showToast?.(`${featureName === '스탯' ? '상태창' : featureName}${this.getKoreanPostposition(featureName === '스탯' ? '상태창' : featureName, '이', '가')} 열렸습니다!`, 'success', '🎒');
@@ -1787,7 +1812,129 @@ export class GameEngine {
       }
       timer = setTimeout(typeNext, 400);
     };
-    timer = setTimeout(begin, 100);
+    // 장면이 바뀌며 화면이 맨 위로 올라가는 동안에는 시작하지 않는다. (끝부분이 잠깐 보였다고 바로 타이핑·암전이 시작되지 않게)
+    timer = setTimeout(begin, typeLast > 0 ? 1200 : 100);
+  }
+
+  /** [화면효과: …] 줄: 화면에 들어오면 고정 덧씌움 화면(어둠 · 보라 불꽃 · 연기 후 걷힘)을 바꾼다. */
+  bindStoryFx(container) {
+    let layer = document.getElementById('story-fx-layer');
+    if (!layer) {
+      layer = document.createElement('div');
+      layer.id = 'story-fx-layer';
+      layer.setAttribute('aria-hidden', 'true');
+      layer.innerHTML = '<div class="fx-flash"></div><div class="fx-flames"></div>';
+      document.body.appendChild(layer);
+    }
+    const set = (fx) => {
+      layer.className = '';
+      void layer.offsetWidth;
+      if (fx === '어둠') layer.className = 'is-dark';
+      else if (fx === '보라불꽃') layer.className = 'is-purple';
+      else if (fx === '끝') layer.className = 'is-clearing';
+    };
+    set('');
+    if (this._storyFxScroll) window.removeEventListener('scroll', this._storyFxScroll);
+    const markers = [...(container?.querySelectorAll('[data-story-fx]') || [])];
+    if (!markers.length) { this._storyFxScroll = null; return; }
+    // 화면 아래 30% 선을 지난 마지막 표시를 기준으로 효과를 정한다. (빠르게 지나쳐도, 숨김이 풀려도 순서대로 맞춰진다)
+    let current = '';
+    const update = () => {
+      const line = window.innerHeight * 0.7;
+      let fx = '';
+      for (const m of markers) {
+        if (!m.offsetParent) continue;
+        if (m.getBoundingClientRect().top < line) fx = m.dataset.storyFx;
+      }
+      if (fx !== current) { current = fx; set(fx); }
+    };
+    let ticking = false;
+    this._storyFxScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => { ticking = false; update(); });
+    };
+    window.addEventListener('scroll', this._storyFxScroll, { passive: true });
+    setTimeout(update, 300);
+  }
+
+  /** [오파츠상점] · [추격] 버튼: 아직 안 본 첫 버튼 뒤 본문은 숨겨 두고, 연출을 끝내면 이어서 보여 준다. */
+  bindStoryEvents(container) {
+    const markers = [...(container?.querySelectorAll('[data-story-event]') || [])];
+    if (!markers.length) return;
+    const gate = markers.find((m) => !m.classList.contains('is-done'));
+    const hidden = [];
+    if (gate) {
+      let node = gate;
+      while (node && node !== container) {
+        let next = node.nextElementSibling;
+        while (next) {
+          if (!next.classList.contains('is-event-hidden')) { next.classList.add('is-event-hidden'); hidden.push(next); }
+          next = next.nextElementSibling;
+        }
+        node = node.parentElement;
+      }
+    }
+    const play = (marker) => (this.soundEnabled === false ? undefined : (t) => this.playAudio(t));
+    markers.forEach((marker) => {
+      const btn = marker.querySelector('.story-event-btn');
+      if (!btn || btn.dataset.bound) return;
+      btn.dataset.bound = '1';
+      btn.addEventListener('click', () => {
+        let data = null;
+        try { data = JSON.parse(marker.dataset.eventData || '{}'); } catch (e) { data = {}; }
+        const finish = () => {
+          const first = !marker.classList.contains('is-done');
+          state.setFlag(marker.dataset.eventKey, true);
+          marker.classList.add('is-done');
+          const sub = marker.querySelector('.seb-sub');
+          if (sub) sub.textContent = '다시 보기';
+          if (first) {
+            container.querySelectorAll('.is-event-hidden').forEach((el) => el.classList.remove('is-event-hidden'));
+            this.bindStoryEvents(container);
+            setTimeout(() => marker.nextElementSibling?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+          }
+        };
+        if (data.kind === 'chase') {
+          const scenes = (data.lines || []).map((l) => l.match(/^\[장면\s*:\s*(.+)\]$/)).filter(Boolean).map((m) => {
+            const parts = m[1].split('|').map((x) => x.trim());
+            const ci = parts.findIndex((x) => /^단서\s*:/.test(x));
+            const clue = ci >= 0 ? { id: parts[ci].replace(/^단서\s*:\s*/, ''), title: parts[ci + 1] || '', summary: parts[ci + 2] || '', icon: parts[ci + 3] || '🧵' } : null;
+            return { image: parts[0], text: ci === 1 ? '' : parts[1] || '', clue };
+          });
+          openChaseSequence({
+            scenes,
+            playAudio: play(),
+            onClue: (clue) => {
+              if (!clue?.id) return;
+              const known = (CODEX_DATA || []).find((c) => c.id === clue.id);
+              state.unlockCodex(clue.id, known ? {} : { title: clue.title, summary: clue.summary, description: clue.summary, icon: clue.icon, category: 'clue', relatedEpisode: state.getCurrentEpisodeId?.() });
+              this.playAudio('codexUnlock');
+              this.showToast(`[메모] '${clue.title || known?.title}' 단서가 수첩에 등록되었습니다!`, 'success', '🔍');
+            },
+            onDone: finish
+          });
+        } else {
+          const lines = data.lines || [];
+          const pick = lines.map((l) => l.match(/^\[오파츠고르기\s*:\s*(.+)\]$/)).find(Boolean);
+          const pp = pick ? pick[1].split('|').map((x) => x.trim()) : [];
+          openShopSequence({
+            lines,
+            callText: data.label,
+            playAudio: play(),
+            onBuy: (itemId) => {
+              if (!itemId) return;
+              const known = (INVENTORY_ITEMS || []).find((it) => it.id === itemId);
+              if (!state.hasItem?.(itemId)) {
+                state.addItem({ id: itemId, name: known?.name || pp[0], desc: known?.desc || pp[1], icon: known?.icon || pp[2], quantity: 1, type: known?.type || 'item' });
+              }
+              this.showToast(`[${known?.name || pp[0]}] 오파츠를 획득했습니다!`, 'success', pp[2] || '🎁');
+            },
+            onDone: finish
+          });
+        }
+      });
+    });
   }
 
   /** [장면전환] 줄: 그 뒤 본문을 숨겨 두었다가, 줄이 화면에 들어오면 전환 연출과 함께 이어서 보여 준다. */
@@ -1839,7 +1986,7 @@ export class GameEngine {
     const obs = new IntersectionObserver((entries) => {
       if (!entries.some((en) => en.isIntersecting)) return;
       if (document.querySelector('.chapter-transition.is-visible')) { setTimeout(() => { obs.unobserve(marker); obs.observe(marker); }, 400); return; }
-      setTimeout(play, 900);
+      setTimeout(play, 250);
     }, { threshold: 0 });
     obs.observe(marker);
     this._sceneTransitionObservers.push(obs);
@@ -2731,17 +2878,17 @@ export class GameEngine {
       `;
     }
 
-    // 돈: [돈: 75골드 | 부모님께 받은 용돈]  (단위는 골드, 빼려면 -5골드)
+    // 돈: [돈: 250실 | 부모님께 받은 용돈]  (단위는 실, 빼려면 -5실)
     //  처음 읽을 때 한 번만 주머니에 더해집니다.
     const moneyMatch = trimmed.match(/^\[(?:돈|용돈|MONEY)\s*:\s*(.+?)\]$/i);
     if (moneyMatch) {
       const parts = moneyMatch[1].split('|').map((s) => s.trim());
-      const unitKey = { '골드': 'gold' };
+      const unitKey = { '실': 'gold' }; // 저장 값 이름은 그대로 gold
       const delta = {};
       const labelParts = [];
-      for (const m of parts[0].matchAll(/([+-]?\d+)\s*(골드)?/g)) {
+      for (const m of parts[0].matchAll(/([+-]?\d+)\s*(실|골드)?/g)) {
         if (!m[0].trim()) continue;
-        m[2] = '골드';
+        m[2] = '실';
         delta[unitKey[m[2]]] = (delta[unitKey[m[2]]] || 0) + Number(m[1]);
         labelParts.push(`${m[1].replace('+', '')}${m[2]}`);
       }
@@ -2776,6 +2923,12 @@ export class GameEngine {
     // 장면 전환: [장면전환] 한 줄 → 이 줄이 화면에 들어오면 손전등이 켜지는 전환 연출(딸깍 소리)을 보여 주고, 그 뒤 본문을 이어서 보여 줍니다.
     if (/^\[(?:장면전환|손전등)\]$/.test(trimmed)) {
       return '<div class="story-scene-transition-marker" data-scene-transition aria-hidden="true"></div>';
+    }
+
+    // 화면 효과: [화면효과: 어둠 | 보라불꽃 | 끝] — 이 줄이 화면에 들어오면 화면 전체 분위기를 바꾼다.
+    const fxMatch = trimmed.match(/^\[화면효과\s*:\s*(.+?)\]$/);
+    if (fxMatch) {
+      return `<div class="story-fx-marker" data-story-fx="${escapeHtml(fxMatch[1].trim())}" aria-hidden="true"></div>`;
     }
 
     const blackoutMatch = trimmed.match(/^\[(?:암전|BLACKOUT)(?:\s*:\s*(\d+))?\]$/i);
@@ -4935,7 +5088,7 @@ export class GameEngine {
             if (opt.moneyDelta) {
               state.addMoney(opt.moneyDelta);
               const g = Number(opt.moneyDelta.gold) || 0;
-              if (g) this.showToast(g < 0 ? `${-g}골드를 썼습니다.` : `${g}골드가 주머니에 들어왔습니다.`, 'info', '💰');
+              if (g) this.showToast(g < 0 ? `${-g}실을 썼습니다.` : `${g}실이 주머니에 들어왔습니다.`, 'info', '💰');
             }
             if (opt.giveItemId) {
               const item = INVENTORY_ITEMS.find((it) => it.id === opt.giveItemId);
