@@ -35,3 +35,24 @@ export const FEATURE_ALIASES = {
   '인벤토리': 'inventory_portal',
   '주머니 인벤토리': 'inventory_portal'
 };
+
+/** 회차 진행 순서 및 각 회차에서 해금되는 기능 목록 (회차 점프 시 이전 회차 해금 자동 반영) */
+export const EPISODE_UNLOCK_ORDER = [
+  { id: 'prologue', features: ['pocket'] },
+  { id: 'prologue2', features: ['pocket_map', 'pocket_codex'] },
+  { id: 'ep_entrance', features: [] },
+  { id: 'ep_portal', features: ['inventory_portal', 'pocket_stats'] },
+  { id: 'ep1', features: [] },
+  { id: 'ep2', features: [] },
+  { id: 'ep3', features: [] }
+];
+
+export function getFeaturesUnlockedBeforeEpisode(episodeId) {
+  const idx = EPISODE_UNLOCK_ORDER.findIndex((ep) => ep.id === episodeId);
+  if (idx <= 0) return [];
+  const unlocked = [];
+  for (let i = 0; i < idx; i += 1) {
+    unlocked.push(...EPISODE_UNLOCK_ORDER[i].features);
+  }
+  return unlocked;
+}

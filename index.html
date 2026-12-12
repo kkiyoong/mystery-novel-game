@@ -10,8 +10,8 @@
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>아카데미생의 주머니는 이세계 오파츠 상점</title>
-  <link rel="stylesheet" href="css/style.css?v=20261212_end">
-  <link rel="stylesheet" href="css/homeIntro.css?v=20261212_epjump">
+  <link rel="stylesheet" href="css/style.css?v=20261212_2228">
+  <link rel="stylesheet" href="css/homeIntro.css?v=20261212_2258">
   <!-- Web Fonts for Korean story text and interface controls -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -156,11 +156,11 @@
         <div class="home-menu-actions">
           <button type="button" id="btn-home-episode" class="home-thin-btn">
             <span class="thin-btn-icon">📖</span>
-            <span id="home-episode-title">입학 준비</span>
+            <span id="home-episode-title">첫 날</span>
           </button>
 
           <!-- 제작용: 회차별 바로가기 (app.js가 이야기 데이터에서 버튼을 만듭니다) -->
-          <div id="home-episode-jumps" class="home-episode-jumps">
+          <div id="home-episode-jumps" class="home-episode-jumps hidden">
             <div class="home-episode-jumps-label">🛠 회차 바로가기 (제작용)</div>
             <div class="home-episode-jumps-list"></div>
           </div>
@@ -240,6 +240,7 @@
         <!-- Inline Character Portrait & Dialogue Choices Layer -->
         <div id="investigation-portrait-layer" class="investigation-portrait-layer hidden" aria-hidden="true">
           <img id="investigation-portrait-img" class="investigation-portrait-img" src="" alt="" />
+          <img id="investigation-player-portrait-img" class="investigation-portrait-img investigation-player-portrait-img is-dimmed" src="assets/images/portraits/portrait_laiden.png" alt="레이든" />
           <div id="investigation-dialogue-options" class="investigation-dialogue-options"></div>
         </div>
         <!-- Directional Stage Navigation Arrows -->
@@ -731,6 +732,6 @@
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
   <!-- Main ES6 Entry Point -->
-  <script type="module" src="js/app.js?v=20261212_end"></script>
+  <script type="module" src="js/app.js?v=20261212_2258"></script>
 </body>
 </html>

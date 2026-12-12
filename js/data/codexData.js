@@ -431,34 +431,6 @@ export const CODEX_DATA = [
     "unlockedByDefault": true
   },
   {
-    "id": "char_paul",
-    "category": "character",
-    "title": "폴",
-    "icon": "assets/images/portraits/portrait_paul.png",
-    "image": "assets/images/portraits/portrait_paul.png",
-    "summary": "마도구 상점 주인",
-    "description": "마도구 상점의 주인.",
-    "relatedEpisode": "prologue2",
-    "unlockedByDefault": false,
-    "keywords": [
-      "폴"
-    ]
-  },
-  {
-    "id": "char_mother",
-    "category": "character",
-    "title": "어머니",
-    "icon": "assets/images/portraits/portrait_mother.png",
-    "image": "assets/images/portraits/portrait_mother.png",
-    "summary": "레이든의 어머니",
-    "description": "브루크 베이커리를 운영하는 레이든의 어머니.",
-    "relatedEpisode": "prologue2",
-    "unlockedByDefault": false,
-    "keywords": [
-      "어머니"
-    ]
-  },
-  {
     "id": "clue_topic_black_magic",
     "category": "clue",
     "role": "keyword",
@@ -487,6 +459,192 @@ export const CODEX_DATA = [
         ],
         "unlockedByDefault": true
       }
+    ]
+  },
+  {
+    "id": "char_laiden",
+    "category": "character",
+    "title": "프라마",
+    "icon": "👨🏻‍🦰",
+    "summary": "공간 마법학 교수.",
+    "description": "빨간 머리 마법사가 교수였다니.",
+    "relatedEpisode": "",
+    "unlockedByDefault": true,
+    "keywords": [
+      "프라마"
+    ]
+  },
+  {
+    "id": "char_칼릭스",
+    "category": "character",
+    "title": "칼릭스",
+    "icon": "🙎🏼‍♂️",
+    "summary": "수석 입학생",
+    "description": "수석 입학생.\n나의 룸메이트다.",
+    "relatedEpisode": "ep1",
+    "unlockedByDefault": false,
+    "keywords": [
+      "칼릭스"
+    ]
+  },
+  {
+    "id": "char_elena",
+    "category": "character",
+    "title": "에밀리",
+    "icon": "images/elena_avatar.png",
+    "image": "images/elena.png",
+    "summary": "네블라 홀에서 만난 선배.",
+    "description": "네블라 홀에서 마주쳤다.",
+    "relatedEpisode": "ep1",
+    "unlockedByDefault": false,
+    "keywords": [
+      "엘레나",
+      "사서",
+      "도서관"
+    ]
+  },
+  {
+    "id": "char_warden",
+    "category": "character",
+    "title": "사감",
+    "icon": "🧐",
+    "summary": "기숙사 사감",
+    "description": "기숙사를 관리하는 사감. 8층에 대한 이야기가 나오면 단호하게 부정한다.",
+    "relatedEpisode": "ep2",
+    "unlockedByDefault": false,
+    "keywords": [
+      "사감",
+      "기숙사"
+    ]
+  },
+  {
+    "id": "char_lyla",
+    "category": "character",
+    "title": "라일라",
+    "icon": "🌿",
+    "summary": "약초학 연구생",
+    "description": "약초학 강의실에서 만난 학생. 직접 만든 약초 카드로 복습 게임을 즐긴다.",
+    "relatedEpisode": "ep2",
+    "unlockedByDefault": false,
+    "keywords": [
+      "라일라",
+      "약초학"
+    ]
+  },
+  {
+    "id": "char_julia",
+    "category": "character",
+    "title": "쥴리아",
+    "icon": "assets/images/portraits/portrait_julia.png",
+    "image": "assets/images/portraits/portrait_julia.png",
+    "summary": "먼저 밥 먹자고 다가온 신입생.",
+    "description": "어깨까지 오는 검은 머리에 호박색 눈. 약초학 수업을 같이 들었다. 붙임성 좋고 수다스럽다.",
+    "relatedEpisode": "ep3",
+    "unlockedByDefault": false,
+    "keywords": [
+      "쥴리아",
+      "줄리아"
+    ]
+  },
+  {
+    "id": "char_teo",
+    "category": "character",
+    "title": "테오",
+    "icon": "assets/images/portraits/portrait_theo.png",
+    "image": "assets/images/portraits/portrait_theo.png",
+    "summary": "운동을 했다는 신입생.",
+    "description": "단정한 검은 머리와 검은 눈, 햇빛에 그을린 피부. 짧게 승마를 배웠다고 한다. 부잣집 아이인 듯.",
+    "relatedEpisode": "ep3",
+    "unlockedByDefault": false,
+    "keywords": [
+      "테오"
+    ]
+  },
+  {
+    "id": "char_nora",
+    "category": "character",
+    "title": "노라",
+    "icon": "assets/images/portraits/portrait_nora.png",
+    "image": "assets/images/portraits/portrait_nora.png",
+    "summary": "취미가 공부인 신입생.",
+    "description": "양갈래로 땋은 주황 머리, 녹색 눈, 뿔테 안경과 주근깨. 예습하려고 기숙사에 책을 수십 권 들여놓았다.",
+    "relatedEpisode": "ep3",
+    "unlockedByDefault": false,
+    "keywords": [
+      "노라"
+    ]
+  },
+  {
+    "id": "char_sian",
+    "category": "character",
+    "title": "시안 아르젠티스",
+    "icon": "assets/images/portraits/portrait_sian.png",
+    "image": "assets/images/portraits/portrait_sian.png",
+    "summary": "마법 명문가 출신 신입생.",
+    "description": "곱슬거리는 청색 머리와 하얀 눈동자. 마법으로 유명한 아르젠티스 가문 사람이다. 궁금한 건 나중에 뜯어내 볼까.",
+    "relatedEpisode": "ep3",
+    "unlockedByDefault": false,
+    "keywords": [
+      "시안",
+      "아르젠티스"
+    ]
+  },
+  {
+    "id": "char_luka",
+    "category": "character",
+    "title": "루카",
+    "icon": "assets/images/portraits/portrait_luka.png",
+    "image": "assets/images/portraits/portrait_luka.png",
+    "summary": "연금술에 관심 많은 신입생.",
+    "description": "하얀 머리에 붉은 눈. 부모님이 작은 물약 제작 공방을 한다.",
+    "relatedEpisode": "ep3",
+    "unlockedByDefault": false,
+    "keywords": [
+      "루카"
+    ]
+  },
+  {
+    "id": "char_paul",
+    "category": "character",
+    "title": "폴",
+    "icon": "assets/images/portraits/portrait_paul.png",
+    "image": "assets/images/portraits/portrait_paul.png",
+    "summary": "마도구 상점 주인",
+    "description": "마도구 상점의 주인.",
+    "relatedEpisode": "prologue2",
+    "unlockedByDefault": false,
+    "keywords": [
+      "폴"
+    ]
+  },
+  {
+    "id": "char_mother",
+    "category": "character",
+    "title": "어머니",
+    "icon": "assets/images/portraits/portrait_mother.png",
+    "image": "assets/images/portraits/portrait_mother.png",
+    "summary": "레이든의 어머니",
+    "description": "브루크 베이커리를 운영하는 레이든의 어머니.",
+    "relatedEpisode": "prologue2",
+    "unlockedByDefault": false,
+    "keywords": [
+      "어머니"
+    ]
+  },
+  {
+    "id": "char_porat",
+    "category": "character",
+    "title": "포랫",
+    "icon": "assets/images/home/home_possum.png",
+    "image": "assets/images/home/home_possum.png",
+    "summary": "아공간의 주인.",
+    "description": "로브에 봉인되어 있다는 쥐처럼 생긴 존재. 이곳과 □□를 잇는 아공간의 주인이라고 한다. 에너지를 받는 대신 오파츠를 빌려주기로 계약했다.",
+    "relatedEpisode": "ep_portal",
+    "unlockedByDefault": false,
+    "keywords": [
+      "포랫",
+      "주머니쥐",
+      "쥐"
     ]
   }
 ];

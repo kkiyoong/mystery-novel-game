@@ -249,10 +249,15 @@
 .home-view .home-title { margin-bottom: 0; }
 
 /* 최근 진행 카드: 작게 + 눌러서 이어하기 */
+.home-view {
+  --home-glass-alpha: 82%;
+  --home-glass-inner-alpha: 74%;
+}
 .home-view .home-progress-card {
   padding: 12px 14px 10px 16px;
   gap: 8px;
   cursor: pointer;
+  color: var(--text-main);
   transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
 }
 .home-view .home-progress-card:hover {
@@ -265,13 +270,33 @@
   outline-offset: 2px;
 }
 .home-view .progress-card-header { padding-bottom: 6px; }
-.home-view .progress-card-tag { font-size: 12px; }
-.home-view .progress-badge { font-size: 10px; padding: 2px 7px; }
+.home-view .progress-card-tag {
+  font-size: 12px;
+  color: var(--text-main);
+  filter: brightness(1.12);
+}
+.home-view .progress-badge {
+  font-size: 10px;
+  padding: 2px 7px;
+  color: var(--text-main);
+}
 .home-view .progress-card-body { gap: 6px; }
 .home-view .progress-location-box { padding: 6px 10px; gap: 8px; }
-.home-view .location-chip { font-size: 10px; padding: 2px 6px; }
-.home-view .location-name { font-size: 13px; }
-.home-view .progress-summary-box { margin-top: 0; padding: 6px 10px; font-size: 11.5px; }
+.home-view .location-chip {
+  font-size: 10px;
+  padding: 2px 6px;
+  color: var(--text-main);
+}
+.home-view .location-name {
+  font-size: 13px;
+  color: var(--text-main);
+}
+.home-view .progress-summary-box {
+  margin-top: 0;
+  padding: 6px 10px;
+  font-size: 11.5px;
+  color: var(--text-main);
+}
 .home-view .summary-label { display: none; }
 .home-view .summary-text {
   display: -webkit-box;
@@ -279,12 +304,14 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   line-height: 1.45;
+  color: var(--text-main);
 }
 .progress-card-cta {
   text-align: right;
   font-size: 11.5px;
   font-weight: 700;
-  color: var(--accent-primary);
+  color: var(--text-main);
+  filter: brightness(1.12);
   letter-spacing: -0.01em;
 }
 
@@ -315,7 +342,8 @@
 }
 .home-thin-btn:active { transform: scale(0.985); }
 .home-thin-btn .thin-btn-icon { font-size: 13px; line-height: 1; }
-#btn-home-new-game.home-thin-btn { color: var(--text-muted); }
+#btn-home-new-game.home-thin-btn { color: var(--text-main); }
+.home-view .home-sub-btn { color: var(--text-main); }
 
 /* --- 홈 화면에서는 상단바를 접어서 안 보이게 ---
    body.home-active 는 app.js가 홈 화면이 보일 때 붙입니다. 게임 화면에서는 상단바가 그대로 보입니다.

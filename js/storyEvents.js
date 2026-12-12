@@ -117,7 +117,7 @@ export function openShopSequence({ lines = [], callText = '「인벤타리움!�
             ev.stopPropagation();
             buyBtn.remove();
             playAudio?.('itemPickup');
-            onBuy?.(itemId);
+            onBuy?.(itemId, Number(cost) || 0);
             waitingPick = false;
             panel.classList.remove('is-picking');
             cardsEl.classList.add('is-out');

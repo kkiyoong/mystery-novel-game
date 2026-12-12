@@ -32,7 +32,7 @@ const DEFAULT_STATE = {
       knowledge: 4,  // 지식
       perception: 4, // 관찰력
       social: 4,     // 사교력
-      stamina: 85    // 체력
+      stamina: 85    // 줄
     },
     traits: [
       { name: '정확한 계량', desc: '빵집 아들의 필수 스킬' },
@@ -988,7 +988,7 @@ class GameState {
       '지식': 'knowledge', '지력': 'knowledge', 'knowledge': 'knowledge',
       '관찰력': 'perception', '관찰': 'perception', 'perception': 'perception',
       '사교력': 'social', '사교': 'social', '화술': 'social', 'persuasion': 'social', 'social': 'social',
-      '체력': 'stamina', 'stamina': 'stamina'
+      '체력': 'stamina', '줄': 'stamina', 'stamina': 'stamina'
     };
     const key = aliasMap[statName] || statName;
     const player = this.getPlayer();

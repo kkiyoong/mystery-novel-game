@@ -1,14 +1,14 @@
 import { state } from './state.js?v=20261212_sil';
-import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_end';
-import { INVESTIGATION_SCENES, MAP_LOCATIONS } from './data/mapData.js?v=20261212_sil2';
+import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_2236';
+import { INVESTIGATION_SCENES, MAP_LOCATIONS } from './data/mapData.js?v=20261212_2224';
 import {
   CODEX_CATEGORIES,
   CODEX_DATA,
   CLUE_RECIPES,
   INVENTORY_ITEMS
-} from './data/codexData.js?v=20261212_ev5';
+} from './data/codexData.js?v=20261212_2224';
 import { MAP_TILES } from './isometricMap.js?v=20261212_tap2';
-import { EPISODE_DATA } from './data/mapData.js?v=20261212_sil2';
+import { EPISODE_DATA } from './data/mapData.js?v=20261212_2224';
 import {
   syncLiveToEpisode,
   loadEpisodeToLive,
@@ -16,16 +16,16 @@ import {
   importFromEpisode,
   getLiveEpisodeId,
   initEpisodeStore
-} from './data/episodeStore.js?v=20261212_0332';
+} from './data/episodeStore.js?v=20261212_2236';
 
-export const CODE_BUILD_ID = '20261212_1425';
+export const CODE_BUILD_ID = '20261212_2236';
 const STORAGE_KEY = 'mystery_novel_author_data_v1';
 const STAT_FIELDS = [
   { id: 'magic', label: '마법' },
   { id: 'knowledge', label: '지식' },
   { id: 'perception', label: '관찰력' },
   { id: 'social', label: '사교력' },
-  { id: 'stamina', label: '체력' }
+  { id: 'stamina', label: '줄' }
 ];
 const MEMO_CATEGORIES = [
   { id: 'clue', label: '단서' },
@@ -6013,7 +6013,7 @@ export class AuthorEditor {
                             <option value="knowledge" ${statKey === 'knowledge' ? 'selected' : ''}>📚 지식 (Knowledge)</option>
                             <option value="social" ${statKey === 'social' ? 'selected' : ''}>💬 사교력 (Social)</option>
                             <option value="magic" ${statKey === 'magic' ? 'selected' : ''}>✨ 마법 (Magic)</option>
-                            <option value="stamina" ${statKey === 'stamina' ? 'selected' : ''}>⚡ 체력 (Stamina)</option>
+                            <option value="stamina" ${statKey === 'stamina' ? 'selected' : ''}>⚡ 줄 (Stamina)</option>
                           </select>
                           <div style="display: flex; align-items: center; gap: 6px; ${statKey ? '' : 'opacity: 0.4; pointer-events: none;'}">
                             <span style="font-size: 12px; color: #e2e8f0; font-weight: 600;">요구 수치:</span>
@@ -6804,7 +6804,7 @@ export class AuthorEditor {
                               <option value="knowledge" ${statKey === 'knowledge' ? 'selected' : ''}>📚 지식</option>
                               <option value="social" ${statKey === 'social' ? 'selected' : ''}>💬 사교력</option>
                               <option value="magic" ${statKey === 'magic' ? 'selected' : ''}>✨ 마법</option>
-                              <option value="stamina" ${statKey === 'stamina' ? 'selected' : ''}>⚡ 체력</option>
+                              <option value="stamina" ${statKey === 'stamina' ? 'selected' : ''}>⚡ 줄</option>
                             </select>
                             <div style="display: flex; align-items: center; gap: 4px; ${statKey ? '' : 'opacity: 0.4; pointer-events: none;'}">
                               <span style="font-size: 11px; color: #e2e8f0;">수치:</span>

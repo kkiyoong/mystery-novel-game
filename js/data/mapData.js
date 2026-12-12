@@ -496,7 +496,7 @@ export const INVESTIGATION_SCENES = {
         },
         "icon": "🌱",
         "monologue": "정말 못생겼다. 소리도 시끄러워.",
-        "inspectText": "넓적한 잎사귀들이 땅 위로 풍성하게 펼쳐져 있었다. \n잎은 짙은 녹색을 띠고 있었고, 가장자리에는 자잘한 굴곡이 있었다. \n얼핏 보면 흔히 볼 수 있는 평범한 식물과 다를 바 없었다.\n그런데 왠지 뽑고 싶게 생겼다....\n호기심이 생긴 나는 줄기 아랫부분을 잡고 살짝 당겨 보았다.\n“끼이이이이익!”\n“으아악!”\n갑작스러운 비명에 나도 모르게 손을 놓았다.\n귀가 아팠다.\n\n[스탯: 체력 -1 | 만드라고라의 울음 소리에 귀가 다쳤습니다.]\n\n흙이 우수수 쏟아지며 식물 하나가 통째로 뽑혀 나왔다. \n그리고 그 아래로 드러난 것은 놀랍게도 사람의 형상을 닮은 뿌리였다.\n굵은 몸통에 짧은 팔다리까지. 마치 작은 사람이 풀에 매달려 있는 듯한 모습이었다.\n[기록: 만드라고라 | clue_herb_quiz_keyword_1_rec_2 | 못생겼다.]",
+        "inspectText": "넓적한 잎사귀들이 땅 위로 풍성하게 펼쳐져 있었다. \n잎은 짙은 녹색을 띠고 있었고, 가장자리에는 자잘한 굴곡이 있었다. \n얼핏 보면 흔히 볼 수 있는 평범한 식물과 다를 바 없었다.\n그런데 왠지 뽑고 싶게 생겼다....\n호기심이 생긴 나는 줄기 아랫부분을 잡고 살짝 당겨 보았다.\n“끼이이이이익!”\n“으아악!”\n갑작스러운 비명에 나도 모르게 손을 놓았다.\n귀가 아팠다.\n\n[스탯: 줄 -1 | 만드라고라의 울음 소리에 귀가 다쳤습니다.]\n\n흙이 우수수 쏟아지며 식물 하나가 통째로 뽑혀 나왔다. \n그리고 그 아래로 드러난 것은 놀랍게도 사람의 형상을 닮은 뿌리였다.\n굵은 몸통에 짧은 팔다리까지. 마치 작은 사람이 풀에 매달려 있는 듯한 모습이었다.\n[기록: 만드라고라 | clue_herb_quiz_keyword_1_rec_2 | 못생겼다.]",
         "grantsSubItemId": "clue_herb_quiz_keyword_1",
         "grantsRecordId": "clue_herb_quiz_keyword_1_rec_2"
       }
@@ -2017,7 +2017,7 @@ export const EPISODE_DATA = {
             },
             "icon": "🌱",
             "monologue": "정말 못생겼다. 소리도 시끄러워.",
-            "inspectText": "넓적한 잎사귀들이 땅 위로 풍성하게 펼쳐져 있었다. \n잎은 짙은 녹색을 띠고 있었고, 가장자리에는 자잘한 굴곡이 있었다. \n얼핏 보면 흔히 볼 수 있는 평범한 식물과 다를 바 없었다.\n그런데 왠지 뽑고 싶게 생겼다....\n호기심이 생긴 나는 줄기 아랫부분을 잡고 살짝 당겨 보았다.\n“끼이이이이익!”\n“으아악!”\n갑작스러운 비명에 나도 모르게 손을 놓았다.\n귀가 아팠다.\n\n[스탯: 체력 -1 | 만드라고라의 울음 소리에 귀가 다쳤습니다.]\n\n흙이 우수수 쏟아지며 식물 하나가 통째로 뽑혀 나왔다. \n그리고 그 아래로 드러난 것은 놀랍게도 사람의 형상을 닮은 뿌리였다.\n굵은 몸통에 짧은 팔다리까지. 마치 작은 사람이 풀에 매달려 있는 듯한 모습이었다.\n[기록: 만드라고라 | clue_herb_quiz_keyword_1_rec_2 | 못생겼다.]",
+            "inspectText": "넓적한 잎사귀들이 땅 위로 풍성하게 펼쳐져 있었다. \n잎은 짙은 녹색을 띠고 있었고, 가장자리에는 자잘한 굴곡이 있었다. \n얼핏 보면 흔히 볼 수 있는 평범한 식물과 다를 바 없었다.\n그런데 왠지 뽑고 싶게 생겼다....\n호기심이 생긴 나는 줄기 아랫부분을 잡고 살짝 당겨 보았다.\n“끼이이이이익!”\n“으아악!”\n갑작스러운 비명에 나도 모르게 손을 놓았다.\n귀가 아팠다.\n\n[스탯: 줄 -1 | 만드라고라의 울음 소리에 귀가 다쳤습니다.]\n\n흙이 우수수 쏟아지며 식물 하나가 통째로 뽑혀 나왔다. \n그리고 그 아래로 드러난 것은 놀랍게도 사람의 형상을 닮은 뿌리였다.\n굵은 몸통에 짧은 팔다리까지. 마치 작은 사람이 풀에 매달려 있는 듯한 모습이었다.\n[기록: 만드라고라 | clue_herb_quiz_keyword_1_rec_2 | 못생겼다.]",
             "grantsSubItemId": "clue_herb_quiz_keyword_1",
             "grantsRecordId": "clue_herb_quiz_keyword_1_rec_2"
           }
@@ -3027,7 +3027,7 @@ export const EPISODE_DATA = {
             },
             "icon": "🌱",
             "monologue": "정말 못생겼다. 소리도 시끄러워.",
-            "inspectText": "넓적한 잎사귀들이 땅 위로 풍성하게 펼쳐져 있었다. \n잎은 짙은 녹색을 띠고 있었고, 가장자리에는 자잘한 굴곡이 있었다. \n얼핏 보면 흔히 볼 수 있는 평범한 식물과 다를 바 없었다.\n그런데 왠지 뽑고 싶게 생겼다....\n호기심이 생긴 나는 줄기 아랫부분을 잡고 살짝 당겨 보았다.\n“끼이이이이익!”\n“으아악!”\n갑작스러운 비명에 나도 모르게 손을 놓았다.\n귀가 아팠다.\n\n[스탯: 체력 -1 | 만드라고라의 울음 소리에 귀가 다쳤습니다.]\n\n흙이 우수수 쏟아지며 식물 하나가 통째로 뽑혀 나왔다. \n그리고 그 아래로 드러난 것은 놀랍게도 사람의 형상을 닮은 뿌리였다.\n굵은 몸통에 짧은 팔다리까지. 마치 작은 사람이 풀에 매달려 있는 듯한 모습이었다.\n[기록: 만드라고라 | clue_herb_quiz_keyword_1_rec_2 | 못생겼다.]",
+            "inspectText": "넓적한 잎사귀들이 땅 위로 풍성하게 펼쳐져 있었다. \n잎은 짙은 녹색을 띠고 있었고, 가장자리에는 자잘한 굴곡이 있었다. \n얼핏 보면 흔히 볼 수 있는 평범한 식물과 다를 바 없었다.\n그런데 왠지 뽑고 싶게 생겼다....\n호기심이 생긴 나는 줄기 아랫부분을 잡고 살짝 당겨 보았다.\n“끼이이이이익!”\n“으아악!”\n갑작스러운 비명에 나도 모르게 손을 놓았다.\n귀가 아팠다.\n\n[스탯: 줄 -1 | 만드라고라의 울음 소리에 귀가 다쳤습니다.]\n\n흙이 우수수 쏟아지며 식물 하나가 통째로 뽑혀 나왔다. \n그리고 그 아래로 드러난 것은 놀랍게도 사람의 형상을 닮은 뿌리였다.\n굵은 몸통에 짧은 팔다리까지. 마치 작은 사람이 풀에 매달려 있는 듯한 모습이었다.\n[기록: 만드라고라 | clue_herb_quiz_keyword_1_rec_2 | 못생겼다.]",
             "grantsSubItemId": "clue_herb_quiz_keyword_1",
             "grantsRecordId": "clue_herb_quiz_keyword_1_rec_2"
           }
@@ -3893,8 +3893,8 @@ export const EPISODE_DATA = {
             "title": "허름한 노트.",
             "type": "book",
             "coords": {
-              "x": 35,
-              "y": 42
+              "x": 25,
+              "y": 57
             },
             "icon": "📖",
             "monologue": "책 틈에 이상한 노트가 끼여 있네.",
@@ -3924,48 +3924,7 @@ export const EPISODE_DATA = {
         "subtitle": "실험대와 연구 기록을 살펴보세요.",
         "layout": "laboratory",
         "exitStoryNode": "story_1795192473432",
-        "hotspots": [
-          {
-            "id": "hotspot_lab_notes",
-            "title": "실험대 위의 연구 기록",
-            "type": "inspect",
-            "coords": {
-              "x": 74,
-              "y": 78
-            },
-            "icon": "📜",
-            "flag": "inspected_lab_notes",
-            "toast": "연구 기록에서 의식의 흔적을 찾았습니다.",
-            "inspectText": "뱀비늘풀 – 주의! 용비늘풀과 헷갈리지 말 것. 충분히 독성 휘발시켜 사용할 것.\n\n[기록: 뱀비늘풀 | clue_herb_quiz_keyword_6_rec_1 | 독성이 있다.]\n",
-            "monologue": "풀 끝부분을 특히 조심하라고도 적혀 있었다. 겉보기에 위험해 보이진 않는데. 알아서 다행이다.\n\n[스탯: 지식 +1 | 새로운 정보를 습득했다.]\n"
-          },
-          {
-            "id": "hotspot_1795198892580",
-            "title": "보라색 병",
-            "type": "inspect",
-            "coords": {
-              "x": 32,
-              "y": 55
-            },
-            "icon": "🧫",
-            "monologue": "수면제로 쓰이는 건가?\n\n[스탯: 지식+1 | 새로운 정보를 얻었습니다.]\n",
-            "inspectText": "라벨에 이렇게 적혀 있다.\n\n[가운데: **꽃가루에 수면 유도 성분. (학생 취급 금지)**]\n\n",
-            "grantsRecordId": "clue_herb_quiz_keyword_5_rec_3"
-          },
-          {
-            "id": "hotspot_1795198929934",
-            "title": "초록색 병",
-            "type": "inspect",
-            "coords": {
-              "x": 65,
-              "y": 66
-            },
-            "icon": "🧪",
-            "monologue": "살벌하네. 알아서 다행이다.\n\n[스탯: 지식 +1 | 새로운 정보를 얻었습니다.]\n\n",
-            "inspectText": "라벨에 이렇게 적혀 있다.\n\n[가운데: **용량에 따라 1~24시간 이내의 기억 말소. (학생 절대 취급 금지)**]\n\n",
-            "grantsRecordId": "clue_herb_quiz_keyword_8_rec_1"
-          }
-        ],
+        "hotspots": [],
         "bgImage": "assets/images/scenes/bg_lab.webp"
       },
       "loc_nebula": {
@@ -4018,8 +3977,8 @@ export const EPISODE_DATA = {
             "title": "라일라",
             "type": "character",
             "coords": {
-              "x": 46,
-              "y": 65
+              "x": 27,
+              "y": 68
             },
             "icon": "🌿",
             "characterName": "라일라",
@@ -4095,8 +4054,8 @@ export const EPISODE_DATA = {
             "title": "스페도와그",
             "type": "character",
             "coords": {
-              "x": 68,
-              "y": 65
+              "x": 77,
+              "y": 84
             },
             "icon": "🧑🏼‍🎓",
             "characterName": "스페도와그",
@@ -4131,8 +4090,8 @@ export const EPISODE_DATA = {
             "title": "아카데미 중앙 게시판",
             "type": "board",
             "coords": {
-              "x": 75,
-              "y": 45
+              "x": 12,
+              "y": 47
             },
             "icon": "📌",
             "boardSubtitle": "부착된 쪽지와 공고문을 터치하여 상세 내용을 확인하세요.",
@@ -4269,7 +4228,36 @@ export const EPISODE_DATA = {
         "subtitle": "조사 지점을 눌러 단서를 찾거나 인물과 대화해 보세요.",
         "layout": "library",
         "exitStoryNode": "story_1795161633215",
-        "hotspots": []
+        "hotspots": [
+          {
+            "id": "hotspot_stairs_frama",
+            "title": "프라마",
+            "type": "character",
+            "coords": {
+              "x": 50,
+              "y": 62
+            },
+            "icon": "👨🏻‍🦰",
+            "characterName": "프라마",
+            "characterRole": "공간 마법학 교수",
+            "characterId": "char_laiden",
+            "memoId": "char_laiden",
+            "monologue": "",
+            "hideAfterDialogue": true,
+            "dialogueTree": {
+              "start": {
+                "speaker": "프라마",
+                "text": "“야, 꼬맹이. 빵 없냐?”\n“아저씨, 아니 교수님. 여기는 빵집이 아닌데요...”\n“쩝, 그렇지.”\n“그보다 외상값은요? 교수면 돈은 잘 벌지 않나요?”\n“이크, 미안 꼬맹아. 바빠서 이만... 다음에 보자!”",
+                "options": [
+                  {
+                    "text": "대화를 마친다.",
+                    "nextNode": "exit"
+                  }
+                ]
+              }
+            }
+          }
+        ]
       },
       "loc_dormitory": {
         "id": "loc_dormitory",
@@ -4328,8 +4316,8 @@ export const EPISODE_DATA = {
             "title": "칼릭스",
             "type": "character",
             "coords": {
-              "x": 32,
-              "y": 65
+              "x": 79,
+              "y": 59
             },
             "icon": "🙎🏼‍♂️",
             "characterName": "칼릭스",
@@ -4361,8 +4349,8 @@ export const EPISODE_DATA = {
               "talked_calyx_204"
             ],
             "coords": {
-              "x": 68,
-              "y": 74
+              "x": 24,
+              "y": 61
             },
             "icon": "📦",
             "characterName": "선배",
@@ -5214,7 +5202,7 @@ export const EPISODE_DATA = {
             },
             "icon": "🌱",
             "monologue": "정말 못생겼다. 소리도 시끄러워.",
-            "inspectText": "넓적한 잎사귀들이 땅 위로 풍성하게 펼쳐져 있었다. \n잎은 짙은 녹색을 띠고 있었고, 가장자리에는 자잘한 굴곡이 있었다. \n얼핏 보면 흔히 볼 수 있는 평범한 식물과 다를 바 없었다.\n그런데 왠지 뽑고 싶게 생겼다....\n호기심이 생긴 나는 줄기 아랫부분을 잡고 살짝 당겨 보았다.\n“끼이이이이익!”\n“으아악!”\n갑작스러운 비명에 나도 모르게 손을 놓았다.\n귀가 아팠다.\n\n[스탯: 체력 -1 | 만드라고라의 울음 소리에 귀가 다쳤습니다.]\n\n흙이 우수수 쏟아지며 식물 하나가 통째로 뽑혀 나왔다. \n그리고 그 아래로 드러난 것은 놀랍게도 사람의 형상을 닮은 뿌리였다.\n굵은 몸통에 짧은 팔다리까지. 마치 작은 사람이 풀에 매달려 있는 듯한 모습이었다.\n[기록: 만드라고라 | clue_herb_quiz_keyword_1_rec_2 | 못생겼다.]",
+            "inspectText": "넓적한 잎사귀들이 땅 위로 풍성하게 펼쳐져 있었다. \n잎은 짙은 녹색을 띠고 있었고, 가장자리에는 자잘한 굴곡이 있었다. \n얼핏 보면 흔히 볼 수 있는 평범한 식물과 다를 바 없었다.\n그런데 왠지 뽑고 싶게 생겼다....\n호기심이 생긴 나는 줄기 아랫부분을 잡고 살짝 당겨 보았다.\n“끼이이이이익!”\n“으아악!”\n갑작스러운 비명에 나도 모르게 손을 놓았다.\n귀가 아팠다.\n\n[스탯: 줄 -1 | 만드라고라의 울음 소리에 귀가 다쳤습니다.]\n\n흙이 우수수 쏟아지며 식물 하나가 통째로 뽑혀 나왔다. \n그리고 그 아래로 드러난 것은 놀랍게도 사람의 형상을 닮은 뿌리였다.\n굵은 몸통에 짧은 팔다리까지. 마치 작은 사람이 풀에 매달려 있는 듯한 모습이었다.\n[기록: 만드라고라 | clue_herb_quiz_keyword_1_rec_2 | 못생겼다.]",
             "grantsSubItemId": "clue_herb_quiz_keyword_1",
             "grantsRecordId": "clue_herb_quiz_keyword_1_rec_2"
           }
@@ -6717,7 +6705,8 @@ export const EPISODE_DATA = {
         "id": "char_teo",
         "category": "character",
         "title": "테오",
-        "icon": "assets/images/portraits/portrait_unknown.png",
+        "icon": "assets/images/portraits/portrait_theo.png",
+        "image": "assets/images/portraits/portrait_theo.png",
         "summary": "운동을 했다는 신입생.",
         "description": "단정한 검은 머리와 검은 눈, 햇빛에 그을린 피부. 짧게 승마를 배웠다고 한다. 부잣집 아이인 듯.",
         "relatedEpisode": "ep3",
@@ -6730,7 +6719,8 @@ export const EPISODE_DATA = {
         "id": "char_nora",
         "category": "character",
         "title": "노라",
-        "icon": "assets/images/portraits/portrait_unknown.png",
+        "icon": "assets/images/portraits/portrait_nora.png",
+        "image": "assets/images/portraits/portrait_nora.png",
         "summary": "취미가 공부인 신입생.",
         "description": "양갈래로 땋은 주황 머리, 녹색 눈, 뿔테 안경과 주근깨. 예습하려고 기숙사에 책을 수십 권 들여놓았다.",
         "relatedEpisode": "ep3",
@@ -6743,7 +6733,8 @@ export const EPISODE_DATA = {
         "id": "char_sian",
         "category": "character",
         "title": "시안 아르젠티스",
-        "icon": "assets/images/portraits/portrait_unknown.png",
+        "icon": "assets/images/portraits/portrait_sian.png",
+        "image": "assets/images/portraits/portrait_sian.png",
         "summary": "마법 명문가 출신 신입생.",
         "description": "곱슬거리는 청색 머리와 하얀 눈동자. 마법으로 유명한 아르젠티스 가문 사람이다. 궁금한 건 나중에 뜯어내 볼까.",
         "relatedEpisode": "ep3",
@@ -6757,7 +6748,8 @@ export const EPISODE_DATA = {
         "id": "char_luka",
         "category": "character",
         "title": "루카",
-        "icon": "assets/images/portraits/portrait_unknown.png",
+        "icon": "assets/images/portraits/portrait_luka.png",
+        "image": "assets/images/portraits/portrait_luka.png",
         "summary": "연금술에 관심 많은 신입생.",
         "description": "하얀 머리에 붉은 눈. 부모님이 작은 물약 제작 공방을 한다.",
         "relatedEpisode": "ep3",

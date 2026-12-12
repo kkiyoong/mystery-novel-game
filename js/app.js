@@ -3,17 +3,18 @@
  */
 
 import { state, NEW_GAME_NODE_ID } from './state.js?v=20261212_sil';
-import { GameEngine } from './engine.js?v=20261212_end';
+import { GameEngine } from './engine.js?v=20261212_2236';
 import { RotaryWheel } from './wheel.js?v=20261212_inv';
 import { HexBoard } from './hexBoard.js?v=20261121_1900';
-import { MemoBoard } from './memoBoard.js?v=20261212_0245';
+import { MemoBoard } from './memoBoard.js?v=20261212_2224';
 import { IsometricMap, MAP_TILES } from './isometricMap.js?v=20261212_tap2';
-import { CODEX_CATEGORIES, CODEX_DATA, CLUE_RECIPES } from './data/codexData.js?v=20261212_ev5';
-import { MAP_LOCATIONS, INVESTIGATION_SCENES } from './data/mapData.js?v=20261212_sil2';
-import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_end';
+import { CODEX_CATEGORIES, CODEX_DATA, CLUE_RECIPES } from './data/codexData.js?v=20261212_2224';
+import { MAP_LOCATIONS, INVESTIGATION_SCENES } from './data/mapData.js?v=20261212_2224';
+import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_2236';
 import { onMapPanelOpened, onStatsPanelOpened } from './investigationTutorial.js?v=20261212_inv';
-import { AuthorEditor, applySavedAuthorData } from './authorEditor.js?v=20261212_entr';
-import { initEpisodeStore, loadEpisodeToLive } from './data/episodeStore.js?v=20261212_0332';
+import { getFeaturesUnlockedBeforeEpisode } from './data/featureLocks.js?v=20261212_2205';
+import { AuthorEditor, applySavedAuthorData } from './authorEditor.js?v=20261212_2236';
+import { initEpisodeStore, loadEpisodeToLive } from './data/episodeStore.js?v=20261212_2236';
 import { SlidingBlockPuzzle, PUZZLE_DEFINITIONS } from './slidingPuzzle.js?v=20261121_1900';
 import { HerbCardPanel, MemoryCardMatchModal } from './memoryCardGame.js?v=20261121_1900';
 import { HomeBgm } from './bgm.js?v=20261212_bgm3';
@@ -495,7 +496,7 @@ class App {
     // 플레이 가능한 회차 버튼 (지금은 제1화 '수상한 약초학 수업' 시작 장면으로 이동)
     const episodeBtn = document.getElementById('btn-home-episode');
     const episodeTitleEl = document.getElementById('home-episode-title');
-    const homeEpisodeId = 'prologue2'; // 홈 회차 버튼: '입학 준비'로 이동
+    const homeEpisodeId = 'ep2'; // 홈 회차 버튼: '첫 날'로 이동
     if (episodeTitleEl && STORY_EPISODES[homeEpisodeId]?.title) {
       episodeTitleEl.textContent = STORY_EPISODES[homeEpisodeId].title;
     }
@@ -528,11 +529,10 @@ class App {
 
     if (authorBtn) {
       authorBtn.addEventListener('click', () => {
-        if (this.authorEditor) {
-          this.authorEditor.openPortalPasswordModal();
-        } else {
-          const portal = document.getElementById('btn-author-mode');
-          if (portal) portal.click();
+        const PORTAL_URL = 'https://kkiyoong.github.io/oopartswiki/';
+        const win = window.open(PORTAL_URL, '_blank', 'noopener,noreferrer');
+        if (!win) {
+          window.location.href = PORTAL_URL;
         }
       });
     }
@@ -935,6 +935,12 @@ class App {
     }
     // 아이템 · 단서 · 스탯 · 완료 목록은 state 하나로 유지되므로 회차를 바꿔도 초기화되지 않습니다.
     state.setCurrentEpisodeId(episodeId, { fresh: true });
+    // 이전 회차에서 해금된 기능(주머니·지도·메모·인벤토리·스탯 등)을 자동 해금 처리
+    const priorFeatures = getFeaturesUnlockedBeforeEpisode(episodeId);
+    if (priorFeatures.includes('pocket')) {
+      state.setHasPocket?.(true);
+    }
+    priorFeatures.forEach((feat) => state.unlockFeature?.(feat));
     loadEpisodeToLive(episodeId);
     // 회차를 처음부터 시작하면 한 번 대화하고 떠난 인물(hideAfterDialogue)을 다시 장소에 세운다.
     Object.values(INVESTIGATION_SCENES || {}).forEach((scene) => {
@@ -2583,12 +2589,12 @@ class App {
       { key: 'knowledge', label: '지식', icon: '📖', max: 100, desc: '아카데미 교양, 역사, 마도학 및 연금술적 학술 지식.' },
       { key: 'perception', label: '관찰력', icon: '👁️', max: 100, desc: '사소한 불일치, 비밀 틈새 및 숨은 단서를 감지하는 예리함.' },
       { key: 'social', label: '사교력', icon: '🗣️', max: 100, desc: '타인과의 대화, 교섭, 인맥 활용 및 심리 유도 능력.' },
-      { key: 'stamina', label: '체력', icon: '⚡', max: 100, desc: '행동과 탐색, 긴박한 상황을 버텨내는 신체적 기력.' }
+      { key: 'stamina', label: '줄', icon: '⚡', max: 100, desc: '에너지 보유량. 포랫과의 거래에서 화폐처럼 쓰인다.' }
     ];
 
     let html = `
       <div class="profile-card">
-        <div class="profile-avatar">🕵️</div>
+        <div class="profile-avatar"><img src="assets/images/portraits/portrait_laiden.png" alt="${escapeHtml(player.name)}" class="profile-avatar-img" /></div>
         <div class="profile-meta">
           <div class="profile-title-badge">${player.title}</div>
           <h3 class="profile-name">${player.name}</h3>

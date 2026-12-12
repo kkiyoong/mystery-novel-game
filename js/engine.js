@@ -3,16 +3,16 @@
  */
 
 import { state } from './state.js?v=20261212_sil';
-import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_end';
-import { INVESTIGATION_SCENES, MAP_LOCATIONS } from './data/mapData.js?v=20261212_sil2';
-import { CODEX_DATA, INVENTORY_ITEMS } from './data/codexData.js?v=20261212_ev5';
-import { loadEpisodeToLive } from './data/episodeStore.js?v=20261212_0332';
+import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_2236';
+import { INVESTIGATION_SCENES, MAP_LOCATIONS } from './data/mapData.js?v=20261212_2224';
+import { CODEX_DATA, INVENTORY_ITEMS } from './data/codexData.js?v=20261212_2224';
+import { loadEpisodeToLive } from './data/episodeStore.js?v=20261212_2236';
 import { playChapterTransition, chapterLabelFor } from './chapterTransition.js?v=20261212_possum2';
 import { getActiveMapSet } from './data/mapSets.js?v=20261212_prologue';
 import { maybeShowInvestigationTutorial, maybeShowPocketTutorial, maybeShowMapTutorial, maybeShowMapPanelTutorial, maybeShowMemoTutorial, maybeShowStatsTutorial } from './investigationTutorial.js?v=20261212_inv';
 import { HexAlchemyBoard } from './alchemyBoard.js?v=20261128_2205';
 import { playGameStart } from './gameStartSfx.js?v=20261212_quiet';
-import { openShopSequence, openChaseSequence } from './storyEvents.js?v=20261212_swirl';
+import { openShopSequence, openChaseSequence } from './storyEvents.js?v=20261212_2216';
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
   '&': '&amp;',
@@ -812,11 +812,30 @@ export class GameEngine {
     this._endingPortalObs?.disconnect();
     const endingMarker = contentContainer.querySelector('[data-ending-portal]');
     if (endingMarker && 'IntersectionObserver' in window) {
+      let endingTriggered = false;
+      const triggerEndingPortal = () => {
+        if (endingTriggered) return;
+        const pendingTw = [...contentContainer.querySelectorAll('[data-typewriter-paragraph="true"]')]
+          .filter((el) => el.dataset.twCompleted !== 'true');
+        if (pendingTw.length > 0) {
+          pendingTw.forEach((el) => {
+            if (Array.isArray(el._twOnCompleteCallbacks)) {
+              el._twOnCompleteCallbacks.push(triggerEndingPortal);
+            }
+          });
+          return;
+        }
+        endingTriggered = true;
+        this._endingPortalObs?.disconnect();
+        setTimeout(() => {
+          if (document.querySelector('.oparts-shop, .chase-view')) return;
+          window.app?.openPortalConfirm?.({ ending: true });
+        }, 1400);
+      };
       this._endingPortalObs = new IntersectionObserver((entries) => {
         if (!entries.some((en) => en.isIntersecting)) return;
         if (endingMarker.closest('.is-event-hidden, .is-scene-hidden') || document.querySelector('.oparts-shop, .chase-view')) return;
-        this._endingPortalObs.disconnect();
-        setTimeout(() => window.app?.openPortalConfirm?.({ ending: true }), 900);
+        triggerEndingPortal();
       }, { threshold: 0 });
       this._endingPortalObs.observe(endingMarker);
     }
@@ -1938,13 +1957,18 @@ export class GameEngine {
             lines,
             callText: data.label,
             playAudio: play(),
-            onBuy: (itemId) => {
+            onBuy: (itemId, costArg) => {
               if (!itemId) return;
               const known = (INVENTORY_ITEMS || []).find((it) => it.id === itemId);
-              if (!state.hasItem?.(itemId)) {
+              const alreadyHad = Boolean(state.hasItem?.(itemId));
+              if (!alreadyHad) {
                 state.addItem({ id: itemId, name: known?.name || pp[0], desc: known?.desc || pp[1], icon: known?.icon || pp[2], quantity: 1, type: known?.type || 'item' });
               }
-              this.showToast(`[${known?.name || pp[0]}] 오파츠를 획득했습니다!`, 'success', pp[2] || '🎁');
+              const cost = Number(costArg ?? pp[3]) || 0;
+              if (!alreadyHad && cost > 0 && typeof state.modifyStat === 'function') {
+                state.modifyStat('stamina', -cost);
+              }
+              this.showToast(`[${known?.name || pp[0]}] 오파츠를 획득했습니다!${!alreadyHad && cost > 0 ? ` (줄 -${cost})` : ''}`, 'success', pp[2] || '🎁');
             },
             onDone: finish
           });
@@ -2317,7 +2341,7 @@ export class GameEngine {
         '지식': 'knowledge', '지력': 'knowledge', 'knowledge': 'knowledge',
         '관찰력': 'perception', '관찰': 'perception', 'perception': 'perception',
         '사교력': 'social', '사교': 'social', '화술': 'social', 'persuasion': 'social', 'social': 'social',
-        '체력': 'stamina', 'stamina': 'stamina'
+        '체력': 'stamina', '줄': 'stamina', 'stamina': 'stamina'
       };
       const labelMap = {
         'magic': '마법',
@@ -2325,7 +2349,7 @@ export class GameEngine {
         'perception': '관찰력',
         'social': '사교력',
         'persuasion': '사교력',
-        'stamina': '체력'
+        'stamina': '줄'
       };
 
       if (expMatch) {
@@ -3139,7 +3163,7 @@ export class GameEngine {
         '지식': 'knowledge', '지력': 'knowledge', 'knowledge': 'knowledge',
         '관찰력': 'perception', '관찰': 'perception', 'perception': 'perception',
         '사교력': 'social', '사교': 'social', '화술': 'social', 'persuasion': 'social', 'social': 'social',
-        '체력': 'stamina', 'stamina': 'stamina'
+        '체력': 'stamina', '줄': 'stamina', 'stamina': 'stamina'
       };
       const statKey = statMap[rawStat] || rawStat;
       const op = statMatch[2];
@@ -3259,7 +3283,7 @@ export class GameEngine {
       for (const [statKey, reqVal] of Object.entries(condition.stat)) {
         const currentVal = player.stats[statKey] || 0;
         if (currentVal < reqVal) {
-          const statNames = { magic: '마법', knowledge: '지식', perception: '관찰력', social: '사교력', persuasion: '사교력', stamina: '체력' };
+          const statNames = { magic: '마법', knowledge: '지식', perception: '관찰력', social: '사교력', persuasion: '사교력', stamina: '줄' };
           const name = statNames[statKey] || statKey;
           return {
             met: false,
@@ -3300,7 +3324,7 @@ export class GameEngine {
       perception: '관찰력',
       social: '사교력',
       persuasion: '사교력',
-      stamina: '체력'
+      stamina: '줄'
     };
     if (condition.stat && typeof condition.stat === 'object') {
       const parts = [];
@@ -3361,9 +3385,9 @@ export class GameEngine {
       '지식': 'knowledge', '지력': 'knowledge', 'knowledge': 'knowledge',
       '관찰력': 'perception', '관찰': 'perception', 'perception': 'perception',
       '사교력': 'social', '사교': 'social', '화술': 'social', 'persuasion': 'social', 'social': 'social',
-      '체력': 'stamina', 'stamina': 'stamina'
+      '체력': 'stamina', '줄': 'stamina', 'stamina': 'stamina'
     };
-    const statNames = { magic: '마법', knowledge: '지식', perception: '관찰력', social: '사교력', persuasion: '사교력', stamina: '체력' };
+    const statNames = { magic: '마법', knowledge: '지식', perception: '관찰력', social: '사교력', persuasion: '사교력', stamina: '줄' };
     const statIcons = { magic: '✨', knowledge: '📖', perception: '👁️', social: '🗣️', persuasion: '🗣️', stamina: '⚡' };
 
     if (choice.effects) {
@@ -4786,6 +4810,10 @@ export class GameEngine {
     if (raw.includes('jun') || raw.includes('준') || raw.includes('선배')) return 'jun';
     if (raw.includes('lyla') || raw.includes('라일라')) return 'lyla';
     if (raw.includes('prama') || raw.includes('프라마') || raw.includes('프라미')) return 'prama';
+    if (raw.includes('theo') || raw.includes('teo') || raw.includes('테오')) return 'theo';
+    if (raw.includes('nora') || raw.includes('노라')) return 'nora';
+    if (raw.includes('sian') || raw.includes('시안')) return 'sian';
+    if (raw.includes('luka') || raw.includes('루카')) return 'luka';
     return 'unknown';
   }
 
@@ -4960,6 +4988,7 @@ export class GameEngine {
 
     const portraitLayer = document.getElementById('investigation-portrait-layer');
     const portraitImg = document.getElementById('investigation-portrait-img');
+    const playerPortraitImg = document.getElementById('investigation-player-portrait-img');
     const closeBtn = document.getElementById('investigation-dialogue-close');
 
     if (portraitImg) {
@@ -4967,6 +4996,9 @@ export class GameEngine {
       portraitImg.dataset.baseSrc = portraitImg.getAttribute('src') || '';
       portraitImg.alt = hs.characterName || hs.title || '인물';
       portraitImg.classList.remove('is-dimmed');
+    }
+    if (playerPortraitImg) {
+      playerPortraitImg.classList.add('is-dimmed');
     }
     if (portraitLayer) {
       portraitLayer.classList.remove('hidden');
@@ -5025,6 +5057,7 @@ export class GameEngine {
     const badgeEl = document.getElementById('investigation-box-badge');
     const textEl = document.getElementById('investigation-box-text');
     const portraitImg = document.getElementById('investigation-portrait-img');
+    const playerPortraitImg = document.getElementById('investigation-player-portrait-img');
     const optionsContainer = document.getElementById('investigation-dialogue-options');
 
     if (badgeEl) {
@@ -5036,9 +5069,13 @@ export class GameEngine {
       this.bindInlineStoryWidgets?.(textEl);
       textEl.scrollTop = 0;
     }
+    const isPlayerSpeaking = step.speaker === 'player';
+    const isNarration = step.speaker === 'narration';
+    if (playerPortraitImg) {
+      playerPortraitImg.classList.toggle('is-dimmed', !isPlayerSpeaking);
+    }
     if (portraitImg) {
-      const isPlayerSpeaking = step.speaker === 'player' || step.speaker === 'narration';
-      portraitImg.classList.toggle('is-dimmed', isPlayerSpeaking);
+      portraitImg.classList.toggle('is-dimmed', isPlayerSpeaking || isNarration);
       // 대사에 다른 인물 이름이 붙으면(예: "쥴리아: …") 그 인물의 초상화로 잠시 바꾼다.
       const hs = this.currentDialogueHotspot || {};
       if (!portraitImg.dataset.baseSrc) portraitImg.dataset.baseSrc = portraitImg.getAttribute('src') || '';
@@ -5613,6 +5650,7 @@ export class GameEngine {
 
     const portraitLayer = document.getElementById('investigation-portrait-layer');
     const portraitImg = document.getElementById('investigation-portrait-img');
+    const playerPortraitImg = document.getElementById('investigation-player-portrait-img');
     const optionsContainer = document.getElementById('investigation-dialogue-options');
     const closeBtn = document.getElementById('investigation-dialogue-close');
     const badgeEl = document.getElementById('investigation-box-badge');
@@ -5624,6 +5662,9 @@ export class GameEngine {
     }
     if (portraitImg) {
       portraitImg.classList.remove('is-dimmed');
+    }
+    if (playerPortraitImg) {
+      playerPortraitImg.classList.add('is-dimmed');
     }
     if (optionsContainer) {
       optionsContainer.innerHTML = '';
