@@ -987,8 +987,8 @@ export const EPISODE_DATA = {
             "title": "아저씨들",
             "type": "character",
             "coords": {
-              "x": 45,
-              "y": 58
+              "x": 33,
+              "y": 80
             },
             "icon": "🧔",
             "characterName": "아저씨들",
@@ -1720,7 +1720,7 @@ export const EPISODE_DATA = {
               "x": 21,
               "y": 80
             },
-            "icon": "assets/images/portraits/portrait_emily.png",
+            "icon": "images/elena_avatar.png",
             "monologue": "",
             "characterName": "에밀리",
             "characterRole": "네블라 홀에서 만난 선배.",
@@ -1764,7 +1764,7 @@ export const EPISODE_DATA = {
             },
             "memoId": "char_elena",
             "characterId": "char_elena",
-            "image": "assets/images/portraits/portrait_emily.png"
+            "image": "images/elena.png"
           },
           {
             "id": "hotspot_1795194907673",
@@ -2011,8 +2011,8 @@ export const EPISODE_DATA = {
         "id": "char_elena",
         "category": "character",
         "title": "에밀리",
-        "icon": "assets/images/portraits/portrait_emily.png",
-        "image": "assets/images/portraits/portrait_emily.png",
+        "icon": "images/elena_avatar.png",
+        "image": "images/elena.png",
         "summary": "네블라 홀에서 만난 선배.",
         "description": "네블라 홀에서 마주쳤다.",
         "relatedEpisode": "ep1",
@@ -3101,8 +3101,8 @@ export const EPISODE_DATA = {
         "id": "char_elena",
         "category": "character",
         "title": "에밀리",
-        "icon": "assets/images/portraits/portrait_emily.png",
-        "image": "assets/images/portraits/portrait_emily.png",
+        "icon": "images/elena_avatar.png",
+        "image": "images/elena.png",
         "summary": "네블라 홀에서 만난 선배.",
         "description": "네블라 홀에서 마주쳤다.",
         "relatedEpisode": "ep1",

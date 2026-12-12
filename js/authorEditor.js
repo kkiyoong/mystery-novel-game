@@ -1,14 +1,14 @@
 import { state } from './state.js?v=20261212_prologue';
 import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_scroll2';
-import { INVESTIGATION_SCENES, MAP_LOCATIONS } from './data/mapData.js?v=20261212_group';
+import { INVESTIGATION_SCENES, MAP_LOCATIONS } from './data/mapData.js?v=20261212_fix';
 import {
   CODEX_CATEGORIES,
   CODEX_DATA,
   CLUE_RECIPES,
   INVENTORY_ITEMS
-} from './data/codexData.js?v=20261212_scroll';
-import { MAP_TILES } from './isometricMap.js?v=20261212_market';
-import { EPISODE_DATA } from './data/mapData.js?v=20261212_group';
+} from './data/codexData.js?v=20261212_bag';
+import { MAP_TILES } from './isometricMap.js?v=20261212_fix';
+import { EPISODE_DATA } from './data/mapData.js?v=20261212_fix';
 import {
   syncLiveToEpisode,
   loadEpisodeToLive,
@@ -18,7 +18,7 @@ import {
   initEpisodeStore
 } from './data/episodeStore.js?v=20261212_0332';
 
-export const CODE_BUILD_ID = '20261212_0600';
+export const CODE_BUILD_ID = '20261212_0620';
 const STORAGE_KEY = 'mystery_novel_author_data_v1';
 const STAT_FIELDS = [
   { id: 'magic', label: '마법' },
@@ -51,7 +51,8 @@ const BUILDING_TYPES = [
   { id: 'dome', label: '돔' }
 ];
 
-const clone = (value) => JSON.parse(JSON.stringify(value));
+// 값이 없으면(undefined) 그대로 돌려줍니다. 기본 지도에 없는 타일을 찾을 때 앱 전체가 멈추지 않게 합니다.
+const clone = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
 const isRecord = (value) => Boolean(value && typeof value === 'object' && !Array.isArray(value));
 const nebulaHallDefaults = {
   tile: clone(MAP_TILES.find((tile) => tile.key === 'nebula-hall')),
@@ -96,9 +97,11 @@ function dataSnapshot() {
     savedAt: new Date().toISOString(),
     storyEpisodes: STORY_EPISODES,
     storyNodes: STORY_NODES,
-    mapLocations: MAP_LOCATIONS,
-    investigationScenes: INVESTIGATION_SCENES,
-    mapTiles: MAP_TILES,
+    // 파일 맨 위의 기본 지도(MAP_LOCATIONS · INVESTIGATION_SCENES · MAP_TILES)는 항상 아카데미(ep1) 기준으로 저장합니다.
+    // (프롤로그처럼 다른 지도를 쓰는 회차를 열어둔 채 저장해도 기본 지도가 덮어쓰이지 않게)
+    mapLocations: EPISODE_DATA.ep1?.mapLocations || MAP_LOCATIONS,
+    investigationScenes: EPISODE_DATA.ep1?.investigationScenes || INVESTIGATION_SCENES,
+    mapTiles: EPISODE_DATA.ep1?.mapTiles || MAP_TILES,
     codexCategories: CODEX_CATEGORIES,
     codexData: CODEX_DATA,
     clueRecipes: CLUE_RECIPES,
@@ -248,7 +251,8 @@ function ensureMainBuildingData() {
     if (hwLoc) hwLoc.name = '본관 복도';
     const offIdx = MAP_LOCATIONS.findIndex((l) => l.id === 'loc_main_office');
     if (offIdx !== -1) MAP_LOCATIONS.splice(offIdx, 1);
-    if (!MAP_LOCATIONS.some((l) => l.id === 'loc_main_stairs')) {
+    // 아카데미 지도(본관이 있는 지도)일 때만 중앙 계단을 보충합니다. 프롤로그(마법도시) 지도에는 넣지 않음.
+    if (mainLoc && !MAP_LOCATIONS.some((l) => l.id === 'loc_main_stairs')) {
       MAP_LOCATIONS.push({
         id: 'loc_main_stairs',
         parentLocationId: 'loc_main',

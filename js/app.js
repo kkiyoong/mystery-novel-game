@@ -3,19 +3,19 @@
  */
 
 import { state, NEW_GAME_NODE_ID } from './state.js?v=20261212_prologue';
-import { GameEngine } from './engine.js?v=20261212_type';
+import { GameEngine } from './engine.js?v=20261212_fix';
 import { RotaryWheel } from './wheel.js?v=20261212_prologue';
 import { HexBoard } from './hexBoard.js?v=20261121_1900';
 import { MemoBoard } from './memoBoard.js?v=20261212_0245';
-import { IsometricMap, MAP_TILES } from './isometricMap.js?v=20261212_market';
-import { CODEX_CATEGORIES, CODEX_DATA, CLUE_RECIPES } from './data/codexData.js?v=20261212_scroll';
-import { MAP_LOCATIONS, INVESTIGATION_SCENES } from './data/mapData.js?v=20261212_group';
+import { IsometricMap, MAP_TILES } from './isometricMap.js?v=20261212_fix';
+import { CODEX_CATEGORIES, CODEX_DATA, CLUE_RECIPES } from './data/codexData.js?v=20261212_bag';
+import { MAP_LOCATIONS, INVESTIGATION_SCENES } from './data/mapData.js?v=20261212_fix';
 import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_scroll2';
-import { AuthorEditor, applySavedAuthorData } from './authorEditor.js?v=20261212_prologue';
+import { AuthorEditor, applySavedAuthorData } from './authorEditor.js?v=20261212_fix';
 import { initEpisodeStore, loadEpisodeToLive } from './data/episodeStore.js?v=20261212_0332';
 import { SlidingBlockPuzzle, PUZZLE_DEFINITIONS } from './slidingPuzzle.js?v=20261121_1900';
 import { HerbCardPanel, MemoryCardMatchModal } from './memoryCardGame.js?v=20261121_1900';
-import { HomeBgm } from './bgm.js?v=20261212_bgm1';
+import { HomeBgm } from './bgm.js?v=20261212_bgm2';
 
 const AUTHOR_DATA_LOAD_RESULT = applySavedAuthorData();
 // 저장된 진행 회차에 맞는 지도 / 조사 / 인물 데이터를 불러옵니다.
@@ -470,12 +470,12 @@ class App {
     // 최근 진행 카드를 누르면 이어하기
     const progressCard = document.getElementById('home-progress-card');
     if (progressCard) {
-      progressCard.addEventListener('click', () => this.resumeGame());
+      progressCard.addEventListener('click', () => this.resumeGame(null, { startSfx: true }));
       progressCard.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           e.stopPropagation();
-          this.resumeGame();
+          this.resumeGame(null, { startSfx: true });
         }
       });
     }
@@ -658,10 +658,17 @@ class App {
     }
   }
 
-  resumeGame(targetNodeId = null) {
+  resumeGame(targetNodeId = null, { startSfx = false } = {}) {
     const homeView = document.getElementById('home-view');
+    const fromHome = Boolean(homeView && !homeView.classList.contains('hidden'));
+    if (fromHome && startSfx) {
+      // 홈의 '이어하기/이야기 시작하기' 카드: 브금을 효과음 아래로 천천히 줄이고 판타지풍 시작 효과음 재생
+      this.homeBgm?.fadeOutForStart();
+      this.engine.playAudio('gameStart');
+    } else {
+      this.engine.playAudio('click');
+    }
     if (homeView) homeView.classList.add('hidden');
-    this.engine.playAudio('click');
 
     const history = state.getHistory ? state.getHistory() : (state.data?.history || []);
     const isBeginning = (history.length <= 1) &&

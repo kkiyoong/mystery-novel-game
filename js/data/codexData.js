@@ -398,50 +398,6 @@ export const CODEX_DATA = [
     "subItems": [],
     "subClues": [],
     "unlockedByDefault": true
-  },
-  {
-    "id": "char_laiden",
-    "category": "character",
-    "title": "프라마",
-    "icon": "assets/images/portraits/portrait_prama.png",
-    "image": "assets/images/portraits/portrait_prama.png",
-    "summary": "공간 마법학 교수.",
-    "description": "빨간 머리 마법사가 교수였다니.",
-    "relatedEpisode": "",
-    "unlockedByDefault": true,
-    "keywords": [
-      "프라마"
-    ]
-  },
-  {
-    "id": "char_칼릭스",
-    "category": "character",
-    "title": "칼릭스",
-    "icon": "assets/images/portraits/portrait_calix.png",
-    "image": "assets/images/portraits/portrait_calix.png",
-    "summary": "수석 입학생",
-    "description": "수석 입학생.\n나의 룸메이트다.",
-    "relatedEpisode": "ep1",
-    "unlockedByDefault": false,
-    "keywords": [
-      "칼릭스"
-    ]
-  },
-  {
-    "id": "char_elena",
-    "category": "character",
-    "title": "에밀리",
-    "icon": "assets/images/portraits/portrait_emily.png",
-    "image": "assets/images/portraits/portrait_emily.png",
-    "summary": "네블라 홀에서 만난 선배.",
-    "description": "네블라 홀에서 마주쳤다.",
-    "relatedEpisode": "ep1",
-    "unlockedByDefault": false,
-    "keywords": [
-      "엘레나",
-      "사서",
-      "도서관"
-    ]
   }
 ];
 
@@ -476,7 +432,7 @@ export const INVENTORY_ITEMS = [
     "category": "material",
     "type": "item",
     "desc": "먹으면 어두운 곳도 잘 볼 수 있다.",
-    "source": "scene",
+    "source": "story",
     "sourceNodeId": "story_1795185391071",
     "sourceNodeTitle": "반딧물 포션?",
     "sourceSceneId": "loc_nebula",
@@ -523,7 +479,9 @@ export const INVENTORY_ITEMS = [
     "desc": "만든 지 일주일은 된 것 같은 딱딱한 빵.",
     "quantity": 1,
     "source": "investigation",
-    "sourceLocationId": "loc_market_bakery"
+    "sourceLocationId": "loc_market_bakery",
+    "sourceSceneId": "loc_market_bakery",
+    "sourceSceneTitle": "브루크 베이커리"
   },
   {
     "id": "item_admission_letter",
@@ -534,6 +492,8 @@ export const INVENTORY_ITEMS = [
     "desc": "사라진 노인이 쥐여 준 두루마리. 입학 추천장이다.",
     "quantity": 1,
     "source": "story",
-    "sourceLocationId": "loc_market_alley"
+    "sourceLocationId": "loc_market_alley",
+    "sourceNodeId": "prologue_alley_dive",
+    "sourceNodeTitle": "몸을 날리다"
   }
 ];

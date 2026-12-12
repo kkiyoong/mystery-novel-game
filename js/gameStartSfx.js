@@ -7,7 +7,7 @@
  */
 export function playGameStart(engine, now) {
   const ctx = engine.audioCtx;
-  const vol = 0.4;
+  const vol = 0.2;
   const t0 = now + 0.02;
 
   const master = ctx.createGain();

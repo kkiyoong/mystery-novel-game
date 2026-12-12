@@ -12,6 +12,7 @@ const LOOP_SECONDS = 36.923077; // 130 BPM, 80박
 const HOME_VOLUME = 0.3;        // 작은 음량 (0~1)
 const FADE_IN = 1.5;
 const FADE_OUT = 0.8;
+const START_FADE_OUT = 2.4; // 게임 시작 효과음 아래로 천천히 꺼지는 시간
 
 export class HomeBgm {
   constructor(engine) {
@@ -97,17 +98,26 @@ export class HomeBgm {
       this.source = src;
     }
     clearTimeout(this.stopTimer);
+    this.fadeEndsAt = 0;
     this.gain.gain.cancelScheduledValues(now);
     this.gain.gain.setValueAtTime(this.gain.gain.value, now);
     this.gain.gain.linearRampToValueAtTime(HOME_VOLUME, now + FADE_IN);
   }
 
-  fadeOut() {
+  /** 게임 시작 효과음과 함께 브금을 천천히 줄입니다. 홈 화면을 숨기기 전에 불러 주세요. */
+  fadeOutForStart() {
+    this.fadeOut(START_FADE_OUT);
+  }
+
+  fadeOut(duration = FADE_OUT) {
     if (!this.source) return;
     const now = this.ctx.currentTime;
+    // 이미 더 긴 페이드아웃(게임 시작)이 진행 중이면 짧게 끊지 않습니다.
+    if (this.fadeEndsAt && this.fadeEndsAt > now + duration) return;
+    this.fadeEndsAt = now + duration;
     this.gain.gain.cancelScheduledValues(now);
     this.gain.gain.setValueAtTime(this.gain.gain.value, now);
-    this.gain.gain.linearRampToValueAtTime(0, now + FADE_OUT);
+    this.gain.gain.linearRampToValueAtTime(0, now + duration);
     clearTimeout(this.stopTimer);
     const src = this.source;
     this.stopTimer = setTimeout(() => {
@@ -115,7 +125,8 @@ export class HomeBgm {
         try { src.stop(); } catch (e) { /* already stopped */ }
         src.disconnect();
         this.source = null;
+        this.fadeEndsAt = 0;
       }
-    }, FADE_OUT * 1000 + 50);
+    }, duration * 1000 + 50);
   }
 }

@@ -10623,10 +10623,4 @@ button,
 .is-blackout-hidden { display: none !important; }
 .is-blackout-revealed { animation: story-blackout-line-in 0.6s ease-out both; }
 .is-typing-pending { visibility: hidden; }
-.novel-p.is-typing::after {
-  content: '▍';
-  margin-left: 1px;
-  opacity: 0.6;
-  animation: typing-caret 0.8s steps(1) infinite;
-}
-@keyframes typing-caret { 50% { opacity: 0; } }
+.typing-rest { visibility: hidden; }

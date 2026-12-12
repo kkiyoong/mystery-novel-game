@@ -4,13 +4,14 @@
 
 import { state } from './state.js?v=20261212_prologue';
 import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_scroll2';
-import { INVESTIGATION_SCENES, MAP_LOCATIONS } from './data/mapData.js?v=20261212_group';
-import { CODEX_DATA, INVENTORY_ITEMS } from './data/codexData.js?v=20261212_scroll';
+import { INVESTIGATION_SCENES, MAP_LOCATIONS } from './data/mapData.js?v=20261212_fix';
+import { CODEX_DATA, INVENTORY_ITEMS } from './data/codexData.js?v=20261212_bag';
 import { loadEpisodeToLive } from './data/episodeStore.js?v=20261212_0332';
 import { playChapterTransition, chapterLabelFor } from './chapterTransition.js?v=20261212_prologue';
 import { getActiveMapSet } from './data/mapSets.js?v=20261212_prologue';
 import { maybeShowInvestigationTutorial, maybeShowPocketTutorial } from './investigationTutorial.js?v=20261212_tut3';
 import { HexAlchemyBoard } from './alchemyBoard.js?v=20261128_2205';
+import { playGameStart } from './gameStartSfx.js?v=20261212_quiet';
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
   '&': '&amp;',
@@ -241,13 +242,15 @@ export class GameEngine {
         });
       } else if (type === 'footsteps') {
         this.playFootsteps(now);
+      } else if (type === 'gameStart') {
+        playGameStart(this, now);
       }
     } catch (e) {
       console.warn('Audio playback error:', e);
     }
   }
 
-  // 장소 이동 발자국 소리 (나무 마루, 3걸음, 간격 0.24초, 음량 50%)
+  // 장소 이동 발자국 소리 (나무 마루, 3걸음, 간격 0.24초, 음량 25%)
   playFootsteps(now) {
     const ctx = this.audioCtx;
     if (!this.footstepNoise) {
@@ -257,7 +260,7 @@ export class GameEngine {
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     }
     const s = { thudF: 600, thudD: 0.09, thudG: 0.8, bodyF: 140, bodyD: 0.09, bodyG: 0.5, scF: 1800, scQ: 1, scD: 0.04, scG: 0.15, echo: 0.08 };
-    const steps = 3, gap = 0.24, vol = 0.5 * 0.5;
+    const steps = 3, gap = 0.24, vol = 0.5 * 0.25;
     const r = (a) => 1 + (Math.random() * 2 - 1) * a;
     const env = (g, t, peak, a, dec) => {
       g.gain.setValueAtTime(0.0001, t);
@@ -1650,7 +1653,15 @@ export class GameEngine {
     const jobs = before.map((el) => {
       const plain = el.matches('p.novel-p') && !el.classList.contains('novel-status-line') && el.children.length === 0;
       const job = { el, plain, text: plain ? el.textContent : '' };
-      if (plain) el.textContent = '';
+      // 글자 자리를 미리 다 잡아두고(보이지 않게) 한 글자씩 드러내서, 타이핑 중 화면 높이가 변하지 않게 합니다.
+      if (plain) {
+        el.textContent = '';
+        job.shown = document.createElement('span');
+        job.rest = document.createElement('span');
+        job.rest.className = 'typing-rest';
+        job.rest.textContent = job.text;
+        el.append(job.shown, job.rest);
+      }
       el.classList.add('is-typing-pending');
       return job;
     });
@@ -1703,7 +1714,8 @@ export class GameEngine {
         if (cancelled) return;
         if (skip) { afterTyping(); return; }
         ci += 1;
-        job.el.textContent = chars.slice(0, ci).join('');
+        job.shown.textContent = chars.slice(0, ci).join('');
+        job.rest.textContent = chars.slice(ci).join('');
         if (ci % 12 === 0) this.keepInView(job.el, scroller);
         if (ci < chars.length) {
           timer = setTimeout(step, 38);
