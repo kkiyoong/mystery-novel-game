@@ -444,6 +444,7 @@ export class IsometricMap {
       svgEl.dataset.boundBgClick = 'true';
       svgEl.addEventListener('click', (e) => {
         if (this.currentLevel !== 'subregion') return;
+        if (Date.now() < (this._suppressClickUntil || 0)) return;
         // Do not collapse if clicking on an active built sub-region tile or UI buttons
         if (e.target.closest('.iso-subregion-tile.is-built')) return;
         if (e.target.closest('.academy-map-action-btn') || e.target.closest('#map-back-to-world-btn')) return;
@@ -665,6 +666,8 @@ export class IsometricMap {
         const dist = Math.hypot(e.clientX - worldDownX, e.clientY - worldDownY);
         if (dist < 16) {
           e.preventDefault();
+          // 터치 뒤 늦게 따라오는 클릭(기기마다 0~300ms+)이 두 번째 탭으로 처리되지 않게 막는다.
+          this._suppressClickUntil = Date.now() + 700;
           handleWorldTap();
         }
       }
@@ -672,6 +675,7 @@ export class IsometricMap {
 
     tileGroup.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (Date.now() < (this._suppressClickUntil || 0)) return;
       handleWorldTap();
     });
 
@@ -952,6 +956,7 @@ export class IsometricMap {
           if (dist < 16) {
             e.preventDefault();
             e.stopPropagation();
+            this._suppressClickUntil = Date.now() + 700;
             handleSubTap();
           }
         }
@@ -959,6 +964,7 @@ export class IsometricMap {
 
       tileGroup.addEventListener('click', (e) => {
         e.stopPropagation();
+        if (Date.now() < (this._suppressClickUntil || 0)) return;
         handleSubTap();
       });
 
@@ -994,6 +1000,7 @@ export class IsometricMap {
       tileGroup.addEventListener('click', (e) => {
         e.stopPropagation();
         if (this.currentLevel !== 'subregion') return;
+        if (Date.now() < (this._suppressClickUntil || 0)) return;
         this.collapseSubRegion();
       });
     }

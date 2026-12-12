@@ -10885,3 +10885,13 @@ button,
 .cv-img.is-past { transform: scale(1.1); }
 .cv-frame::after { display: none; }
 .cv-arrow { bottom: 24px; }
+
+/* 보라 불꽃: 본문은 그대로 읽히게, 화면 아래에만 은은한 보랏빛 */
+#story-fx-layer.is-purple { background: none; animation: none; }
+#story-fx-layer.is-purple .fx-flash { display: none; }
+#story-fx-layer.is-purple .fx-flames { opacity: 1; top: auto; height: 22%; background: radial-gradient(ellipse 90% 100% at 50% 100%, rgba(160, 80, 255, 0.28), rgba(160, 80, 255, 0.10) 55%, rgba(160, 80, 255, 0) 100%); animation: fx-purple-soft 4s ease-in-out infinite; }
+@keyframes fx-purple-soft { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+
+/* 인벤타리움: 포랫을 가운데 쪽으로 */
+.oparts-shop .os-possum { right: auto; left: 50%; top: 9%; margin-left: -13vw; }
+@media (min-width: 577px) { .oparts-shop .os-possum { margin-left: -75px; } }

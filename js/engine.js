@@ -3,7 +3,7 @@
  */
 
 import { state } from './state.js?v=20261212_sil';
-import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_ev5';
+import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_tap';
 import { INVESTIGATION_SCENES, MAP_LOCATIONS } from './data/mapData.js?v=20261212_sil2';
 import { CODEX_DATA, INVENTORY_ITEMS } from './data/codexData.js?v=20261212_ev5';
 import { loadEpisodeToLive } from './data/episodeStore.js?v=20261212_0332';
