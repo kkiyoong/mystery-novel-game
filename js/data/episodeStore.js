@@ -8,7 +8,7 @@
  */
 import { MAP_LOCATIONS, INVESTIGATION_SCENES, EPISODE_DATA } from './mapData.js?v=20261212_2310';
 import { CODEX_DATA } from './codexData.js?v=20261212_2310';
-import { STORY_EPISODES } from './storyData.js?v=20261212_2236';
+import { STORY_EPISODES } from './storyData.js?v=20261212_2330';
 import { MAP_TILES } from '../isometricMap.js?v=20261212_tap2';
 
 const clone = (value) => JSON.parse(JSON.stringify(value));

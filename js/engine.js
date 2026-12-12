@@ -3,10 +3,10 @@
  */
 
 import { state } from './state.js?v=20261212_sil';
-import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_2236';
+import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_2330';
 import { INVESTIGATION_SCENES, MAP_LOCATIONS } from './data/mapData.js?v=20261212_2310';
 import { CODEX_DATA, INVENTORY_ITEMS } from './data/codexData.js?v=20261212_2310';
-import { loadEpisodeToLive } from './data/episodeStore.js?v=20261212_2310';
+import { loadEpisodeToLive } from './data/episodeStore.js?v=20261212_2330';
 import { playChapterTransition, chapterLabelFor } from './chapterTransition.js?v=20261212_possum2';
 import { getActiveMapSet } from './data/mapSets.js?v=20261212_prologue';
 import { maybeShowInvestigationTutorial, maybeShowPocketTutorial, maybeShowMapTutorial, maybeShowMapPanelTutorial, maybeShowMemoTutorial, maybeShowStatsTutorial } from './investigationTutorial.js?v=20261212_2316';
