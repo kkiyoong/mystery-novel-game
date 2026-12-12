@@ -959,10 +959,10 @@ export const EPISODE_DATA = {
               "x": 55,
               "y": 62
             },
-            "icon": "🍞",
+            "icon": "🥖",
             "itemId": "item_stone_bread",
             "toast": "딱딱한 돌빵을 주머니에 넣었습니다.",
-            "inspectText": "[이미지: 🍞 | 딱딱한 돌빵]",
+            "inspectText": "[이미지: 🥖 | 딱딱한 돌빵]",
             "monologue": "딱딱한 돌빵이다. 만든지 일주일은 된 것 같은데. 손님 눈에 안 보이게 얼른 치워야겠다."
           }
         ],

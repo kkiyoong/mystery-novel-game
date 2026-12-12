@@ -515,18 +515,20 @@ a, button, [role="button"], .hotspot-pin, .iso-tile {
   word-spacing: normal;
   color: var(--text-main);
   margin-bottom: 36px;
-  text-align: left;
-  word-break: keep-all;
+  text-align: justify;
+  text-justify: inter-character;
+  word-break: normal;
   overflow-wrap: break-word;
 }
 
 .novel-p {
   margin-bottom: 1.4em;
   text-indent: 0.8em;
-  text-align: left;
+  text-align: justify;
+  text-justify: inter-character;
   letter-spacing: var(--novel-letter-spacing);
   word-spacing: normal;
-  word-break: keep-all;
+  word-break: normal;
   overflow-wrap: break-word;
   transition: color var(--transition-fast);
   cursor: pointer;
@@ -10368,6 +10370,7 @@ button,
 .novel-p.novel-status-line {
   text-align: center;
   text-indent: 0;
+  word-break: keep-all;
   margin: 1.6em 0;
   cursor: default;
 }

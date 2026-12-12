@@ -4,12 +4,12 @@
 
 import { state } from './state.js?v=20261212_sil';
 import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_2236';
-import { INVESTIGATION_SCENES, MAP_LOCATIONS } from './data/mapData.js?v=20261212_2224';
-import { CODEX_DATA, INVENTORY_ITEMS } from './data/codexData.js?v=20261212_2224';
-import { loadEpisodeToLive } from './data/episodeStore.js?v=20261212_2236';
+import { INVESTIGATION_SCENES, MAP_LOCATIONS } from './data/mapData.js?v=20261212_2310';
+import { CODEX_DATA, INVENTORY_ITEMS } from './data/codexData.js?v=20261212_2310';
+import { loadEpisodeToLive } from './data/episodeStore.js?v=20261212_2310';
 import { playChapterTransition, chapterLabelFor } from './chapterTransition.js?v=20261212_possum2';
 import { getActiveMapSet } from './data/mapSets.js?v=20261212_prologue';
-import { maybeShowInvestigationTutorial, maybeShowPocketTutorial, maybeShowMapTutorial, maybeShowMapPanelTutorial, maybeShowMemoTutorial, maybeShowStatsTutorial } from './investigationTutorial.js?v=20261212_inv';
+import { maybeShowInvestigationTutorial, maybeShowPocketTutorial, maybeShowMapTutorial, maybeShowMapPanelTutorial, maybeShowMemoTutorial, maybeShowStatsTutorial } from './investigationTutorial.js?v=20261212_2316';
 import { HexAlchemyBoard } from './alchemyBoard.js?v=20261128_2205';
 import { playGameStart } from './gameStartSfx.js?v=20261212_quiet';
 import { openShopSequence, openChaseSequence } from './storyEvents.js?v=20261212_2216';
@@ -1784,7 +1784,7 @@ export class GameEngine {
         if (cancelled) return;
         if (lines.length) this.showBlackoutOverlay(lines, reveal);
         else reveal();
-      }, skip ? 250 : 700);
+      }, skip ? 350 : 1200);
     };
 
     let ji = 0;
@@ -1809,10 +1809,10 @@ export class GameEngine {
         job.rest.textContent = chars.slice(ci).join('');
         if (ci % 12 === 0) this.keepInView(job.el, scroller);
         if (ci < chars.length) {
-          timer = setTimeout(step, 38);
+          timer = setTimeout(step, 48);
         } else {
           job.el.classList.remove('is-typing');
-          timer = setTimeout(typeNext, 320);
+          timer = setTimeout(typeNext, 450);
         }
       };
       step();
@@ -2053,19 +2053,20 @@ export class GameEngine {
 
   showBlackoutOverlay(lines = [], onClose = null) {
     document.querySelector('.story-blackout-overlay')?.remove();
-    const STEP = 1100;
+    const FIRST_DELAY = 1000;
+    const STEP = 1600;
     const overlay = document.createElement('div');
     overlay.className = 'story-blackout-overlay';
     overlay.setAttribute('role', 'dialog');
     overlay.innerHTML = `
       <div class="story-blackout-lines">
-        ${lines.map((html, i) => `<p class="novel-p novel-status-line story-blackout-line" style="animation-delay:${600 + i * STEP}ms"><span class="novel-status-text">${html}</span></p>`).join('')}
+        ${lines.map((html, i) => `<p class="novel-p novel-status-line story-blackout-line" style="animation-delay:${FIRST_DELAY + i * STEP}ms"><span class="novel-status-text">${html}</span></p>`).join('')}
       </div>
-      <div class="story-blackout-hint" style="animation-delay:${600 + lines.length * STEP + 300}ms">화면을 탭하세요</div>
+      <div class="story-blackout-hint" style="animation-delay:${FIRST_DELAY + lines.length * STEP + 450}ms">화면을 탭하세요</div>
     `;
     document.body.appendChild(overlay);
     this.playAudio?.('codexUnlock');
-    let readyAt = Date.now() + 600 + lines.length * STEP;
+    let readyAt = Date.now() + FIRST_DELAY + lines.length * STEP;
     const close = () => {
       // 상태창이 다 뜨기 전에 탭하면: 남은 줄을 바로 모두 띄우고, 한 번 더 탭하면 닫힘
       if (Date.now() < readyAt) {

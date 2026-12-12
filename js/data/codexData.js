@@ -721,7 +721,7 @@ export const INVENTORY_ITEMS = [
   {
     "id": "item_stone_bread",
     "name": "딱딱한 돌빵",
-    "icon": "🍞",
+    "icon": "🥖",
     "category": "misc",
     "type": "item",
     "desc": "만든 지 일주일은 된 것 같은 딱딱한 빵.",

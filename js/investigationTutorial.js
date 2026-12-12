@@ -37,9 +37,10 @@ function visible(el) {
 const POCKET_FLAG = 'tutorial_pocket_done';
 const POCKET_STEPS = [
   {
-    target: () => document.getElementById('pocket-handle'),
-    text: '<b>주머니</b>를 열어보세요.',
-    passThrough: true // 안내가 떠 있어도 주머니를 바로 누를 수 있게
+    target: () => visible(document.querySelector('.wheel-item[data-id="inventory"]')) || document.getElementById('pocket-handle'),
+    text: '<b>주머니</b> 메뉴가 열렸어요!<br>여기서 소지품을 확인할 수 있어요.',
+    passThrough: true,
+    wait: true
   }
 ];
 
@@ -54,7 +55,8 @@ const MAP_STEPS = [
   {
     target: () => document.querySelector('.wheel-item[data-id="map"]'),
     text: '<b>지도</b>를 눌러 확인해 보세요.',
-    passThrough: true
+    passThrough: true,
+    wait: true
   },
   {
     target: () => document.querySelector('#panel-map .academy-map-svg'),
@@ -115,16 +117,26 @@ export function maybeShowInvestigationTutorial() {
   start(STEPS, DONE_FLAG);
 }
 
+function ensurePocketBarOpen(then) {
+  const wheel = window.app?.wheel;
+  if (wheel && !wheel.isOpen && typeof wheel.open === 'function') {
+    wheel.open();
+    setTimeout(then, 320);
+    return;
+  }
+  then();
+}
+
 export function maybeShowPocketTutorial() {
   if (running || state.getFlag(POCKET_FLAG)) return;
   if (!visible(document.getElementById('pocket-handle'))) return;
-  start(POCKET_STEPS, POCKET_FLAG);
+  ensurePocketBarOpen(() => start(POCKET_STEPS, POCKET_FLAG));
 }
 
 export function maybeShowMapTutorial() {
   if (running || state.getFlag(MAP_FLAG)) return;
   if (!visible(document.getElementById('pocket-handle'))) return;
-  start(MAP_STEPS, MAP_FLAG);
+  ensurePocketBarOpen(() => start(MAP_STEPS, MAP_FLAG, 1));
 }
 
 // 본문에서 지도가 해금되면 주머니의 지도 탭을 바로 열고 사용법을 짚어 준다.
@@ -166,7 +178,8 @@ const STATS_STEPS = [
   {
     target: () => document.querySelector('.wheel-item[data-id="stats"]'),
     text: '<b>스탯</b>을 눌러 상태창을 열어 보세요.',
-    passThrough: true
+    passThrough: true,
+    wait: true
   },
   {
     target: () => document.getElementById('player-stats-content'),
@@ -187,7 +200,7 @@ const STATS_STEPS = [
 export function maybeShowStatsTutorial() {
   if (running || state.getFlag(STATS_FLAG)) return;
   if (!visible(document.getElementById('pocket-handle'))) return;
-  start(STATS_STEPS, STATS_FLAG);
+  ensurePocketBarOpen(() => start(STATS_STEPS, STATS_FLAG, 1));
 }
 
 // 주머니에서 스탯 탭이 열릴 때: 안내가 아직이면 설명 단계부터 이어 보여준다.
@@ -210,13 +223,13 @@ export function onStatsPanelOpened() {
 
 export function maybeShowMemoTutorial() {
   if (running || state.getFlag(MEMO_FLAG)) return;
-  start(MEMO_STEPS, MEMO_FLAG);
+  ensurePocketBarOpen(() => start(MEMO_STEPS, MEMO_FLAG));
 }
 
-function start(steps, flag) {
+function start(steps, flag, startIndex = 0) {
   running = true;
   current = { steps, flag };
-  showStep(0);
+  showStep(startIndex);
 }
 
 function showStep(index, tries = 0) {
