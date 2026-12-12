@@ -3,16 +3,16 @@
  */
 
 import { state, NEW_GAME_NODE_ID } from './state.js?v=20261212_portal';
-import { GameEngine } from './engine.js?v=20261212_portal2';
+import { GameEngine } from './engine.js?v=20261212_foot';
 import { RotaryWheel } from './wheel.js?v=20261212_portal';
 import { HexBoard } from './hexBoard.js?v=20261121_1900';
 import { MemoBoard } from './memoBoard.js?v=20261212_0245';
 import { IsometricMap, MAP_TILES } from './isometricMap.js?v=20261212_letter';
 import { CODEX_CATEGORIES, CODEX_DATA, CLUE_RECIPES } from './data/codexData.js?v=20261212_novaris';
-import { MAP_LOCATIONS, INVESTIGATION_SCENES } from './data/mapData.js?v=20261212_senior';
-import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_portal';
+import { MAP_LOCATIONS, INVESTIGATION_SCENES } from './data/mapData.js?v=20261212_foot2';
+import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_foot2';
 import { onMapPanelOpened, onStatsPanelOpened } from './investigationTutorial.js?v=20261212_portal';
-import { AuthorEditor, applySavedAuthorData } from './authorEditor.js?v=20261212_scale';
+import { AuthorEditor, applySavedAuthorData } from './authorEditor.js?v=20261212_entr';
 import { initEpisodeStore, loadEpisodeToLive } from './data/episodeStore.js?v=20261212_0332';
 import { SlidingBlockPuzzle, PUZZLE_DEFINITIONS } from './slidingPuzzle.js?v=20261121_1900';
 import { HerbCardPanel, MemoryCardMatchModal } from './memoryCardGame.js?v=20261121_1900';
@@ -913,6 +913,15 @@ class App {
     // 아이템 · 단서 · 스탯 · 완료 목록은 state 하나로 유지되므로 회차를 바꿔도 초기화되지 않습니다.
     state.setCurrentEpisodeId(episodeId, { fresh: true });
     loadEpisodeToLive(episodeId);
+    // 회차를 처음부터 시작하면 한 번 대화하고 떠난 인물(hideAfterDialogue)을 다시 장소에 세운다.
+    Object.values(INVESTIGATION_SCENES || {}).forEach((scene) => {
+      (scene?.hotspots || []).forEach((hs) => {
+        if (hs?.type !== 'character' || hs.hideAfterDialogue !== true) return;
+        state.data.collectedHotspots = (state.data.collectedHotspots || []).filter((id) => id !== hs.id);
+        if (state.data.flags) delete state.data.flags[`dialogue_done_${hs.id}`];
+      });
+    });
+    state.save();
     this.resumeGame(startNode);
   }
 

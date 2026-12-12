@@ -10730,3 +10730,31 @@ button,
   height: calc(112px * var(--sprite-scale, 1));
   left: calc(var(--gi) * 32px * var(--sprite-scale, 1));
 }
+
+/* 인물 스프라이트를 배경(장면 높이) 기준으로 맞춤: 화면이 커지면 배경과 같이 커진다.
+   기준: 장면 높이 257px(모바일)일 때 64×112px → 장면 높이의 43.6% */
+@supports (height: 1cqh) {
+  .investigation-hotspots-layer { container-type: size; }
+  .investigation-hotspot.hotspot-type-character {
+    width: calc(24.9cqh * var(--sprite-scale, 1));
+    height: calc(43.6cqh * var(--sprite-scale, 1));
+    margin-top: calc(21.8cqh * (1 - var(--sprite-scale, 1)));
+  }
+  .investigation-hotspot.hotspot-type-character .hotspot-character-art {
+    width: calc(24.9cqh * var(--sprite-scale, 1));
+    height: calc(43.6cqh * var(--sprite-scale, 1));
+  }
+  .investigation-hotspot.hotspot-type-character .hotspot-character-art.is-group {
+    width: calc(37.4cqh * var(--sprite-scale, 1));
+  }
+  .investigation-hotspot.hotspot-type-character .hotspot-character-art.is-group .hotspot-group-sprite {
+    width: calc(24.9cqh * var(--sprite-scale, 1));
+    height: calc(43.6cqh * var(--sprite-scale, 1));
+    left: calc(var(--gi) * 12.45cqh * var(--sprite-scale, 1));
+  }
+}
+
+/* 장면 사이 여백 (본문의 빈 문단) · 장면 전환 줄 */
+.novel-scene-gap { height: 2.4em; }
+.story-scene-transition-marker { height: 1px; scroll-margin-top: 110px; }
+.is-scene-hidden { display: none !important; }

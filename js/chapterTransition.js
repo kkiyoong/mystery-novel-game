@@ -36,6 +36,21 @@ function ensureDom() {
 .chapter-transition.is-titled .ct-text{opacity:1;transform:none}
 .chapter-transition .ct-label{display:block;font-size:clamp(14px,2.2vh,17px);font-weight:700;letter-spacing:.08em;margin-bottom:.55em}
 .chapter-transition .ct-label:empty{display:none}
+.chapter-transition .ct-seq{position:absolute;left:6%;right:6%;top:14%;display:flex;flex-direction:column;align-items:center;gap:14px;pointer-events:none}
+.chapter-transition .ct-seq-item{opacity:0;transform:translateY(8px);transition:opacity .5s ease,transform .5s ease;text-align:center;word-break:keep-all;max-width:100%}
+.chapter-transition .ct-seq-item.is-in{opacity:1;transform:none}
+.chapter-transition .ct-seq-status{padding:8px 16px;border:1px solid rgba(120,220,255,.75);background:rgba(18,32,58,.88);color:#DDF6FF;font:700 clamp(13px,2vh,16px)/1.4 "Pretendard","Noto Sans KR",sans-serif;letter-spacing:.02em;box-shadow:0 0 14px rgba(110,220,255,.5),inset 0 0 10px rgba(110,220,255,.25);border-radius:3px}
+.chapter-transition .ct-seq-text{color:#4A2A20;font:600 clamp(14px,2.1vh,17px)/1.6 "Nanum Myeongjo","Noto Serif KR","AppleMyungjo",serif}
+.chapter-transition .ct-fly{position:absolute;opacity:0;transition:opacity .7s cubic-bezier(.22,1,.36,1),transform .7s cubic-bezier(.22,1,.36,1);pointer-events:none}
+.chapter-transition .ct-fly img{width:100%;height:auto;image-rendering:pixelated;display:block}
+.chapter-transition .ct-fly-status{left:51%;top:41%;width:28%;transform:translate(40px,-10px) scale(.9)}
+.chapter-transition .ct-fly-possum{left:25%;top:49%;width:25%;transform:translate(-50px,14px) scale(.9)}
+.chapter-transition.is-possum .ct-fly{opacity:1;transform:none}
+.chapter-transition.is-possum .ct-fly-possum img{animation:ct-bob 2.4s ease-in-out .7s infinite}
+.chapter-transition.is-possum .ct-fly-status img{animation:ct-float 3.6s ease-in-out .7s infinite,ct-glow 3.6s ease-in-out .3s infinite}
+@keyframes ct-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5%)}}
+@keyframes ct-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5%)}}
+@keyframes ct-glow{0%,100%{filter:drop-shadow(0 0 4px rgba(110,240,255,.5))}50%{filter:drop-shadow(0 0 9px rgba(110,240,255,.85))}}
 .chapter-transition .ct-title{display:block;font-size:clamp(22px,3.4vh,30px);font-weight:800;line-height:1.25;word-break:keep-all;text-wrap:balance}
 `;
   document.head.appendChild(style);
@@ -56,6 +71,9 @@ function ensureDom() {
         </g>
       </svg>
       <div class="ct-text"><span class="ct-label"></span><span class="ct-title"></span></div>
+      <div class="ct-seq"></div>
+      <div class="ct-fly ct-fly-status"><img src="assets/images/home/home_status_window.png" alt="" draggable="false"></div>
+      <div class="ct-fly ct-fly-possum"><img src="assets/images/home/home_possum.png" alt="" draggable="false"></div>
     </div>`;
   document.body.appendChild(root);
   return root;
@@ -77,10 +95,41 @@ function setBeam(w) {
   lens.setAttribute('fill', '#F6E2B3');
 }
 
-function clickSound() {
+function clickSound(volume = 1, switchClick = false) {
   try {
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
     if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (switchClick) {
+      // 손전등 스위치: 짧고 딱딱한 "딸깍" (높은 틱 + 낮은 울림), 작은 소리
+      const t = audioCtx.currentTime;
+      const out = audioCtx.createGain();
+      out.gain.value = volume;
+      out.connect(audioCtx.destination);
+      [[0, 3800, 0.012], [0.055, 2600, 0.018]].forEach(([at, freq, dur]) => {
+        const n = Math.floor(audioCtx.sampleRate * dur);
+        const b = audioCtx.createBuffer(1, n, audioCtx.sampleRate);
+        const d = b.getChannelData(0);
+        for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 4;
+        const src = audioCtx.createBufferSource();
+        const f = audioCtx.createBiquadFilter();
+        f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 1.4;
+        src.buffer = b;
+        src.connect(f).connect(out);
+        src.start(t + at);
+      });
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(190, t + 0.05);
+      osc.frequency.exponentialRampToValueAtTime(90, t + 0.11);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.setValueAtTime(0.5, t + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+      osc.connect(g).connect(out);
+      osc.start(t + 0.05);
+      osc.stop(t + 0.13);
+      return;
+    }
     const len = Math.floor(audioCtx.sampleRate * 0.035);
     const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
     const data = buf.getChannelData(0);
@@ -104,7 +153,7 @@ export function chapterLabelFor(episodes, episodeId) {
   return index >= 0 ? `제${index + 1}장` : '';
 }
 
-export function playChapterTransition({ label = '', title = '', sound = true, onCovered } = {}) {
+export function playChapterTransition({ label = '', title = '', sound = true, onCovered, clickVolume = 1, switchClick = false, holdMs = 2300, sequence = [], possum = false } = {}) {
   ensureDom();
   if (running) running.cancel();
 
@@ -117,7 +166,9 @@ export function playChapterTransition({ label = '', title = '', sound = true, on
   // "제2장" 아래 줄에 회차 이름을 보여줍니다. 번호 없는 회차(프롤로그 등)는 이름만 보여줍니다.
   root.querySelector('.ct-label').textContent = label || '';
   root.querySelector('.ct-title').textContent = title;
-  root.classList.remove('is-titled');
+  root.classList.remove('is-titled', 'is-possum');
+  const seqBox = root.querySelector('.ct-seq');
+  seqBox.innerHTML = '';
   setBeam(0);
 
   const sleep = (ms) => new Promise((resolve) => {
@@ -155,7 +206,7 @@ export function playChapterTransition({ label = '', title = '', sound = true, on
 
     if (!skipped) {
       await sleep(450);
-      if (sound && !skipped) clickSound();
+      if (sound && !skipped) clickSound(clickVolume, switchClick);
       for (const [w, ms] of [[70, 70], [0, 90], [70, 60], [0, 120]]) {
         if (skipped || cancelled) break;
         width = w; setBeam(width);
@@ -164,13 +215,29 @@ export function playChapterTransition({ label = '', title = '', sound = true, on
       if (!skipped) { width = 70; setBeam(width); }
       await sleep(320);
       await tween(OPEN_W, 900);
-      root.classList.add('is-titled');
-      await sleep(2300);
+      if (title || label) root.classList.add('is-titled');
+      // 전환 화면 위에 상태창 줄 · 문장을 하나씩 띄운다.
+      for (const item of sequence) {
+        if (skipped || cancelled) break;
+        const el = document.createElement('div');
+        el.className = `ct-seq-item ${item.type === 'status' ? 'ct-seq-status' : 'ct-seq-text'}`;
+        el.textContent = item.text;
+        seqBox.appendChild(el);
+        requestAnimationFrame(() => el.classList.add('is-in'));
+        await sleep(item.type === 'status' ? 1300 : 1600);
+      }
+      if (possum && !skipped && !cancelled) {
+        root.classList.add('is-possum');
+        await sleep(2600);
+      }
+      await sleep(holdMs);
     }
 
     // 닫기: 제목이 사라지고 빛이 렌즈로 모인 뒤 화면이 걷힙니다.
     skipped = true;
     root.classList.remove('is-titled');
+    seqBox.querySelectorAll('.ct-seq-item').forEach((el) => el.classList.remove('is-in'));
+    root.classList.remove('is-possum');
     await new Promise((r) => setTimeout(r, reduced ? 0 : 250));
     if (!cancelled && !reduced) {
       const from = width;

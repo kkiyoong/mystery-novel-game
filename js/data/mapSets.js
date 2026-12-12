@@ -11,7 +11,7 @@
  * 미니맵 zones 의 x 는 560x64 미니맵 그림 안에서 그 건물의 가로 중앙 위치(px)입니다.
  */
 import { state } from '../state.js?v=20261212_portal';
-import { STORY_EPISODES } from './storyData.js?v=20261212_portal';
+import { STORY_EPISODES } from './storyData.js?v=20261212_foot2';
 
 export const MAP_SETS = {
   academy: {

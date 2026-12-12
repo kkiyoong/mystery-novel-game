@@ -3,11 +3,11 @@
  */
 
 import { state } from './state.js?v=20261212_portal';
-import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_portal';
-import { INVESTIGATION_SCENES, MAP_LOCATIONS } from './data/mapData.js?v=20261212_senior';
+import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_foot2';
+import { INVESTIGATION_SCENES, MAP_LOCATIONS } from './data/mapData.js?v=20261212_foot2';
 import { CODEX_DATA, INVENTORY_ITEMS } from './data/codexData.js?v=20261212_novaris';
 import { loadEpisodeToLive } from './data/episodeStore.js?v=20261212_0332';
-import { playChapterTransition, chapterLabelFor } from './chapterTransition.js?v=20261212_gold3';
+import { playChapterTransition, chapterLabelFor } from './chapterTransition.js?v=20261212_possum2';
 import { getActiveMapSet } from './data/mapSets.js?v=20261212_prologue';
 import { maybeShowInvestigationTutorial, maybeShowPocketTutorial, maybeShowMapTutorial, maybeShowMapPanelTutorial, maybeShowMemoTutorial, maybeShowStatsTutorial } from './investigationTutorial.js?v=20261212_portal';
 import { HexAlchemyBoard } from './alchemyBoard.js?v=20261128_2205';
@@ -551,7 +551,25 @@ export class GameEngine {
       <div class="novel-paragraphs">
     `;
 
+    // [장면전환: …] ~ [/장면전환] 사이의 줄은 본문 대신 전환 연출 화면에 차례로 띄운다.
+    let sceneSeq = null;
     node.paragraphs.forEach((p, idx) => {
+      const t = String(p ?? '').trim();
+      const open = t.match(/^\[(?:장면전환|손전등)\s*:\s*(.+?)\]$/);
+      if (open && !sceneSeq) {
+        sceneSeq = { opts: open[1].split('|').map((x) => x.trim()), lines: [] };
+        return;
+      }
+      if (sceneSeq) {
+        if (/^\[\/(?:장면전환|손전등)\]$/.test(t)) {
+          const data = escapeHtml(JSON.stringify({ lines: sceneSeq.lines, possum: sceneSeq.opts.includes('주머니쥐') }));
+          html += `<div class="story-scene-transition-marker" data-scene-transition data-scene-seq="${data}" aria-hidden="true"></div>`;
+          sceneSeq = null;
+        } else if (t) {
+          sceneSeq.lines.push(t);
+        }
+        return;
+      }
       html += this.parseStoryParagraph(p, idx, node.id);
     });
 
@@ -760,6 +778,7 @@ export class GameEngine {
 
     contentContainer.innerHTML = html;
     this.bindFeatureUnlockMarkers(contentContainer);
+    this.bindSceneTransitions(contentContainer);
     this.bindBlackoutMarkers(contentContainer);
 
     const hubActionBtns = contentContainer.querySelectorAll('[data-hub-action]');
@@ -1771,6 +1790,61 @@ export class GameEngine {
     timer = setTimeout(begin, 100);
   }
 
+  /** [장면전환] 줄: 그 뒤 본문을 숨겨 두었다가, 줄이 화면에 들어오면 전환 연출과 함께 이어서 보여 준다. */
+  bindSceneTransitions(container) {
+    this._sceneTransitionObservers?.forEach((o) => o.disconnect());
+    this._sceneTransitionObservers = [];
+    const markers = [...(container?.querySelectorAll('[data-scene-transition]') || [])];
+    if (!markers.length) return;
+    const marker = markers[0]; // 한 번에 하나씩: 앞의 전환이 끝나야 다음 전환이 보이게 된다
+    const hidden = [];
+    let node = marker;
+    while (node && node !== container) {
+      let next = node.nextElementSibling;
+      while (next) {
+        if (!next.classList.contains('is-scene-hidden')) {
+          next.classList.add('is-scene-hidden');
+          hidden.push(next);
+        }
+        next = next.nextElementSibling;
+      }
+      node = node.parentElement;
+    }
+    let played = false;
+    const play = () => {
+      if (played) return;
+      played = true;
+      obs.disconnect();
+      marker.removeAttribute('data-scene-transition');
+      let seq = null;
+      try { seq = marker.dataset.sceneSeq ? JSON.parse(marker.dataset.sceneSeq) : null; } catch (e) { seq = null; }
+      const sequence = (seq?.lines || []).map((line) => {
+        const st = line.match(/^\[(.+)\]$/);
+        return st ? { type: 'status', text: st[1] } : { type: 'text', text: line };
+      });
+      playChapterTransition({
+        sequence,
+        possum: Boolean(seq?.possum),
+        sound: this.soundEnabled,
+        clickVolume: 0.35,
+        switchClick: true,
+        holdMs: 500,
+        onCovered: () => {
+          hidden.forEach((el) => el.classList.remove('is-scene-hidden'));
+          marker.scrollIntoView({ block: 'start' });
+          this.bindSceneTransitions(container);
+        }
+      });
+    };
+    const obs = new IntersectionObserver((entries) => {
+      if (!entries.some((en) => en.isIntersecting)) return;
+      if (document.querySelector('.chapter-transition.is-visible')) { setTimeout(() => { obs.unobserve(marker); obs.observe(marker); }, 400); return; }
+      setTimeout(play, 900);
+    }, { threshold: 0 });
+    obs.observe(marker);
+    this._sceneTransitionObservers.push(obs);
+  }
+
   getStoryScroller(el) {
     let e = el;
     while (e && e !== document.body) {
@@ -1837,6 +1911,8 @@ export class GameEngine {
   parseStoryParagraph(p, index, nodeId) {
     let content = String(p ?? '');
     let trimmed = content.trim();
+    // 빈 문단 = 장면 사이의 여백
+    if (!trimmed) return '<div class="novel-scene-gap" aria-hidden="true"></div>';
 
     // 0. Check conditional paragraph: [조건: 조건식 | 문단 내용] or [상황: ... | ...]
     const condMatch = trimmed.match(/^\[(?:조건|상황|분기|IF)\s*:\s*([^\|\]]+?)\s*\|\s*([\s\S]+)\]$/i);
@@ -2697,6 +2773,11 @@ export class GameEngine {
 
     // 암전: [암전] 한 줄 → 바로 뒤의 상태창 줄들을 검은 화면 위에 띄웁니다.
     //  [암전: 8] 처럼 숫자를 붙이면 바로 앞 8문단만 타이핑하고, 그 앞은 그냥 보여 줍니다. (긴 본문용)
+    // 장면 전환: [장면전환] 한 줄 → 이 줄이 화면에 들어오면 손전등이 켜지는 전환 연출(딸깍 소리)을 보여 주고, 그 뒤 본문을 이어서 보여 줍니다.
+    if (/^\[(?:장면전환|손전등)\]$/.test(trimmed)) {
+      return '<div class="story-scene-transition-marker" data-scene-transition aria-hidden="true"></div>';
+    }
+
     const blackoutMatch = trimmed.match(/^\[(?:암전|BLACKOUT)(?:\s*:\s*(\d+))?\]$/i);
     if (blackoutMatch) {
       const typeLast = blackoutMatch[1] ? ` data-type-last="${Number(blackoutMatch[1])}"` : '';
@@ -2715,7 +2796,8 @@ export class GameEngine {
         ? `<p class="novel-p novel-status-line"><span class="novel-status-text">${this.formatNovelText(message)}</span></p>`
         : '';
       const mapTutorialPending = ['지도', 'pocket_map'].includes(featureName) && !state.getFlag('tutorial_map_done');
-      if (!mapTutorialPending && state.isFeatureUnlocked(featureName) && (!['주머니', 'pocket'].includes(featureName) || state.hasPocket())) {
+      const statsTutorialPending = ['스탯', 'pocket_stats'].includes(featureName) && !state.getFlag('tutorial_stats_done');
+      if (!mapTutorialPending && !statsTutorialPending && state.isFeatureUnlocked(featureName) && (!['주머니', 'pocket'].includes(featureName) || state.hasPocket())) {
         return statusHtml;
       }
       return `<div class="story-feature-unlock" data-feature-unlock="${escapeHtml(featureName)}" aria-hidden="true"></div>${statusHtml}`;
@@ -3807,12 +3889,26 @@ export class GameEngine {
   }
 
   /** 회차 전환 화면을 보여주고 다음 회차의 첫 장면으로 이동 (조사 화면 · 대화 중에서도 사용) */
-  goToEpisode(nextEpId) {
+  goToEpisode(nextEpId, { transition } = {}) {
     const nextEp = STORY_EPISODES[nextEpId];
     if (!nextEp) return;
     const curEp = state.getCurrentEpisodeId?.();
     if (curEp && !state.isEpisodeCompleted(curEp)) state.setEpisodeCompleted(curEp, true);
     this.alchemyBoard?.unmount();
+    // transition: 'footsteps' → 손전등 연출 없이 발자국 소리와 함께 바로 다음 회차 본문으로
+    if (transition === 'footsteps') {
+      this.playAudio('footsteps');
+      state.setCurrentEpisodeId(nextEpId);
+      loadEpisodeToLive(nextEpId);
+      const startNodeId = nextEp.startNode || Object.values(STORY_NODES).find((n) => n.episodeId === nextEpId)?.id;
+      if (startNodeId && STORY_NODES[startNodeId]) {
+        state.setMode('story');
+        state.setCurrentNode(startNodeId);
+        this.renderStoryNode(startNodeId);
+        window.scrollTo(0, 0);
+      }
+      return;
+    }
     playChapterTransition({
       label: nextEp.transitionText ? '' : chapterLabelFor(STORY_EPISODES, nextEpId),
       title: nextEp.transitionText || nextEp.title || nextEpId,
@@ -4517,7 +4613,7 @@ export class GameEngine {
     const raw = `${hs.characterId || ''} ${hs.characterName || ''} ${hs.title || ''} ${hs.id || ''}`.toLowerCase();
     if (raw.includes('calix') || raw.includes('칼릭스')) return 'calix';
     if (raw.includes('emily') || raw.includes('에밀리')) return 'emily';
-    if (raw.includes('julia') || raw.includes('줄리아')) return 'julia';
+    if (raw.includes('julia') || raw.includes('줄리아') || raw.includes('쥴리아')) return 'julia';
     if (raw.includes('jun') || raw.includes('준') || raw.includes('선배')) return 'jun';
     if (raw.includes('lyla') || raw.includes('라일라')) return 'lyla';
     if (raw.includes('prama') || raw.includes('프라마') || raw.includes('프라미')) return 'prama';
@@ -4699,6 +4795,7 @@ export class GameEngine {
 
     if (portraitImg) {
       portraitImg.src = this.resolveCharacterPortrait(hs);
+      portraitImg.dataset.baseSrc = portraitImg.getAttribute('src') || '';
       portraitImg.alt = hs.characterName || hs.title || '인물';
       portraitImg.classList.remove('is-dimmed');
     }
@@ -4746,6 +4843,8 @@ export class GameEngine {
     if (!hasOptions) {
       this.playAudio('click');
       this.finishCharacterDialogue(true);
+      // 선택지 없는 대사 끝에 goToEpisode 가 있으면 바로 다음 회차로 넘어간다.
+      if (node?.goToEpisode && STORY_EPISODES[node.goToEpisode]) this.goToEpisode(node.goToEpisode, { transition: node.episodeTransition });
     }
   }
 
@@ -4771,6 +4870,16 @@ export class GameEngine {
     if (portraitImg) {
       const isPlayerSpeaking = step.speaker === 'player' || step.speaker === 'narration';
       portraitImg.classList.toggle('is-dimmed', isPlayerSpeaking);
+      // 대사에 다른 인물 이름이 붙으면(예: "쥴리아: …") 그 인물의 초상화로 잠시 바꾼다.
+      const hs = this.currentDialogueHotspot || {};
+      if (!portraitImg.dataset.baseSrc) portraitImg.dataset.baseSrc = portraitImg.getAttribute('src') || '';
+      const hsName = hs.characterName || hs.title || '';
+      if (step.speaker === 'npc' && step.label && step.label !== hsName) {
+        const key = this.resolveCharacterAssetKey({ characterName: step.label });
+        portraitImg.src = `assets/images/portraits/portrait_${key}.png`;
+      } else if (portraitImg.dataset.baseSrc && portraitImg.getAttribute('src') !== portraitImg.dataset.baseSrc) {
+        portraitImg.src = portraitImg.dataset.baseSrc;
+      }
     }
 
     if (optionsContainer) {
