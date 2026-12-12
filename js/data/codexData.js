@@ -403,7 +403,8 @@ export const CODEX_DATA = [
     "id": "char_laiden",
     "category": "character",
     "title": "프라마",
-    "icon": "👨🏻‍🦰",
+    "icon": "assets/images/portraits/portrait_prama.png",
+    "image": "assets/images/portraits/portrait_prama.png",
     "summary": "공간 마법학 교수.",
     "description": "빨간 머리 마법사가 교수였다니.",
     "relatedEpisode": "",
@@ -416,7 +417,8 @@ export const CODEX_DATA = [
     "id": "char_칼릭스",
     "category": "character",
     "title": "칼릭스",
-    "icon": "🙎🏼‍♂️",
+    "icon": "assets/images/portraits/portrait_calix.png",
+    "image": "assets/images/portraits/portrait_calix.png",
     "summary": "수석 입학생",
     "description": "수석 입학생.\n나의 룸메이트다.",
     "relatedEpisode": "ep1",
@@ -429,8 +431,8 @@ export const CODEX_DATA = [
     "id": "char_elena",
     "category": "character",
     "title": "에밀리",
-    "icon": "images/elena_avatar.png",
-    "image": "images/elena.png",
+    "icon": "assets/images/portraits/portrait_emily.png",
+    "image": "assets/images/portraits/portrait_emily.png",
     "summary": "네블라 홀에서 만난 선배.",
     "description": "네블라 홀에서 마주쳤다.",
     "relatedEpisode": "ep1",
@@ -511,5 +513,27 @@ export const INVENTORY_ITEMS = [
     "source": "story",
     "sourceNodeId": "story_1795265012263",
     "sourceNodeTitle": "정답!"
+  },
+  {
+    "id": "item_stone_bread",
+    "name": "딱딱한 돌빵",
+    "icon": "🍞",
+    "category": "misc",
+    "type": "item",
+    "desc": "만든 지 일주일은 된 것 같은 딱딱한 빵.",
+    "quantity": 1,
+    "source": "investigation",
+    "sourceLocationId": "loc_market_bakery"
+  },
+  {
+    "id": "item_admission_letter",
+    "name": "입학 추천장",
+    "icon": "📜",
+    "category": "key",
+    "type": "item",
+    "desc": "사라진 노인이 쥐여 준 두루마리. 입학 추천장이다.",
+    "quantity": 1,
+    "source": "story",
+    "sourceLocationId": "loc_market_alley"
   }
 ];

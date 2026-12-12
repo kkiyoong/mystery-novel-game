@@ -2,12 +2,12 @@
  * Interactive horizontal dock controller for the bottom pocket menu.
  */
 
-import { state } from './state.js?v=20261121_1900';
+import { state } from './state.js?v=20261212_prologue';
 
 export const POCKET_ITEMS = [
   { id: 'codex', label: '메모', icon: '📖', subtitle: '단서 및 인물 도감' },
   { id: 'map', label: '지도', icon: '🗺️', subtitle: '아카데미 전도 & 이동' },
-  { id: 'inventory', label: '인벤토리', icon: '🎒', subtitle: '아이템' },
+  { id: 'inventory', label: '주머니', icon: '🎒', subtitle: '소지품' },
   { id: 'stats', label: '스탯', icon: '📊', subtitle: '능력치 & 상태' },
   { id: 'cards', label: '카드', icon: '🃏', subtitle: '약초 카드 도감 & 게임' }
 ];
@@ -29,7 +29,11 @@ export class RotaryWheel {
   }
 
   getVisibleItems() {
-    return POCKET_ITEMS.filter((item) => item.id !== 'cards' || state.hasCardTab());
+    return POCKET_ITEMS.filter((item) =>
+      (item.id !== 'cards' || state.hasCardTab()) &&
+      // 메뉴별 미해금 잠금 (data/featureLocks.js 의 pocket_메뉴id)
+      state.isFeatureUnlocked(`pocket_${item.id}`)
+    );
   }
 
   refreshItems() {
@@ -53,6 +57,7 @@ export class RotaryWheel {
     state.on('itemAdded', () => this.updateNotificationBadge());
     state.on('cardTabChanged', () => this.refreshItems());
     state.on('reset', () => this.refreshItems());
+    state.on('featureUnlocked', () => this.refreshItems());
   }
 
   renderWheelItems() {
@@ -183,6 +188,12 @@ export class RotaryWheel {
   }
 
   toggle() {
+    const modal = document.getElementById('pocket-drawer-modal');
+    if (modal?.classList.contains('is-open')) {
+      window.app?.closePocketModal?.();
+      this.close();
+      return;
+    }
     if (this.isOpen) {
       this.close();
     } else {
@@ -191,6 +202,8 @@ export class RotaryWheel {
   }
 
   open() {
+    // 주머니가 미해금 상태면 열리지 않습니다. (featureLocks.js)
+    if (!state.isFeatureUnlocked('pocket')) return;
     this.isOpen = true;
     if (state.hasPocket()) {
       state.markPocketOpened();

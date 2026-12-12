@@ -2,19 +2,20 @@
  * Main Application Controller
  */
 
-import { state } from './state.js?v=20261121_1900';
-import { GameEngine } from './engine.js?v=20261121_1900';
-import { RotaryWheel } from './wheel.js?v=20261121_1900';
+import { state, NEW_GAME_NODE_ID } from './state.js?v=20261212_prologue';
+import { GameEngine } from './engine.js?v=20261212_type';
+import { RotaryWheel } from './wheel.js?v=20261212_prologue';
 import { HexBoard } from './hexBoard.js?v=20261121_1900';
-import { MemoBoard } from './memoBoard.js?v=20261121_1900';
-import { IsometricMap, MAP_TILES } from './isometricMap.js?v=20261121_1900';
-import { CODEX_CATEGORIES, CODEX_DATA, CLUE_RECIPES } from './data/codexData.js?v=20261121_1900';
-import { MAP_LOCATIONS, INVESTIGATION_SCENES } from './data/mapData.js?v=20261121_1900';
-import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261121_1900';
-import { AuthorEditor, applySavedAuthorData } from './authorEditor.js?v=20261121_1900';
-import { initEpisodeStore, loadEpisodeToLive } from './data/episodeStore.js?v=20261121_1900';
+import { MemoBoard } from './memoBoard.js?v=20261212_0245';
+import { IsometricMap, MAP_TILES } from './isometricMap.js?v=20261212_market';
+import { CODEX_CATEGORIES, CODEX_DATA, CLUE_RECIPES } from './data/codexData.js?v=20261212_scroll';
+import { MAP_LOCATIONS, INVESTIGATION_SCENES } from './data/mapData.js?v=20261212_group';
+import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_scroll2';
+import { AuthorEditor, applySavedAuthorData } from './authorEditor.js?v=20261212_prologue';
+import { initEpisodeStore, loadEpisodeToLive } from './data/episodeStore.js?v=20261212_0332';
 import { SlidingBlockPuzzle, PUZZLE_DEFINITIONS } from './slidingPuzzle.js?v=20261121_1900';
 import { HerbCardPanel, MemoryCardMatchModal } from './memoryCardGame.js?v=20261121_1900';
+import { HomeBgm } from './bgm.js?v=20261212_bgm1';
 
 const AUTHOR_DATA_LOAD_RESULT = applySavedAuthorData();
 // 저장된 진행 회차에 맞는 지도 / 조사 / 인물 데이터를 불러옵니다.
@@ -117,6 +118,7 @@ class App {
     this.safeInit(() => this.applyReaderSettings(state.getReaderSettings()), 'readerSettings');
     this.safeInit(() => this.initTopViewerBar(), 'topViewerBar');
     this.safeInit(() => this.initHomeView(), 'homeView');
+    this.safeInit(() => { this.homeBgm = new HomeBgm(this.engine); }, 'homeBgm');
     this.safeInit(() => this.initStoryToc(), 'storyToc');
     this.safeInit(() => this.initAuthorEditor(), 'authorEditor');
     this.safeInit(() => this.initPocketModals(), 'pocketModals');
@@ -163,7 +165,7 @@ class App {
     }
 
     if (window.history?.replaceState) {
-      const initNodeId = state.getCurrentNodeId() || 'ep1_pocket_intro';
+      const initNodeId = state.getCurrentNodeId() || NEW_GAME_NODE_ID;
       window.history.replaceState(
         {
           mode: state.getMode(),
@@ -269,12 +271,11 @@ class App {
   applyReaderSettings(settings) {
     const root = document.documentElement;
 
-    if (settings.fontFamily === 'serif') {
+    const fontFamily = settings.fontFamily === 'sans' ? 'sans' : 'serif';
+    if (fontFamily === 'serif') {
       root.style.setProperty('--novel-font-family', "'Noto Serif KR', serif");
-    } else if (settings.fontFamily === 'sans') {
+    } else {
       root.style.setProperty('--novel-font-family', "'Pretendard', 'Noto Sans KR', system-ui, sans-serif");
-    } else if (settings.fontFamily === 'mono') {
-      root.style.setProperty('--novel-font-family', "'D2Coding', 'Courier New', monospace");
     }
 
     root.style.setProperty('--novel-font-size', `${settings.fontSize}px`);
@@ -311,8 +312,9 @@ class App {
   }
 
   syncSettingsUI(settings) {
+    const fontFamily = settings.fontFamily === 'sans' ? 'sans' : 'serif';
     document.querySelectorAll('.font-family-btn').forEach((btn) => {
-      btn.classList.toggle('is-selected', btn.dataset.font === settings.fontFamily);
+      btn.classList.toggle('is-selected', btn.dataset.font === fontFamily);
     });
 
     document.querySelectorAll('.theme-btn').forEach((btn) => {
@@ -430,9 +432,10 @@ class App {
     if (muteBtn) {
       muteBtn.addEventListener('click', () => {
         this.engine.soundEnabled = !this.engine.soundEnabled;
-        muteBtn.textContent = this.engine.soundEnabled ? '🔊' : '🔇';
+        muteBtn.textContent = this.engine.soundEnabled ? '🔊 소리 켜짐' : '🔇 음소거';
         muteBtn.title = this.engine.soundEnabled ? '효과음 켜기/끄기' : '효과음 꺼짐 (음소거)';
         muteBtn.classList.toggle('is-muted', !this.engine.soundEnabled);
+        this.homeBgm?.sync();
       });
     }
   }
@@ -461,6 +464,32 @@ class App {
     if (startEp2Btn) {
       startEp2Btn.addEventListener('click', () => {
         this.startFromEpisode2();
+      });
+    }
+
+    // 최근 진행 카드를 누르면 이어하기
+    const progressCard = document.getElementById('home-progress-card');
+    if (progressCard) {
+      progressCard.addEventListener('click', () => this.resumeGame());
+      progressCard.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          e.stopPropagation();
+          this.resumeGame();
+        }
+      });
+    }
+
+    // 플레이 가능한 회차 버튼 (지금은 제1화 '수상한 약초학 수업' 시작 장면으로 이동)
+    const episodeBtn = document.getElementById('btn-home-episode');
+    const episodeTitleEl = document.getElementById('home-episode-title');
+    const homeEpisodeId = 'ep1';
+    if (episodeTitleEl && STORY_EPISODES[homeEpisodeId]?.title) {
+      episodeTitleEl.textContent = STORY_EPISODES[homeEpisodeId].title;
+    }
+    if (episodeBtn) {
+      episodeBtn.addEventListener('click', () => {
+        this.resumeGame(STORY_EPISODES[homeEpisodeId]?.startNode || 'ep1_pocket_intro');
       });
     }
 
@@ -500,6 +529,60 @@ class App {
     state.setMode('home');
     this.renderHomeProgress();
     this.syncPocketAvailability();
+    this.prepareHomeIntro();
+  }
+
+  // 홈 인트로: 첫 진입 시 탭 대기 → 탭하면 전환 애니메이션 → 끝나면 상자들이 떠오름.
+  // 같은 세션에서 다시 홈으로 돌아오면 전환 없이 완료 상태로 바로 보여줌.
+  prepareHomeIntro() {
+    const homeView = document.getElementById('home-view');
+    const intro = document.getElementById('home-intro');
+    if (!homeView || !intro) return;
+
+    if (!this._homeIntroBound) {
+      this._homeIntroBound = true;
+      homeView.addEventListener('click', () => {
+        if (homeView.classList.contains('intro-pending') && !intro.classList.contains('is-on')) {
+          this.playHomeIntro();
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if ((e.key === 'Enter' || e.key === ' ') &&
+            !homeView.classList.contains('hidden') &&
+            homeView.classList.contains('intro-pending') &&
+            !intro.classList.contains('is-on')) {
+          e.preventDefault();
+          this.playHomeIntro();
+        }
+      });
+    }
+
+    if (this._homeIntroPlayed) {
+      intro.classList.add('no-anim', 'is-on', 'is-settled');
+      void intro.offsetWidth;
+      intro.classList.remove('no-anim');
+      homeView.classList.remove('intro-pending', 'intro-done');
+      void homeView.offsetWidth; // 상자 떠오르기 애니메이션 재시작
+      homeView.classList.add('intro-done');
+      return;
+    }
+
+    homeView.classList.remove('intro-done');
+    homeView.classList.add('intro-pending');
+  }
+
+  playHomeIntro() {
+    const homeView = document.getElementById('home-view');
+    const intro = document.getElementById('home-intro');
+    if (!homeView || !intro) return;
+    this._homeIntroPlayed = true;
+    intro.classList.add('is-on');
+    clearTimeout(this._homeIntroTimer);
+    this._homeIntroTimer = setTimeout(() => {
+      homeView.classList.remove('intro-pending');
+      homeView.classList.add('intro-done');
+      intro.dispatchEvent(new CustomEvent('homeintro:done', { bubbles: true }));
+    }, 1000);
   }
 
   renderHomeProgress() {
@@ -520,23 +603,24 @@ class App {
     const newGameBtn = document.getElementById('btn-home-new-game');
 
     if (isBeginning) {
-      if (tagEl) tagEl.textContent = '📖 제1화 도입부';
+      if (tagEl) tagEl.textContent = '📖 프롤로그';
       if (badgeEl) {
         badgeEl.textContent = '시작 대기';
         badgeEl.className = 'progress-badge is-start';
       }
       if (chipEl) chipEl.textContent = '시작 위치';
       if (summaryLabelEl) summaryLabelEl.textContent = '도입부 안내';
-      if (locEl) locEl.textContent = '본관 복도 (새로운 룸메이트)';
-      if (sumEl) sumEl.textContent = '노바리스 아카데미 입학식이 끝나고 기숙사로 향하는 길, 뜻밖의 룸메이트를 마주하게 됩니다.';
+      const startNode = STORY_NODES[NEW_GAME_NODE_ID];
+      if (locEl) locEl.textContent = startNode ? `${startNode.locationName || ''} (${startNode.title})`.trim() : '프롤로그';
+      if (sumEl) sumEl.textContent = startNode?.summary || '노바리스 아카데미 입학을 앞둔 어느 날의 이야기.';
       if (contTitleEl) contTitleEl.textContent = '이야기 시작하기';
-      if (contSubEl) contSubEl.textContent = '제1화 도입부부터 읽기';
+      if (contSubEl) contSubEl.textContent = '▶ 눌러서 이야기 시작하기';
       if (newGameBtn) {
         newGameBtn.style.display = '';
         const titleSpan = newGameBtn.querySelector('.btn-title');
         const subSpan = newGameBtn.querySelector('.btn-subtext');
-        if (titleSpan) titleSpan.textContent = '제1화 새로 시작하기';
-        if (subSpan) subSpan.textContent = '처음 도입부부터 플레이';
+        if (titleSpan) titleSpan.textContent = '프롤로그부터 시작하기';
+        if (subSpan) subSpan.textContent = '처음부터 플레이';
       }
       return;
     }
@@ -545,8 +629,8 @@ class App {
       newGameBtn.style.display = '';
       const titleSpan = newGameBtn.querySelector('.btn-title');
       const subSpan = newGameBtn.querySelector('.btn-subtext');
-      if (titleSpan) titleSpan.textContent = '제1화부터 새로 시작하기';
-      if (subSpan) subSpan.textContent = '처음 도입부부터 다시 시작';
+      if (titleSpan) titleSpan.textContent = '처음부터 새로 시작하기';
+      if (subSpan) subSpan.textContent = '프롤로그부터 다시 시작';
     }
     if (tagEl) tagEl.textContent = `📍 최근 진행 위치 · ${STORY_EPISODES[state.getCurrentEpisodeId()]?.title || ''}`.replace(/ · $/, '');
     if (badgeEl) {
@@ -567,7 +651,7 @@ class App {
       if (sumEl) sumEl.textContent = scene.subtitle || '현장의 단서를 터치하여 새로운 정보와 인물을 발견하세요.';
       if (contSubEl) contSubEl.textContent = `▶ [조사] ${scene.title} 이어하기`;
     } else {
-      const node = STORY_NODES[lastNodeId] || STORY_NODES['ep1_pocket_intro'];
+      const node = STORY_NODES[lastNodeId] || STORY_NODES[NEW_GAME_NODE_ID] || STORY_NODES['ep1_pocket_intro'];
       if (locEl) locEl.textContent = `${node.locationName || '기숙사 앞 복도'} (${node.title})`;
       if (sumEl) sumEl.textContent = node.summary || (node.paragraphs?.[0] || '아카데미의 숨겨진 사건이 전개됩니다.');
       if (contSubEl) contSubEl.textContent = `▶ ${node.title} 이어하기`;
@@ -595,8 +679,8 @@ class App {
 
     if (isBeginning) {
       state.setMode('story');
-      state.setCurrentNode('ep1_pocket_intro');
-      this.engine.renderStoryNode('ep1_pocket_intro');
+      state.setCurrentNode(NEW_GAME_NODE_ID);
+      this.engine.renderStoryNode(NEW_GAME_NODE_ID);
       this.syncPocketAvailability();
       return;
     }
@@ -608,14 +692,14 @@ class App {
         state.setMode('investigation', locId);
         this.engine.startInvestigation(locId);
       } else {
-        const fallbackNode = STORY_EPISODES[state.getCurrentEpisodeId()]?.startNode || 'ep1_pocket_intro';
+        const fallbackNode = STORY_EPISODES[state.getCurrentEpisodeId()]?.startNode || NEW_GAME_NODE_ID;
         state.setMode('story');
         state.setCurrentNode(fallbackNode);
         this.engine.renderStoryNode(fallbackNode);
       }
     } else {
       const nodeId = state.getLastActiveNodeId();
-      const validNode = STORY_NODES[nodeId] ? nodeId : (STORY_EPISODES[state.getCurrentEpisodeId()]?.startNode || 'ep1_pocket_intro');
+      const validNode = STORY_NODES[nodeId] ? nodeId : (STORY_EPISODES[state.getCurrentEpisodeId()]?.startNode || NEW_GAME_NODE_ID);
       state.setMode('story');
       state.setCurrentNode(validNode);
       this.engine.renderStoryNode(validNode);
@@ -631,14 +715,14 @@ class App {
       (state.data?.collectedHotspots || []).length === 0;
 
     if (!isBeginning) {
-      const confirmed = window.confirm('진행 데이터를 처음 상태로 되돌리고 제1화 도입부부터 새로 시작하시겠습니까?\n(작가 편집 모드에서 저장한 장면과 설정은 안전하게 보존됩니다)');
+      const confirmed = window.confirm('진행 데이터를 처음 상태로 되돌리고 프롤로그부터 새로 시작하시겠습니까?\n(작가 편집 모드에서 저장한 장면과 설정은 안전하게 보존됩니다)');
       if (!confirmed) return;
     }
 
     state.reset();
     loadEpisodeToLive(state.getCurrentEpisodeId());
     this.engine.showToast('새로운 모험이 시작됩니다!', 'success', '✨');
-    this.resumeGame('ep1_pocket_intro');
+    this.resumeGame(NEW_GAME_NODE_ID);
   }
 
   startFromEpisode2() {
@@ -1057,8 +1141,11 @@ class App {
         if (confirm('현재 진행 상황, 인벤토리, 발견한 단서를 모두 초기화하고 처음부터 다시 시작하시겠습니까?')) {
           state.reset();
           this.closePocketModal();
+          this.isReaderSettingsOpen = false;
+          document.getElementById('reader-settings-popover')?.classList.remove('is-visible');
+          document.getElementById('btn-reader-settings-toggle')?.setAttribute('aria-expanded', 'false');
           this.engine.showToast('게임이 초기화되었습니다.', 'info', '🔄');
-          this.engine.renderStoryNode('ep1_pocket_intro');
+          this.engine.renderStoryNode(NEW_GAME_NODE_ID);
         }
       });
     }
@@ -1239,6 +1326,11 @@ class App {
     const modal = document.getElementById('pocket-drawer-modal');
     if (!modal) return;
 
+    if (modal.classList.contains('is-open') && this.currentActivePanel === panelId) {
+      this.closePocketModal();
+      return;
+    }
+
     modal.classList.remove('hidden');
     setTimeout(() => {
       if (!modal.classList.contains('hidden')) {
@@ -1269,7 +1361,7 @@ class App {
     this.engine.showToast('수첩에서 단서들을 짜맞춰보는 추론 모드입니다.', 'info', '🧩');
   }
 
-  closePocketModal() {
+  closePocketModal({ silent = false } = {}) {
     const modal = document.getElementById('pocket-drawer-modal');
     if (!modal) return;
 
@@ -1279,7 +1371,7 @@ class App {
       modal.classList.add('hidden');
     }, 280);
 
-    this.engine.playAudio('drawerClose');
+    if (!silent) this.engine.playAudio('drawerClose');
   }
 
   switchPocketPanel(panelId) {
@@ -1527,7 +1619,7 @@ class App {
         }))
       };
     });
-    const boardNodes = (this.activeCodexCategory === 'character' || this.activeCodexCategory === 'magic')
+    const boardNodes = this.activeCodexCategory === 'character'
       ? categoryIndexes
       : clueNodes;
     const visibleBoardNodes = boardNodes.filter((node) => !node.locked);
@@ -1644,7 +1736,7 @@ class App {
 
   updateCategoryUnreadBadges(codexList = CODEX_DATA) {
     const counts = state.getUnreadCountByCategory(codexList);
-    ['all', 'clue', 'character', 'magic'].forEach((cat) => {
+    ['all', 'clue', 'character'].forEach((cat) => {
       const badgeEl = document.querySelector(`[data-category-badge="${cat}"]`);
       if (badgeEl) {
         const count = counts[cat] || 0;
@@ -2139,7 +2231,8 @@ class App {
 
   travelToLocation(loc, preferredMode = null) {
     if (!loc) return;
-    this.closePocketModal();
+    this.engine.playAudio('footsteps');
+    this.closePocketModal({ silent: true });
     state.setCurrentLocationId(loc.id);
 
     const hasStory = Boolean(loc.targetStoryNode);
@@ -2379,7 +2472,7 @@ class App {
         <div class="profile-meta">
           <div class="profile-title-badge">${player.title}</div>
           <h3 class="profile-name">${player.name}</h3>
-          <p class="profile-org">아르카디아 아카데미 규율단 소속</p>
+          <p class="profile-org">노바리스 아카데미 추천 입학생</p>
         </div>
       </div>
 
@@ -2426,7 +2519,37 @@ class App {
   }
 }
 
+// 상단바 제목: 잘리지 않도록 글씨 크기를 자동으로 줄임 (한 줄 → 안 되면 두 줄)
+function initViewerTitleFit() {
+  const el = document.getElementById('viewer-episode-title');
+  if (!el || el._fitBound) return;
+  el._fitBound = true;
+  const fit = () => {
+    el.classList.remove('is-two-line');
+    el.style.fontSize = '';
+    const base = parseFloat(getComputedStyle(el).fontSize) || 14;
+    const range = document.createRange();
+    const textWidth = () => { range.selectNodeContents(el); return range.getBoundingClientRect().width; };
+    for (let size = base; size >= 11; size -= 0.5) {
+      el.style.fontSize = size + 'px';
+      if (textWidth() <= el.clientWidth - 1) return;
+    }
+    el.classList.add('is-two-line');
+    for (let size = 12; size >= 9; size -= 0.5) {
+      el.style.fontSize = size + 'px';
+      if (el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1) return;
+    }
+  };
+  let raf = 0;
+  const schedule = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fit); };
+  new MutationObserver(schedule).observe(el, { childList: true, characterData: true, subtree: true });
+  window.addEventListener('resize', schedule);
+  if (document.fonts?.ready) document.fonts.ready.then(schedule);
+  schedule();
+}
+
 function bootApp() {
+  try { initViewerTitleFit(); } catch (_) {}
   if (window.gameApp) return;
   try {
     window.gameApp = new App();

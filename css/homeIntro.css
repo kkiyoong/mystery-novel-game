@@ -1,0 +1,318 @@
+/* --- Home Intro: 탭 전환 애니메이션 배경 ---
+   home-view 뒤에 고정 배경으로 깔림. 9:16 스테이지를 화면 높이에 맞춰 놓고,
+   폭이 좁으면 좌우를 잘라내고 넓으면 흐린 배경으로 양옆을 채움.
+   상태: home-view.intro-pending (탭 대기) → home-intro.is-on (재생) → home-view.intro-done (상자 등장) */
+.home-intro {
+  position: fixed;
+  top: var(--header-height);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: #05060a;
+  pointer-events: none;
+}
+.home-view.intro-pending {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.home-container {
+  position: relative;
+  z-index: 1;
+}
+.home-intro img {
+  image-rendering: pixelated;
+  display: block;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+/* 넓은 화면에서 스테이지 양옆을 채우는 흐린 배경 */
+.home-intro .hi-backdrop {
+  position: absolute;
+  inset: -24px;
+  width: calc(100% + 48px);
+  height: calc(100% + 48px);
+  object-fit: cover;
+  filter: blur(14px) grayscale(100%) brightness(0.25) contrast(1.2);
+  transition: filter 1.0s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.home-intro.is-on .hi-backdrop {
+  filter: blur(14px) grayscale(0%) brightness(0.55) contrast(1);
+}
+
+.home-intro-stage {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  height: 100%;
+  aspect-ratio: 9 / 16;
+  transform: translateX(-50%);
+  overflow: hidden;
+}
+
+.home-intro .hi-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(100%) brightness(0.35) contrast(1.25);
+  transition: filter 1.0s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.home-intro.is-on .hi-bg {
+  filter: grayscale(0%) brightness(1) contrast(1);
+}
+
+/* 주머니 위치(약 50.5%, 89%)에서 퍼지는 금빛 글로우 */
+.home-intro .hi-glow {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  mix-blend-mode: screen;
+  background: radial-gradient(circle at 50.5% 89%,
+    rgba(255, 214, 140, 0.85) 0%,
+    rgba(255, 170, 90, 0.45) 14%,
+    rgba(240, 120, 80, 0.18) 34%,
+    rgba(240, 120, 80, 0) 62%);
+  transform-origin: 50.5% 89%;
+  transform: scale(0.3);
+}
+.home-intro.is-on .hi-glow {
+  animation: hi-glow-bloom 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.home-intro.is-settled .hi-glow {
+  animation: none;
+  opacity: 0.22;
+  transform: scale(1.6);
+}
+@keyframes hi-glow-bloom {
+  0%   { opacity: 0;    transform: scale(0.3); }
+  45%  { opacity: 1;    transform: scale(1.0); }
+  100% { opacity: 0.22; transform: scale(1.6); }
+}
+
+.home-intro .hi-hero {
+  position: absolute;
+  bottom: 0;
+  left: 14.4%;
+  width: 62.2%;
+  height: auto;
+}
+/* 탭 전: 뒷모습(컬러 이미지)에 흑백 필터 → 탭하면 색이 돌아오며 사라짐 */
+.home-intro .hi-hero--back {
+  opacity: 1;
+  filter: grayscale(100%);
+  transition: opacity 0.5s ease-out, filter 0.5s ease-out;
+}
+.home-intro.is-on .hi-hero--back { filter: grayscale(0%); }
+.home-intro .hi-hero--turn { opacity: 0; transition: opacity 0.6s ease-out; }
+.home-intro.is-on .hi-hero--back { opacity: 0; }
+.home-intro.is-on .hi-hero--turn { opacity: 1; }
+
+/* 바깥 = 슬라이드 인, 안쪽 img = 아이들 부유 */
+.home-intro .hi-fly {
+  position: absolute;
+  transition:
+    transform 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.home-intro .hi-fly img { width: 100%; height: auto; }
+.home-intro .hi-possum {
+  left: 6.7%;
+  bottom: 11.7%;
+  width: 16.4%;
+  opacity: 0;
+  transform: translate(-80px, 18px) scale(0.9);
+}
+.home-intro .hi-status {
+  right: 3.9%;
+  bottom: 19.7%;
+  width: 28.9%;
+  opacity: 0;
+  transform: translate(85px, -14px) scale(0.92);
+  transition-delay: 0.05s;
+}
+.home-intro.is-on .hi-possum,
+.home-intro.is-on .hi-status {
+  opacity: 1;
+  transform: translate(0, 0) scale(1);
+}
+.home-intro.is-on .hi-possum img {
+  animation: hi-possum-bob 2.4s ease-in-out 0.8s infinite;
+}
+.home-intro.is-on .hi-status img {
+  animation:
+    hi-status-float 3.6s ease-in-out 0.8s infinite,
+    hi-status-glow 3.6s ease-in-out 0.3s infinite;
+}
+@keyframes hi-possum-bob {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-4%); }
+}
+@keyframes hi-status-float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-2.2%); }
+}
+@keyframes hi-status-glow {
+  0%, 100% { filter: drop-shadow(0 0 3px rgba(110, 240, 255, 0.45)); }
+  50%      { filter: drop-shadow(0 0 7px rgba(110, 240, 255, 0.75)); }
+}
+
+/* 탭 안내 문구 */
+.home-intro-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 38%;
+  text-align: center;
+  font-family: var(--font-ui, sans-serif);
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.85);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.home-view.intro-pending .home-intro:not(.is-on) .home-intro-hint {
+  animation: hi-hint-pulse 2s ease-in-out 0.4s infinite;
+}
+@keyframes hi-hint-pulse {
+  0%, 100% { opacity: 0.25; }
+  50%      { opacity: 0.9; }
+}
+
+/* 상자들: 탭 대기·재생 중엔 숨김 → 완료 후 순서대로 떠오름 */
+.home-view.intro-pending .home-container {
+  pointer-events: none;
+}
+.home-view.intro-pending .home-container > * {
+  opacity: 0;
+  transform: translateY(28px);
+}
+.home-view.intro-done .home-container > * {
+  animation: home-box-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.home-view.intro-done .home-container > :nth-child(2) { animation-delay: 0.12s; }
+.home-view.intro-done .home-container > :nth-child(3) { animation-delay: 0.24s; }
+@keyframes home-box-rise {
+  from { opacity: 0; transform: translateY(28px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* 다시 홈으로 돌아왔을 때 등: 전환 없이 바로 완료 상태 */
+.home-intro.no-anim,
+.home-intro.no-anim * {
+  transition: none !important;
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-view.intro-done .home-container > * { animation-duration: 0.01s; }
+}
+
+/* 밤하늘 배경 위 타이틀 가독성 (테마와 무관하게 밝은 글씨) */
+.home-view .home-title {
+  color: #fff6e6;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+}
+.home-view .home-title-highlight {
+  color: #f2c879;
+}
+.home-view .home-subtitle {
+  color: rgba(255, 246, 230, 0.82);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+}
+.home-view .home-badge {
+  color: #f2c879;
+  border-color: rgba(242, 200, 121, 0.8);
+  background: rgba(10, 12, 24, 0.45);
+}
+
+/* --- 홈 상자 정리 (더 투명하게 · 진행 카드 축소 · 얇은 버튼) --- */
+.home-view {
+  --home-glass-alpha: 45%;
+  --home-glass-inner-alpha: 35%;
+  --home-glass-bg-hover: color-mix(in srgb, var(--bg-card-hover) 62%, transparent);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .home-view {
+    --home-glass-alpha: 75%;
+    --home-glass-inner-alpha: 65%;
+  }
+}
+
+.home-view .home-container { gap: 16px; }
+.home-view .home-hero { padding-bottom: 0; }
+.home-view .home-title { margin-bottom: 0; }
+
+/* 최근 진행 카드: 작게 + 눌러서 이어하기 */
+.home-view .home-progress-card {
+  padding: 12px 14px 10px 16px;
+  gap: 8px;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+.home-view .home-progress-card:hover {
+  background: var(--home-glass-bg-hover);
+  border-color: var(--accent-primary);
+}
+.home-view .home-progress-card:active { transform: scale(0.985); }
+.home-view .home-progress-card:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+.home-view .progress-card-header { padding-bottom: 6px; }
+.home-view .progress-card-tag { font-size: 12px; }
+.home-view .progress-badge { font-size: 10px; padding: 2px 7px; }
+.home-view .progress-card-body { gap: 6px; }
+.home-view .progress-location-box { padding: 6px 10px; gap: 8px; }
+.home-view .location-chip { font-size: 10px; padding: 2px 6px; }
+.home-view .location-name { font-size: 13px; }
+.home-view .progress-summary-box { margin-top: 0; padding: 6px 10px; font-size: 11.5px; }
+.home-view .summary-label { display: none; }
+.home-view .summary-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.45;
+}
+.progress-card-cta {
+  text-align: right;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--accent-primary);
+  letter-spacing: -0.01em;
+}
+
+/* 얇은 버튼 (회차 제목 · 새로 시작하기) */
+.home-view .home-menu-actions { gap: 8px; }
+.home-thin-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 14px;
+  font-family: var(--font-ui, sans-serif);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--text-main);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--home-glass-bg);
+  -webkit-backdrop-filter: blur(var(--home-glass-blur)) saturate(1.1);
+  backdrop-filter: blur(var(--home-glass-blur)) saturate(1.1);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+.home-thin-btn:hover {
+  background: var(--home-glass-bg-hover);
+  border-color: var(--accent-primary);
+}
+.home-thin-btn:active { transform: scale(0.985); }
+.home-thin-btn .thin-btn-icon { font-size: 13px; line-height: 1; }
+#btn-home-new-game.home-thin-btn { color: var(--text-muted); }

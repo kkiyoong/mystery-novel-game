@@ -1,14 +1,14 @@
-import { state } from './state.js?v=20261121_1900';
-import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261121_1900';
-import { INVESTIGATION_SCENES, MAP_LOCATIONS } from './data/mapData.js?v=20261121_1900';
+import { state } from './state.js?v=20261212_prologue';
+import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_scroll2';
+import { INVESTIGATION_SCENES, MAP_LOCATIONS } from './data/mapData.js?v=20261212_group';
 import {
   CODEX_CATEGORIES,
   CODEX_DATA,
   CLUE_RECIPES,
   INVENTORY_ITEMS
-} from './data/codexData.js?v=20261121_1900';
-import { MAP_TILES } from './isometricMap.js?v=20261121_1900';
-import { EPISODE_DATA } from './data/mapData.js?v=20261121_1900';
+} from './data/codexData.js?v=20261212_scroll';
+import { MAP_TILES } from './isometricMap.js?v=20261212_market';
+import { EPISODE_DATA } from './data/mapData.js?v=20261212_group';
 import {
   syncLiveToEpisode,
   loadEpisodeToLive,
@@ -16,9 +16,9 @@ import {
   importFromEpisode,
   getLiveEpisodeId,
   initEpisodeStore
-} from './data/episodeStore.js?v=20261121_1900';
+} from './data/episodeStore.js?v=20261212_0332';
 
-export const CODE_BUILD_ID = '20261130_1550';
+export const CODE_BUILD_ID = '20261212_0600';
 const STORAGE_KEY = 'mystery_novel_author_data_v1';
 const STAT_FIELDS = [
   { id: 'magic', label: '마법' },
@@ -1001,8 +1001,8 @@ export class AuthorEditor {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(dataSnapshot()));
         this.onDataChanged?.();
-        this.setStatus('내용이 수정되었습니다. 실제 파일에 자동 저장 중...');
-        this.scheduleAutoDiskSave(350);
+        // 자동 파일 쓰기는 끔: VS Code 등에서 고친 파일을 덮어쓰지 않도록 [💾 코드 파일에 저장] 버튼으로만 파일에 씁니다.
+        this.setStatus('브라우저에 임시 저장됨. 파일에 반영하려면 [💾 코드 파일에 저장]을 눌러주세요.');
       } catch (error) {
         console.error('편집 데이터를 저장하지 못했습니다.', error);
         this.setStatus(`임시 저장 오류: ${error.message || '브라우저 저장 공간을 확인해 주세요.'}`, true);
@@ -1163,6 +1163,19 @@ export class AuthorEditor {
   }
 
   async saveToDisk(manual = false, customMsg = '') {
+    // 자동 파일 쓰기 비활성화: 버튼으로 직접 저장할 때(manual)만 실제 코드 파일에 씁니다.
+    // 그 외 호출은 브라우저 임시 저장(localStorage)만 하고 끝냅니다.
+    if (!manual) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(dataSnapshot()));
+      } catch (error) {
+        console.error('편집 데이터를 임시 저장하지 못했습니다.', error);
+      }
+      const prefix = customMsg ? `${customMsg} · ` : '';
+      this.setStatus(`${prefix}브라우저에 임시 저장됨. 파일에 반영하려면 [💾 코드 파일에 저장]을 눌러주세요.`);
+      return false;
+    }
+
     const snapshot = dataSnapshot();
 
     // 1. Try server API if available (same-origin or port 8080)
@@ -1179,7 +1192,9 @@ export class AuthorEditor {
           this.serverSaveUrl = saveUrl;
           this.updateSyncUI('server', saveUrl.includes('8080') ? '포트 8080 연동' : '');
           const timeStr = new Date().toLocaleTimeString('ko-KR', { hour12: false });
-          this.setStatus(customMsg ? `${customMsg} (${timeStr} 파일 저장됨)` : `✅ 실제 코드 파일(storyData.js 등)에 실시간 저장되었습니다! (${timeStr})`);
+          this.setStatus(customMsg ? `${customMsg} (${timeStr} 파일 저장됨)` : `✅ 실제 코드 파일(storyData.js 등)에 저장되었습니다! (${timeStr})`);
+          // 파일에 저장된 뒤에는 브라우저 임시본을 지워, 다음 실행 때 파일 내용이 기준이 되게 합니다.
+          try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
           return true;
         }
       } catch (err) {
@@ -1195,7 +1210,9 @@ export class AuthorEditor {
           await writeToDirectoryHandle(this.dirHandle, snapshot);
           this.updateSyncUI('folder', this.dirHandle.name);
           const timeStr = new Date().toLocaleTimeString('ko-KR', { hour12: false });
-          this.setStatus(customMsg ? `${customMsg} (${timeStr} 파일 저장됨)` : `✅ 실제 코드 파일(storyData.js 등)에 실시간 저장되었습니다! (${timeStr})`);
+          this.setStatus(customMsg ? `${customMsg} (${timeStr} 파일 저장됨)` : `✅ 실제 코드 파일(storyData.js 등)에 저장되었습니다! (${timeStr})`);
+          // 파일에 저장된 뒤에는 브라우저 임시본을 지워, 다음 실행 때 파일 내용이 기준이 되게 합니다.
+          try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
           return true;
         }
       } catch (err) {
@@ -1239,7 +1256,10 @@ export class AuthorEditor {
     const ids = Object.keys(STORY_EPISODES);
     const current = getLiveEpisodeId() || ids[0];
     const currentIndex = ids.indexOf(current);
-    const label = (id, index) => `제${index + 1}화. ${STORY_EPISODES[id].title || id}`;
+    const numberedIds = ids.filter((id) => !STORY_EPISODES[id]?.isPrologue);
+    const label = (id) => (STORY_EPISODES[id]?.isPrologue
+      ? (STORY_EPISODES[id].title || '프롤로그')
+      : `제${numberedIds.indexOf(id) + 1}화. ${STORY_EPISODES[id].title || id}`);
     const options = ids.map((id, index) => `<option value="${escapeHtml(id)}" ${id === current ? 'selected' : ''}>${escapeHtml(label(id, index))}</option>`).join('');
     
     // 가져올 원본 회차 목록 (기본값: 바로 직전 회차)
@@ -2011,6 +2031,8 @@ export class AuthorEditor {
 
           <button type="button" class="author-tag-btn" data-author-action="insert-tag:stat" style="color: #111827; font-weight: 700; background: #ffffff; border: 1.5px solid #cbd5e1; font-size: 11px; padding: 3px 7px;">+ ⚡ 능력치 변동</button>
           <button type="button" class="author-tag-btn" data-author-action="insert-tag:explanation" style="color: #111827; font-weight: 700; background: #ffffff; border: 1.5px solid #cbd5e1; font-size: 11px; padding: 3px 7px;">+ 💡 설명창 박스</button>
+          <button type="button" class="author-tag-btn" data-author-action="insert-tag:status" title="[대괄호]로만 감싼 한 줄은 상태창 글씨로 보입니다" style="color: #0c4a6e; font-weight: 700; background: #e0f2fe; border: 1.5px solid #7dd3fc; font-size: 11px; padding: 3px 7px;">+ 🟦 상태창 글씨</button>
+          <button type="button" class="author-tag-btn" data-author-action="insert-tag:image" title="assets/images/story/ 폴더의 그림을 본문에 넣습니다" style="color: #111827; font-weight: 700; background: #ffffff; border: 1.5px solid #cbd5e1; font-size: 11px; padding: 3px 7px;">+ 🖼️ 본문 이미지</button>
           <button type="button" class="author-tag-btn" data-author-action="insert-style:condition" style="color: #111827; font-weight: 700; background: #ffffff; border: 1.5px solid #cbd5e1; font-size: 11px; padding: 3px 7px;">+ 🔀 조건 분기</button>
           <div style="display: inline-flex; align-items: center; gap: 4px; background: #fffbeb; padding: 2px 6px; border-radius: 6px; border: 1.5px solid #fcd34d; flex-wrap: wrap;">
             <span style="font-size: 11px; font-weight: 800; color: #92400e;">✍️ 퀴즈란:</span>
@@ -2268,6 +2290,10 @@ export class AuthorEditor {
       }
     } else if (type === 'stat') {
       snippet = '\n[스탯: 마법 +1 | 신비한 마법 기운이 몸에 깃듭니다.]\n';
+    } else if (type === 'status') {
+      snippet = '\n[좌표를 탐색합니다….]\n';
+    } else if (type === 'image') {
+      snippet = '\n[이미지: 파일이름.webp | 캡션(생략 가능) | 크기(작게/중간/꽉, 생략 가능)]\n';
     } else if (type === 'explanation') {
       snippet = '\n[설명창: 오파츠 상점의 기원 | 고대 마도 문명이 남긴 유물들이 시공간을 넘어 모여드는 차원 틈새의 비밀 상점입니다. | 💡]\n';
     } else if (type === 'character') {
@@ -2821,6 +2847,34 @@ export class AuthorEditor {
               <span style="padding:4px 10px; border-radius:6px; background:#fef3c7; color:#92400e; border:1px solid #f59e0b; font-weight:700;">✨ 알아냈다! 정답을 맞추러 가자 → ${escapeHtml(targetNodeTitle)}</span>
             </div>
           </div>
+        </div>
+      `;
+    }
+
+    const imageMatch = trimmed.match(/^\[(?:이미지|사진|그림|삽화|IMAGE|IMG)\s*:\s*(.+?)\]$/i);
+    if (imageMatch) {
+      const parts = imageMatch[1].split('|').map((s) => s.trim());
+      const rawSrc = parts[0] || '';
+      const src = /^(?:https?:|data:|\.{0,2}\/)/i.test(rawSrc) || rawSrc.includes('/') ? rawSrc : `assets/images/story/${rawSrc}`;
+      return `
+        <div style="margin:4px 0; border:1.5px solid #94a3b8; border-radius:10px; padding:8px 12px; background:rgba(148,163,184,0.08);">
+          <div style="font-size:11px; font-weight:700; color:#475569; margin-bottom:6px;">🖼️ 본문 이미지 (줄 ${lineIdx + 1}) · ${escapeHtml(src)}</div>
+          <img src="${escapeHtml(src)}" alt="" style="max-width:100%; max-height:160px; border-radius:6px; display:block;" onerror="this.replaceWith(Object.assign(document.createElement('div'),{textContent:'⚠️ 파일을 찾을 수 없습니다', style:'font-size:12px;color:#b91c1c'}))">
+          ${parts[1] ? `<div style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">${escapeHtml(parts[1])}</div>` : ''}
+        </div>
+      `;
+    }
+
+    const statusExplicit = trimmed.match(/^\[(?:상태창|시스템|SYSTEM|STATUS)\s*:\s*([\s\S]+?)\]$/i);
+    const statusBare = trimmed.match(/^\[([^\[\]]+)\]$/);
+    const statusInner = statusExplicit
+      ? statusExplicit[1]
+      : (statusBare && !/^[^\s:：|]{1,15}\s*[:：]/.test(statusBare[1].trim()) ? statusBare[1] : null);
+    if (statusInner !== null && statusInner.trim()) {
+      return `
+        <div style="margin:4px 0; text-align:center;">
+          <span style="display:inline-block; padding:5px 14px; font-size:12px; font-weight:600; color:#e6f9ff; background:#203f66; border:1px solid #7dd3fc; border-radius:4px; box-shadow:0 0 10px rgba(56,189,248,0.4);">${escapeHtml(statusInner.trim())}</span>
+          <div style="font-size:10.5px; color:var(--text-muted); margin-top:3px;">🟦 상태창 글씨 (줄 ${lineIdx + 1})</div>
         </div>
       `;
     }
@@ -3384,6 +3438,10 @@ export class AuthorEditor {
       else if (name === 'storyChapter') node.chapter = value;
       else if (name === 'storyLocationName') node.locationName = value;
       else if (name === 'storySummary') node.summary = value;
+      else if (name === 'storyNextNodeId') {
+        if (value) node.nextNodeId = value;
+        else delete node.nextNodeId;
+      }
       else if (name === 'storyNextEpisodeId') {
         if (value) node.nextEpisodeId = value;
         else delete node.nextEpisodeId;
@@ -4482,7 +4540,14 @@ export class AuthorEditor {
             ${field('현위치 장소명 (홈/탐사 허브 요약용)', 'storyLocationName', node.locationName || '', 'text', { attributes: 'list="author-story-location-datalist" placeholder="예: 시계탑 도서관, 온실"' })}
             ${field('이 장면에 도달하면 회차 완료 처리', 'storyCompletesEpisode', Boolean(node.completesEpisode), 'checkbox')}
             <div>
-              <label style="display: block; font-size: 11.5px; font-weight: 700; color: #334155; margin-bottom: 4px;">⏭️ 다음 회차로 이동 버튼 (회차 마지막 장면용)</label>
+              <label style="display: block; font-size: 11.5px; font-weight: 700; color: #334155; margin-bottom: 4px;">→ 다음 장면 버튼 (선택지 없이 바로 이어질 때)</label>
+              <select data-author-field="storyNextNodeId" class="author-select" style="width: 100%; font-size: 12px; padding: 6px 8px; background: #ffffff;">
+                <option value="">-- 다음 장면 버튼 없음 --</option>
+                ${Object.values(STORY_NODES).filter((n) => n.id !== node.id && n.episodeId === node.episodeId).map((n) => `<option value="${escapeHtml(n.id)}" ${node.nextNodeId === n.id ? 'selected' : ''}>${escapeHtml(n.title || n.id)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label style="display: block; font-size: 11.5px; font-weight: 700; color: #334155; margin-bottom: 4px;">→ 다음 회차 버튼 (회차 마지막 장면용)</label>
               <select data-author-field="storyNextEpisodeId" class="author-select" style="width: 100%; font-size: 12px; padding: 6px 8px; background: #ffffff;">
                 <option value="">-- 다음 회차 버튼 없음 --</option>
                 ${Object.values(STORY_EPISODES).filter((ep) => ep.id !== episode.id).map((ep) => `<option value="${escapeHtml(ep.id)}" ${node.nextEpisodeId === ep.id ? 'selected' : ''}>${escapeHtml(ep.title || ep.id)} (${escapeHtml(ep.id)})</option>`).join('')}

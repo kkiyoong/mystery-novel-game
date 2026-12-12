@@ -1,9 +1,50 @@
+import { getActiveMapSet } from './data/mapSets.js?v=20261212_prologue';
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const R_SPACE = 49;
-const R_DRAW = 48;
-const ISO_Y = 0.56;
-const DEPTH = 15;
-const MAP_OFFSET_Y = 35;
+const R_DRAW = 47;
+const ISO_Y = 0.74;
+const DEPTH = 14;
+const MAP_OFFSET_Y = 24;
+
+// Unified 312x360 Pointy-Top hex tile PNG geometry (bottom-center anchored)
+const TILE_IMAGE_RATIO = 312 / 360;
+const TILE_IMAGE_WIDTH = 91;
+const TILE_IMAGE_HEIGHT = Number((TILE_IMAGE_WIDTH / TILE_IMAGE_RATIO).toFixed(2)); // 105.00
+const TILE_BASE_BOTTOM_Y = 48;
+
+// All 14 final tiles share the exact 290/312 stone base; keep per-tile overrides optional
+const DEFAULT_TILE_ADJUSTMENTS = {};
+
+const DEFAULT_TILE_IMAGES = {
+  dormitory: 'images/tiles/loc_annex.png',
+  loc_dormitory: 'images/tiles/loc_annex.png',
+  loc_main: 'images/tiles/loc_main.png',
+  loc_library: 'images/tiles/loc_library.png',
+  loc_clocktower: 'images/tiles/loc_clocktower.png',
+  loc_garden: 'images/tiles/loc_garden.png',
+  loc_lab: 'images/tiles/loc_lab.png',
+  loc_nebula: 'images/tiles/loc_nebula.png',
+  loc_nebula_hall: 'images/tiles/loc_nebula.png',
+  loc_nebula_hall_ep2: 'images/tiles/loc_nebula.png',
+  loc_annex: 'images/tiles/loc_annex.png',
+  loc_main_classroom: 'images/tiles/loc_main_classroom.png',
+  loc_main_hallway: 'images/tiles/loc_main_hallway.png',
+  loc_main_stairs: 'images/tiles/loc_main_stairs.png',
+  loc_annex_hallway: 'images/tiles/loc_annex_hallway.png',
+  loc_private_lab: 'images/tiles/loc_private_lab.png',
+  loc_dormitory_hallway: 'images/tiles/loc_annex_hallway.png',
+  loc_dormitory_204: 'images/tiles/loc_private_lab.png',
+  // 변두리 마을 지도 (data/mapSets.js 의 market)
+  loc_market_bakery: 'images/tiles/loc_market_bakery.png',
+  loc_market_plaza: 'images/tiles/loc_market_plaza.png',
+  loc_market_alley: 'images/tiles/loc_market_alley.png',
+  loc_market_shop: 'images/tiles/loc_market_shop.png'
+};
+
+function resolveTileImage(locationId, explicitImage) {
+  return explicitImage || DEFAULT_TILE_IMAGES[locationId] || null;
+}
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -206,6 +247,35 @@ function appendShape(parent, name, attributes) {
   return shape;
 }
 
+function drawImageHitHex(parent) {
+  const vertices = hexVerts(0, 0, R_DRAW);
+  appendShape(parent, 'polygon', {
+    class: 'iso-image-hit-hex',
+    points: ptsStr(vertices),
+    fill: 'transparent',
+    stroke: 'none'
+  });
+}
+
+function appendTileImage(parent, tile) {
+  const scale = Number(tile.scale ?? 1) || 1;
+  const offsetY = Number(tile.offsetY ?? 0) || 0;
+  const width = Number((TILE_IMAGE_WIDTH * scale).toFixed(2));
+  const height = Number((TILE_IMAGE_HEIGHT * scale).toFixed(2));
+  const x = Number((-width / 2).toFixed(2));
+  const y = Number((TILE_BASE_BOTTOM_Y - height + offsetY).toFixed(2));
+
+  appendShape(parent, 'image', {
+    class: 'iso-building-image',
+    href: tile.image,
+    x,
+    y,
+    width,
+    height,
+    preserveAspectRatio: 'xMidYMax meet'
+  });
+}
+
 function drawRaisedTile(parent, isCurrent) {
   const vertices = hexVerts(0, 0, R_DRAW);
   const sideFills = isCurrent
@@ -246,15 +316,28 @@ function drawRaisedTile(parent, isCurrent) {
   });
 }
 
-function drawLockedSlot(parent) {
-  appendShape(parent, 'polygon', {
-    class: 'iso-locked-slot',
-    points: ptsStr(hexVerts(0, DEPTH, R_DRAW)),
-    fill: '#F2F2F2',
-    stroke: '#AAAAAA',
-    'stroke-width': '1.5',
-    'stroke-dasharray': '4 3',
-    'stroke-linejoin': 'round'
+function resolveEmptyTerrainImage(tile) {
+  const q = Number(tile.q ?? 0);
+  const r = Number(tile.r ?? 0);
+  const hexDist = Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r));
+
+  // Outer western/garden & outer rim tiles use grass; inner paths & courtyards use stone
+  if (q <= -2 || (q === 1 && r === -2) || (q === 1 && r === 1)) {
+    return 'images/tiles/tile_grass.png';
+  }
+  if (hexDist <= 1 || r === 1 || (q === 2 && r === -1)) {
+    return 'images/tiles/tile_stone.png';
+  }
+  return 'images/tiles/tile_grass.png';
+}
+
+function drawLockedSlot(parent, tile) {
+  const terrainImage = resolveEmptyTerrainImage(tile);
+  appendTileImage(parent, {
+    ...tile,
+    image: terrainImage,
+    scale: 1,
+    offsetY: 0
   });
 }
 
@@ -332,6 +415,7 @@ function drawBuilding(parent, type) {
 export class IsometricMap {
   constructor({ layerEl, isLocationUnlocked, onTravelToLocation, onCannotTravel, onSetCurrentTile, playAudio }) {
     this.layer = layerEl;
+    this.svg = layerEl?.ownerSVGElement || document.getElementById('academy-map-svg');
     this.isLocationUnlocked = isLocationUnlocked;
     this.onTravelToLocation = onTravelToLocation;
     this.onCannotTravel = onCannotTravel;
@@ -400,6 +484,14 @@ export class IsometricMap {
       this.collapseSubRegion(true);
     }
 
+    // 회차별 지도 세트 제목 (노바리스 아카데미 / 변두리 마을 …)
+    const activeMapSet = getActiveMapSet();
+    const headingTitleEl = document.getElementById('academy-map-heading-title');
+    const headingSubtitleEl = document.getElementById('academy-map-heading-subtitle');
+    if (headingTitleEl) headingTitleEl.textContent = activeMapSet.title;
+    if (headingSubtitleEl) headingSubtitleEl.textContent = activeMapSet.subtitle || '';
+    this.svg?.setAttribute?.('aria-label', `${activeMapSet.title}의 등각 지도`);
+
     const locationById = new Map(this.rawLocations.map((location) => [location.id, location]));
     const validCurrentTileKey = MAP_TILES.some((tile) => tile.key === currentMapTileKey)
       ? currentMapTileKey
@@ -456,19 +548,22 @@ export class IsometricMap {
         displayName: isEmpty ? '?' : (location?.name || tile.name),
         description: isEmpty ? '미해금 지역' : (location ? location.description : tile.description),
         building: location?.building || tile.building,
-        image: location?.image || tile.image,
+        image: resolveTileImage(location?.id || tile.locationId || tile.key, location?.image || tile.image),
+        scale: isEmpty ? 1 : (Number(location?.scale ?? tile.scale ?? DEFAULT_TILE_ADJUSTMENTS[location?.id || tile.locationId || tile.key]?.scale ?? 1) || 1),
+        offsetY: isEmpty ? 0 : (Number(location?.offsetY ?? tile.offsetY ?? DEFAULT_TILE_ADJUSTMENTS[location?.id || tile.locationId || tile.key]?.offsetY ?? 0) || 0),
         centerX: position.x,
         centerY: position.y + MAP_OFFSET_Y
       };
-    }).sort((a, b) => a.centerY - b.centerY);
+    }).sort((a, b) => (a.centerY - b.centerY) || (a.centerX - b.centerX));
 
     const currentTile = tiles.find((tile) => tile.isCurrent);
     this.selectedKey = currentTile?.key || tiles.find((tile) => tile.isBuilt)?.key || tiles[0]?.key || null;
     this.tilesByKey = new Map(tiles.map((tile) => [tile.key, tile]));
+    // 지도 세트마다 보이는 범위가 다를 수 있음 (타일이 적은 지도는 더 가깝게)
+    this.svg?.setAttribute('viewBox', activeMapSet.viewBox || '-290 -210 580 410');
     this.layer.replaceChildren();
 
-    tiles.filter((tile) => tile.isEmpty).forEach((tile) => this.renderTile(tile));
-    tiles.filter((tile) => !tile.isEmpty).forEach((tile) => this.renderTile(tile));
+    tiles.forEach((tile) => this.renderTile(tile));
 
     const initialTile = this.tilesByKey.get(this.selectedKey) || currentTile || tiles[0];
     if (initialTile) {
@@ -478,7 +573,7 @@ export class IsometricMap {
 
   renderTile(tile) {
     const tileGroup = svgElement('g', {
-      class: `iso-tile${tile.isEmpty ? ' is-empty' : ' is-built'}${tile.isCurrent ? ' is-current' : ''}${tile.hasSubLocations ? ' has-sublocations' : ''}`,
+      class: `iso-tile${tile.isEmpty ? ' is-empty' : ' is-built'}${tile.image ? ' has-image' : ''}${tile.isCurrent ? ' is-current' : ''}${tile.hasSubLocations ? ' has-sublocations' : ''}`,
       transform: `translate(${tile.centerX} ${tile.centerY})`,
       role: 'button',
       tabindex: '0',
@@ -488,24 +583,20 @@ export class IsometricMap {
     const tileArt = svgElement('g', { class: 'iso-tile-art' });
 
     if (!tile.isEmpty) {
-      drawRaisedTile(tileArt, tile.isCurrent);
       if (tile.image) {
-        appendShape(tileArt, 'image', {
-          class: 'iso-building-image',
-          href: tile.image,
-          x: -40,
-          y: -76,
-          width: 80,
-          height: 80,
-          preserveAspectRatio: 'xMidYMax meet'
-        });
-      } else if (tile.building) {
-        drawBuilding(tileArt, tile.building);
+        appendTileImage(tileArt, tile);
+      } else {
+        drawRaisedTile(tileArt, tile.isCurrent);
+        if (tile.building) {
+          drawBuilding(tileArt, tile.building);
+        }
       }
     } else {
-      drawLockedSlot(tileArt);
+      drawLockedSlot(tileArt, tile);
     }
 
+    // Stationary hit-target outside tileArt so lifting tileArt (-13px) never causes hover jitter
+    drawImageHitHex(tileGroup);
     tileGroup.appendChild(tileArt);
     this.layer.appendChild(tileGroup);
 
@@ -655,6 +746,8 @@ export class IsometricMap {
           description: parentTile.location?.description || `${parentTile.displayName} 중앙 홀입니다.`,
           building: parentTile.building || 'main',
           image: parentTile.image,
+          scale: parentTile.scale ?? 1,
+          offsetY: parentTile.offsetY ?? 0,
           centerX,
           centerY
         };
@@ -680,7 +773,9 @@ export class IsometricMap {
             ? (subLoc.description || '세부 조사 구역입니다.')
             : '잠겨 있습니다. 별관 복도에서 개인 실험실 문을 열어야 합니다.',
           building: subLoc.building || 'annex',
-          image: subLoc.image,
+          image: resolveTileImage(subLoc.id, subLoc.image),
+          scale: Number(subLoc.scale ?? 1) || 1,
+          offsetY: Number(subLoc.offsetY ?? 0) || 0,
           isBuilt: isUnlocked,
           isEmpty: false,
           canTravel: isUnlocked,
@@ -705,14 +800,42 @@ export class IsometricMap {
         centerX,
         centerY
       };
-    }).sort((a, b) => a.centerY - b.centerY);
+    }).sort((a, b) => (a.centerY - b.centerY) || (a.centerX - b.centerX));
 
-    // Replace layer contents with sub-region grid
+    // Replace layer contents with sub-region grid (only parent + sub-region tiles, no empty slots)
     this.layer.replaceChildren();
 
-    // Render empty slots first, then built tiles
-    subMapTiles.filter((t) => t.isEmpty).forEach((t) => this.renderSubRegionTile(t));
-    subMapTiles.filter((t) => !t.isEmpty).forEach((t) => this.renderSubRegionTile(t));
+    const visibleSubTiles = subMapTiles.filter((t) => !t.isEmpty);
+    visibleSubTiles.forEach((t) => this.renderSubRegionTile(t));
+
+    // Zoom viewBox tightly around visible sub-region tiles without clipping outside the frame
+    if (this.svg && visibleSubTiles.length > 0) {
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      visibleSubTiles.forEach((t) => {
+        const s = Number(t.scale ?? 1) || 1;
+        const halfW = (TILE_IMAGE_WIDTH * s) / 2;
+        const topY = TILE_BASE_BOTTOM_Y - TILE_IMAGE_HEIGHT * s + (Number(t.offsetY ?? 0) || 0);
+        const botY = TILE_BASE_BOTTOM_Y + (Number(t.offsetY ?? 0) || 0);
+        minX = Math.min(minX, t.centerX - halfW);
+        maxX = Math.max(maxX, t.centerX + halfW);
+        minY = Math.min(minY, t.centerY + topY);
+        maxY = Math.max(maxY, t.centerY + botY);
+      });
+
+      const padX = 36;
+      const padTop = 52;
+      const padBottom = 26;
+      const rawW = (maxX - minX) + padX * 2;
+      const rawH = (maxY - minY) + padTop + padBottom;
+      const vbW = Math.max(300, rawW);
+      const vbH = Math.max(230, rawH);
+      const cx = (minX + maxX) / 2;
+      const cy = (minY - padTop + maxY + padBottom) / 2;
+      this.svg.setAttribute('viewBox', `${(cx - vbW / 2).toFixed(1)} ${(cy - vbH / 2).toFixed(1)} ${vbW.toFixed(1)} ${vbH.toFixed(1)}`);
+    }
 
     // Update Header and controls
     const backBtn = document.getElementById('map-back-to-world-btn');
@@ -735,7 +858,7 @@ export class IsometricMap {
 
   renderSubRegionTile(tile) {
     const tileGroup = svgElement('g', {
-      class: `iso-tile iso-subregion-tile${tile.isEmpty ? ' is-empty' : ' is-built'}${tile.isCurrent ? ' is-current' : ''}${tile.isParent ? ' is-subregion-parent' : ''}`,
+      class: `iso-tile iso-subregion-tile${tile.isEmpty ? ' is-empty' : ' is-built'}${tile.image ? ' has-image' : ''}${tile.isCurrent ? ' is-current' : ''}${tile.isParent ? ' is-subregion-parent' : ''}`,
       role: 'button',
       tabindex: '0',
       'data-tile-key': tile.key,
@@ -746,23 +869,18 @@ export class IsometricMap {
 
     const tileArt = svgElement('g', { class: 'iso-tile-art' });
     if (!tile.isEmpty) {
-      drawRaisedTile(tileArt, tile.isCurrent);
       if (tile.image) {
-        appendShape(tileArt, 'image', {
-          class: 'iso-building-image',
-          href: tile.image,
-          x: -40,
-          y: -76,
-          width: 80,
-          height: 80,
-          preserveAspectRatio: 'xMidYMax meet'
-        });
-      } else if (tile.building) {
-        drawBuilding(tileArt, tile.building);
+        appendTileImage(tileArt, tile);
+      } else {
+        drawRaisedTile(tileArt, tile.isCurrent);
+        if (tile.building) {
+          drawBuilding(tileArt, tile.building);
+        }
       }
     } else {
-      drawLockedSlot(tileArt);
+      drawLockedSlot(tileArt, tile);
     }
+    drawImageHitHex(tileGroup);
     tileGroup.appendChild(tileArt);
     this.layer.appendChild(tileGroup);
 
@@ -891,8 +1009,9 @@ export class IsometricMap {
 
     const titleEl = document.getElementById('academy-map-heading-title');
     const subtitleEl = document.getElementById('academy-map-heading-subtitle');
-    if (titleEl) titleEl.textContent = '노바리스 아카데미';
-    if (subtitleEl) subtitleEl.textContent = 'CAMPUS MAP';
+    const mapSet = getActiveMapSet();
+    if (titleEl) titleEl.textContent = mapSet.title;
+    if (subtitleEl) subtitleEl.textContent = mapSet.subtitle || 'CAMPUS MAP';
 
     if (immediate) {
       this.render(this.rawLocations, this.currentLocationId, this.currentMapTileKey);

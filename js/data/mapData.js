@@ -257,6 +257,15 @@ export const MAP_LOCATIONS = [
 ];
 
 export const INVESTIGATION_SCENES = {
+  "loc_main": {
+    "id": "loc_main",
+    "title": "본관 정문",
+    "subtitle": "아카데미 중앙 본관으로 이어지는 웅장한 정문입니다.",
+    "layout": "library",
+    "bgImage": "assets/images/scenes/bg_main_gate.webp",
+    "exitStoryNode": "story_1795192473432",
+    "hotspots": []
+  },
   "loc_library": {
     "id": "loc_library",
     "title": "도서관",
@@ -423,7 +432,7 @@ export const INVESTIGATION_SCENES = {
         }
       }
     ],
-    "bgImage": "assets/images/scenes/library_bg.jpg"
+    "bgImage": "assets/images/scenes/bg_library.webp"
   },
   "loc_garden": {
     "id": "loc_garden",
@@ -492,7 +501,7 @@ export const INVESTIGATION_SCENES = {
         "grantsRecordId": "clue_herb_quiz_keyword_1_rec_2"
       }
     ],
-    "bgImage": "assets/images/scenes/garden_bg.jpg"
+    "bgImage": "assets/images/scenes/bg_garden.webp"
   },
   "loc_lab": {
     "id": "loc_lab",
@@ -542,14 +551,14 @@ export const INVESTIGATION_SCENES = {
         "grantsRecordId": "clue_herb_quiz_keyword_8_rec_1"
       }
     ],
-    "bgImage": "assets/images/scenes/lab_bg.jpg"
+    "bgImage": "assets/images/scenes/bg_lab.webp"
   },
   "loc_nebula": {
     "id": "loc_nebula",
     "title": "네블라 홀",
     "subtitle": "불 꺼진 네블라 홀.",
     "layout": "library",
-    "bgImage": "assets/images/scenes/nebula_bg.jpg",
+    "bgImage": "assets/images/scenes/bg_nebula.webp",
     "exitStoryNode": "story_1795192473432",
     "hotspots": [
       {
@@ -560,7 +569,7 @@ export const INVESTIGATION_SCENES = {
           "x": 21,
           "y": 80
         },
-        "icon": "images/elena_avatar.png",
+        "icon": "assets/images/portraits/portrait_emily.png",
         "monologue": "",
         "characterName": "에밀리",
         "characterRole": "네블라 홀에서 만난 선배.",
@@ -604,7 +613,7 @@ export const INVESTIGATION_SCENES = {
         },
         "memoId": "char_elena",
         "characterId": "char_elena",
-        "image": "images/elena.png"
+        "image": "assets/images/portraits/portrait_emily.png"
       },
       {
         "id": "hotspot_1795194907673",
@@ -787,7 +796,7 @@ export const INVESTIGATION_SCENES = {
     "title": "네블라 홀 조사 장면",
     "subtitle": "어둠이 내려앉은 모노크롬 돔 내부.",
     "layout": "library",
-    "bgImage": "assets/images/scenes/nebula_bg.jpg",
+    "bgImage": "assets/images/scenes/bg_nebula.webp",
     "exitStoryNode": "ep2_hub",
     "hotspots": [
       {
@@ -822,6 +831,207 @@ export const INVESTIGATION_SCENES = {
 };
 
 export const EPISODE_DATA = {
+  "prologue": {
+    "mapTiles": [
+      {
+        "key": "market-bakery",
+        "locationId": "loc_market_bakery",
+        "name": "브루크 베이커리",
+        "q": -1,
+        "r": 0,
+        "building": "main",
+        "description": "브루크 가족이 운영하는 동네 빵집입니다.",
+        "alwaysVisible": true
+      },
+      {
+        "key": "market-alley",
+        "locationId": "loc_market_alley",
+        "name": "상점 골목",
+        "q": 0,
+        "r": 0,
+        "building": "annex",
+        "description": "작은 가게들이 어깨를 맞대고 늘어선 돌길 골목입니다.",
+        "alwaysVisible": true
+      },
+      {
+        "key": "market-shop",
+        "locationId": "loc_market_shop",
+        "name": "마도구 상점",
+        "q": 1,
+        "r": -1,
+        "building": "tower",
+        "description": "오래된 마도구와 중고 물건을 파는 상점입니다.",
+        "alwaysVisible": true
+      },
+      {
+        "key": "market-plaza",
+        "locationId": "loc_market_plaza",
+        "name": "변두리 광장",
+        "q": 1,
+        "r": 0,
+        "building": "garden",
+        "description": "분수가 있는 마을 변두리의 작은 광장입니다.",
+        "alwaysVisible": true
+      },
+      {
+        "key": "market-north",
+        "name": "북쪽 빈 터",
+        "q": 0,
+        "r": -1,
+        "description": "아직 아무것도 없는 빈 터입니다."
+      },
+      {
+        "key": "market-south",
+        "name": "남쪽 빈 터",
+        "q": 0,
+        "r": 1,
+        "description": "아직 아무것도 없는 빈 터입니다."
+      },
+      {
+        "key": "market-southwest",
+        "name": "남서쪽 빈 터",
+        "q": -1,
+        "r": 1,
+        "description": "아직 아무것도 없는 빈 터입니다."
+      }
+    ],
+    "mapLocations": [
+      {
+        "id": "loc_market_bakery",
+        "name": "브루크 베이커리",
+        "subtitle": "변두리 마을의 빵집",
+        "icon": "🥖",
+        "coords": {
+          "x": 20,
+          "y": 55
+        },
+        "unlocked": true,
+        "hasInvestigation": true,
+        "description": "갓 구운 빵 냄새가 골목까지 퍼지는 작은 빵집."
+      },
+      {
+        "id": "loc_market_alley",
+        "name": "상점 골목",
+        "subtitle": "작은 가게들이 늘어선 골목",
+        "icon": "🏘️",
+        "coords": {
+          "x": 45,
+          "y": 50
+        },
+        "unlocked": true,
+        "hasInvestigation": true,
+        "description": "아치 문 너머로 크고 작은 가게들이 이어진 돌길 골목."
+      },
+      {
+        "id": "loc_market_shop",
+        "name": "마도구 상점",
+        "subtitle": "오래된 마도구와 중고 물건",
+        "icon": "🔮",
+        "coords": {
+          "x": 70,
+          "y": 35
+        },
+        "unlocked": true,
+        "hasInvestigation": true,
+        "description": "낡은 마도구와 쓸 만한 중고 물건이 가득한 상점."
+      },
+      {
+        "id": "loc_market_plaza",
+        "name": "변두리 광장",
+        "subtitle": "분수가 있는 작은 광장",
+        "icon": "⛲",
+        "coords": {
+          "x": 75,
+          "y": 60
+        },
+        "unlocked": true,
+        "hasInvestigation": true,
+        "description": "마을 변두리, 분수와 가로등이 있는 조용한 광장."
+      }
+    ],
+    "investigationScenes": {
+      "loc_market_bakery": {
+        "id": "loc_market_bakery",
+        "title": "브루크 베이커리",
+        "subtitle": "조사 지점을 눌러 단서를 찾거나 인물과 대화해 보세요.",
+        "layout": "library",
+        "bgImage": "assets/images/scenes/bg_market_bakery.webp",
+        "exitStoryNode": "prologue_bakery",
+        "hotspots": [
+          {
+            "id": "hotspot_stone_bread",
+            "title": "딱딱한 돌빵",
+            "type": "item",
+            "coords": {
+              "x": 55,
+              "y": 62
+            },
+            "icon": "🍞",
+            "itemId": "item_stone_bread",
+            "toast": "딱딱한 돌빵을 주머니에 넣었습니다.",
+            "inspectText": "[이미지: 🍞 | 딱딱한 돌빵]",
+            "monologue": "딱딱한 돌빵이다. 만든지 일주일은 된 것 같은데. 손님 눈에 안 보이게 얼른 치워야겠다."
+          }
+        ]
+      },
+      "loc_market_alley": {
+        "id": "loc_market_alley",
+        "title": "상점 골목",
+        "subtitle": "조사 지점을 눌러 단서를 찾거나 인물과 대화해 보세요.",
+        "layout": "library",
+        "bgImage": "assets/images/scenes/bg_market_alley.webp",
+        "exitStoryNode": "prologue_bakery",
+        "hotspots": [
+          {
+            "id": "hotspot_alley_men",
+            "title": "아저씨들",
+            "type": "character",
+            "coords": {
+              "x": 45,
+              "y": 58
+            },
+            "icon": "🧔",
+            "characterName": "아저씨들",
+            "characterRole": "구경꾼",
+            "monologue": "",
+            "dialogueTree": {
+              "start": {
+                "speaker": "아저씨 1",
+                "text": "레이든: “무슨 일이에요?”\n아저씨 1: “싸움 났어. 마법사 둘인 것 같은데.”\n아저씨 2: “떼잉, 마법사 놈들. 허구한 날 골목을 부쉈다가 고쳤다가. 난리야, 난리.”",
+                "options": [
+                  {
+                    "text": "사람들 사이로 들어가 본다.",
+                    "nextNode": "exit",
+                    "goToStoryNode": "prologue_alley_fight"
+                  }
+                ]
+              }
+            },
+            "spriteCount": 2
+          }
+        ]
+      },
+      "loc_market_shop": {
+        "id": "loc_market_shop",
+        "title": "마도구 상점",
+        "subtitle": "조사 지점을 눌러 단서를 찾거나 인물과 대화해 보세요.",
+        "layout": "library",
+        "bgImage": "assets/images/scenes/bg_market_shop.webp",
+        "exitStoryNode": "prologue_bakery",
+        "hotspots": []
+      },
+      "loc_market_plaza": {
+        "id": "loc_market_plaza",
+        "title": "변두리 광장",
+        "subtitle": "조사 지점을 눌러 단서를 찾거나 인물과 대화해 보세요.",
+        "layout": "library",
+        "bgImage": "assets/images/scenes/bg_market_plaza.webp",
+        "exitStoryNode": "prologue_bakery",
+        "hotspots": []
+      }
+    },
+    "characters": []
+  },
   "ep1": {
     "mapTiles": [
       {
@@ -1198,6 +1408,15 @@ export const EPISODE_DATA = {
       }
     ],
     "investigationScenes": {
+      "loc_main": {
+        "id": "loc_main",
+        "title": "본관 정문",
+        "subtitle": "아카데미 중앙 본관으로 이어지는 웅장한 정문입니다.",
+        "layout": "library",
+        "bgImage": "assets/images/scenes/bg_main_gate.webp",
+        "exitStoryNode": "story_1795192473432",
+        "hotspots": []
+      },
       "loc_library": {
         "id": "loc_library",
         "title": "도서관",
@@ -1364,7 +1583,7 @@ export const EPISODE_DATA = {
             }
           }
         ],
-        "bgImage": "assets/images/scenes/library_bg.jpg"
+        "bgImage": "assets/images/scenes/bg_library.webp"
       },
       "loc_garden": {
         "id": "loc_garden",
@@ -1433,7 +1652,7 @@ export const EPISODE_DATA = {
             "grantsRecordId": "clue_herb_quiz_keyword_1_rec_2"
           }
         ],
-        "bgImage": "assets/images/scenes/garden_bg.jpg"
+        "bgImage": "assets/images/scenes/bg_garden.webp"
       },
       "loc_lab": {
         "id": "loc_lab",
@@ -1483,14 +1702,14 @@ export const EPISODE_DATA = {
             "grantsRecordId": "clue_herb_quiz_keyword_8_rec_1"
           }
         ],
-        "bgImage": "assets/images/scenes/lab_bg.jpg"
+        "bgImage": "assets/images/scenes/bg_lab.webp"
       },
       "loc_nebula": {
         "id": "loc_nebula",
         "title": "네블라 홀",
         "subtitle": "불 꺼진 네블라 홀.",
         "layout": "library",
-        "bgImage": "assets/images/scenes/nebula_bg.jpg",
+        "bgImage": "assets/images/scenes/bg_nebula.webp",
         "exitStoryNode": "story_1795192473432",
         "hotspots": [
           {
@@ -1501,7 +1720,7 @@ export const EPISODE_DATA = {
               "x": 21,
               "y": 80
             },
-            "icon": "images/elena_avatar.png",
+            "icon": "assets/images/portraits/portrait_emily.png",
             "monologue": "",
             "characterName": "에밀리",
             "characterRole": "네블라 홀에서 만난 선배.",
@@ -1545,7 +1764,7 @@ export const EPISODE_DATA = {
             },
             "memoId": "char_elena",
             "characterId": "char_elena",
-            "image": "images/elena.png"
+            "image": "assets/images/portraits/portrait_emily.png"
           },
           {
             "id": "hotspot_1795194907673",
@@ -1728,7 +1947,7 @@ export const EPISODE_DATA = {
         "title": "네블라 홀 조사 장면",
         "subtitle": "어둠이 내려앉은 모노크롬 돔 내부.",
         "layout": "library",
-        "bgImage": "assets/images/scenes/nebula_bg.jpg",
+        "bgImage": "assets/images/scenes/bg_nebula.webp",
         "exitStoryNode": "ep2_hub",
         "hotspots": [
           {
@@ -1792,8 +2011,8 @@ export const EPISODE_DATA = {
         "id": "char_elena",
         "category": "character",
         "title": "에밀리",
-        "icon": "images/elena_avatar.png",
-        "image": "images/elena.png",
+        "icon": "assets/images/portraits/portrait_emily.png",
+        "image": "assets/images/portraits/portrait_emily.png",
         "summary": "네블라 홀에서 만난 선배.",
         "description": "네블라 홀에서 마주쳤다.",
         "relatedEpisode": "ep1",
@@ -1940,7 +2159,7 @@ export const EPISODE_DATA = {
           "y": 45
         },
         "unlocked": true,
-        "hasInvestigation": false,
+        "hasInvestigation": true,
         "destinationType": "investigation",
         "description": "아카데미 학생들이 생활하는 기숙사 건물입니다.",
         "travelMode": "investigation",
@@ -2240,6 +2459,15 @@ export const EPISODE_DATA = {
       }
     ],
     "investigationScenes": {
+      "loc_main": {
+        "id": "loc_main",
+        "title": "본관 정문",
+        "subtitle": "아카데미 중앙 본관으로 이어지는 웅장한 정문입니다.",
+        "layout": "library",
+        "bgImage": "assets/images/scenes/bg_main_gate.webp",
+        "exitStoryNode": "ep2_hub",
+        "hotspots": []
+      },
       "loc_library": {
         "id": "loc_library",
         "title": "도서관",
@@ -2266,7 +2494,7 @@ export const EPISODE_DATA = {
             ]
           }
         ],
-        "bgImage": "assets/images/scenes/library_bg.jpg"
+        "bgImage": "assets/images/scenes/bg_library.webp"
       },
       "loc_garden": {
         "id": "loc_garden",
@@ -2275,7 +2503,7 @@ export const EPISODE_DATA = {
         "layout": "garden",
         "exitStoryNode": "story_1795192473432",
         "hotspots": [],
-        "bgImage": "assets/images/scenes/garden_bg.jpg"
+        "bgImage": "assets/images/scenes/bg_garden.webp"
       },
       "loc_lab": {
         "id": "loc_lab",
@@ -2325,14 +2553,14 @@ export const EPISODE_DATA = {
             "grantsRecordId": "clue_herb_quiz_keyword_8_rec_1"
           }
         ],
-        "bgImage": "assets/images/scenes/lab_bg.jpg"
+        "bgImage": "assets/images/scenes/bg_lab.webp"
       },
       "loc_nebula": {
         "id": "loc_nebula",
         "title": "네블라 홀",
         "subtitle": "불 꺼진 네블라 홀.",
         "layout": "library",
-        "bgImage": "assets/images/scenes/nebula_bg.jpg",
+        "bgImage": "assets/images/scenes/bg_nebula.webp",
         "exitStoryNode": "ep2_hub",
         "hotspots": [
           {
@@ -2631,9 +2859,10 @@ export const EPISODE_DATA = {
       },
       "loc_dormitory": {
         "id": "loc_dormitory",
-        "title": "기숙사",
-        "subtitle": "조사 지점을 눌러 단서를 찾거나 인물과 대화해 보세요.",
+        "title": "기숙사 정문",
+        "subtitle": "아카데미 학생들이 머무는 기숙사 정문입니다.",
         "layout": "library",
+        "bgImage": "assets/images/scenes/bg_dorm_entrance.webp",
         "exitStoryNode": "ep2_hub",
         "hotspots": []
       },
@@ -2808,7 +3037,7 @@ export const EPISODE_DATA = {
         "title": "네블라 홀 조사 장면",
         "subtitle": "어둠이 내려앉은 모노크롬 돔 내부.",
         "layout": "library",
-        "bgImage": "assets/images/scenes/nebula_bg.jpg",
+        "bgImage": "assets/images/scenes/bg_nebula.webp",
         "exitStoryNode": "ep2_hub",
         "hotspots": [
           {
@@ -2872,8 +3101,8 @@ export const EPISODE_DATA = {
         "id": "char_elena",
         "category": "character",
         "title": "에밀리",
-        "icon": "images/elena_avatar.png",
-        "image": "images/elena.png",
+        "icon": "assets/images/portraits/portrait_emily.png",
+        "image": "assets/images/portraits/portrait_emily.png",
         "summary": "네블라 홀에서 만난 선배.",
         "description": "네블라 홀에서 마주쳤다.",
         "relatedEpisode": "ep1",

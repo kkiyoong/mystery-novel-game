@@ -2,14 +2,20 @@
  * Centralized Game State Manager with localStorage Persistence
  */
 
+import { FEATURE_LOCKS, FEATURE_ALIASES } from './data/featureLocks.js?v=20261212_prologue';
+
 const STORAGE_KEY = 'mystery_novel_game_state_v1';
 
+// 새 게임은 프롤로그부터 시작합니다.
+export const NEW_GAME_EPISODE_ID = 'prologue';
+export const NEW_GAME_NODE_ID = 'prologue_start';
+
 const DEFAULT_STATE = {
-  currentNodeId: 'ep1_pocket_intro',
-  currentEpisodeId: 'ep1',
+  currentNodeId: NEW_GAME_NODE_ID,
+  currentEpisodeId: NEW_GAME_EPISODE_ID,
   mode: 'home', // 'home' | 'story' | 'investigation'
   lastActiveMode: 'story',
-  lastActiveNodeId: 'ep1_pocket_intro',
+  lastActiveNodeId: NEW_GAME_NODE_ID,
   lastActiveLocationId: 'loc_main',
   currentLocationId: 'loc_main',
   currentMapTileKey: null,
@@ -32,16 +38,8 @@ const DEFAULT_STATE = {
       { name: '정확한 계량', desc: '빵집 아들의 필수 스킬' },
     ]
   },
-  inventory: [
-    {
-      id: 'item_inquisitor_badge',
-      name: '손전등',
-      icon: '🔦',
-      quantity: 1,
-      type: 'key',
-      desc: '빛이 나오는 막대.'
-    }
-  ],
+  // 새 게임은 빈 주머니로 시작합니다. (예전 시작 아이템: 손전등 item_inquisitor_badge)
+  inventory: [],
   unlockedCodex: {},
   unlockedTileRecords: {},
   discoveredLocations: ['loc_main'],
@@ -54,7 +52,9 @@ const DEFAULT_STATE = {
     letterSpacing: 0,
     theme: 'sepia'
   },
-  history: ['ep1_pocket_intro'],
+  history: [NEW_GAME_NODE_ID],
+  // 튜토리얼 등으로 해금한 기능 목록 (featureLocks.js 참고)
+  unlockedFeatures: [],
   visitedLocations: [],
   hubReturnSummary: null,
   // 회차 진행 정보 (회차 데이터와 분리되어 모든 회차에서 유지됨)
@@ -91,7 +91,7 @@ class GameState {
 
         const hasPocket = Object.prototype.hasOwnProperty.call(parsed, 'hasPocket')
           ? Boolean(parsed.hasPocket)
-          : Boolean(parsed.currentNodeId && parsed.currentNodeId !== 'ep1_pocket_intro');
+          : Boolean(parsed.currentNodeId && parsed.currentNodeId !== 'ep1_pocket_intro' && parsed.currentNodeId !== NEW_GAME_NODE_ID);
         const lastActiveMode = parsed.lastActiveMode || (parsed.mode === 'investigation' ? 'investigation' : 'story');
         const lastActiveNodeId = parsed.lastActiveNodeId || parsed.currentNodeId || DEFAULT_STATE.lastActiveNodeId;
         const lastActiveLocationId = parsed.lastActiveLocationId || parsed.currentLocationId || DEFAULT_STATE.lastActiveLocationId;
@@ -825,7 +825,44 @@ class GameState {
   }
 
   hasPocket() {
-    return this.data.hasPocket;
+    // 주머니가 미해금(잠김) 상태면 받은 적이 있어도 화면에는 없는 것으로 취급합니다.
+    return Boolean(this.data.hasPocket) && this.isFeatureUnlocked('pocket');
+  }
+
+  // --- 기능 잠금 / 해금 (featureLocks.js) ---
+
+  isFeatureUnlocked(name) {
+    const key = FEATURE_ALIASES[name] || name;
+    if (!FEATURE_LOCKS[key]) return true;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const forced = (params.get('unlock') || '').split(',').map((s) => s.trim());
+      if (forced.includes(key) || forced.includes('all')) return true;
+    } catch (e) { /* 주소를 읽지 못해도 잠금 판정은 계속 */ }
+    return Array.isArray(this.data.unlockedFeatures) && this.data.unlockedFeatures.includes(key);
+  }
+
+  unlockFeature(name) {
+    const key = FEATURE_ALIASES[name] || name;
+    if (!Array.isArray(this.data.unlockedFeatures)) this.data.unlockedFeatures = [];
+    if (this.data.unlockedFeatures.includes(key)) return false;
+    this.data.unlockedFeatures.push(key);
+    this.save();
+    this.emit('featureUnlocked', key);
+    if (key === 'pocket') this.emit('pocketChanged', this.hasPocket());
+    this.emit('change', this.data);
+    return true;
+  }
+
+  lockFeature(name) {
+    const key = FEATURE_ALIASES[name] || name;
+    if (!Array.isArray(this.data.unlockedFeatures)) return false;
+    const before = this.data.unlockedFeatures.length;
+    this.data.unlockedFeatures = this.data.unlockedFeatures.filter((k) => k !== key);
+    if (before === this.data.unlockedFeatures.length) return false;
+    this.save();
+    this.emit('change', this.data);
+    return true;
   }
 
   setHasPocket(value = true) {

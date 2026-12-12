@@ -14,10 +14,9 @@ PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8080
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # Target directories to keep 100% in sync
+# 이 서버가 실행된 폴더(= dev-server.py 가 있는 폴더) 한 곳에만 저장합니다.
+# 예전에는 다른 데스크톱 폴더에도 동시에 저장했지만, 두 폴더가 서로 덮어쓰는 문제가 있어 제거했습니다.
 TARGET_DIRS = [BASE_DIR]
-DESKTOP_DIR = '/Users/ram/Desktop/mystery-novel-game'
-if os.path.exists(DESKTOP_DIR) and os.path.abspath(DESKTOP_DIR) != os.path.abspath(BASE_DIR):
-    TARGET_DIRS.append(DESKTOP_DIR)
 
 class GameHandler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):

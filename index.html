@@ -10,7 +10,8 @@
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>아카데미생의 주머니는 이세계 오파츠 상점</title>
-  <link rel="stylesheet" href="css/style.css?v=20261128_1200">
+  <link rel="stylesheet" href="css/style.css?v=20261212_type">
+  <link rel="stylesheet" href="css/homeIntro.css?v=20261212_intro4">
   <!-- Web Fonts for Korean story text and interface controls -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,9 +35,6 @@
         <button type="button" id="btn-home-screen" class="btn-icon-label" title="홈 화면으로 이동" aria-label="홈 화면">
           🏠
         </button>
-        <button type="button" id="btn-sound-toggle" class="btn-icon-label" title="효과음 켜기/끄기" aria-label="효과음">
-          🔊
-        </button>
         <button type="button" id="btn-reader-settings-toggle" class="btn-icon-label" aria-haspopup="true" aria-expanded="false" title="보기 설정" aria-label="보기 설정">
           ⚙️
         </button>
@@ -55,8 +53,8 @@
         <div class="setting-group">
           <label class="setting-label">배경색 테마</label>
           <div class="theme-switch-group">
-            <button type="button" class="theme-btn theme-btn-light" data-theme="light">라이트</button>
-            <button type="button" class="theme-btn theme-btn-sepia is-selected" data-theme="sepia">세피아</button>
+            <button type="button" class="theme-btn theme-btn-light" data-theme="light">화이트</button>
+            <button type="button" class="theme-btn theme-btn-sepia is-selected" data-theme="sepia">베이지</button>
             <button type="button" class="theme-btn theme-btn-dark" data-theme="dark">다크</button>
           </div>
         </div>
@@ -65,9 +63,8 @@
         <div class="setting-group">
           <label class="setting-label">본문 서체</label>
           <div class="font-switch-group">
-            <button type="button" class="font-family-btn is-selected font-serif" data-font="serif">명조 (소설)</button>
-            <button type="button" class="font-family-btn font-sans" data-font="sans">고딕 (현대)</button>
-            <button type="button" class="font-family-btn font-mono" data-font="mono">타자기</button>
+            <button type="button" class="font-family-btn is-selected font-serif" data-font="serif">명조</button>
+            <button type="button" class="font-family-btn font-sans" data-font="sans">고딕</button>
           </div>
         </div>
 
@@ -97,6 +94,16 @@
           </div>
           <input type="range" id="setting-letter-spacing" min="-1" max="2" step="0.2" value="0" class="slider-control">
         </div>
+
+        <!-- Sound Toggle & Reset Actions -->
+        <div class="setting-group setting-actions-group">
+          <button type="button" id="btn-sound-toggle" class="setting-action-btn" title="효과음 켜기/끄기" aria-label="효과음">
+            🔊 소리 켜짐
+          </button>
+          <button type="button" id="btn-reset-game" class="btn-danger-outline setting-reset-btn">
+            🔄 진행 데이터 초기화
+          </button>
+        </div>
       </div>
     </div>
   </header>
@@ -106,16 +113,28 @@
     
     <!-- Mode 0: Title & Home Screen -->
     <section id="home-view" class="home-view" aria-label="홈 화면">
+      <!-- Home Intro: 탭하면 흑백 → 컬러 전환 후 상자들이 떠오름 -->
+      <div id="home-intro" class="home-intro" aria-hidden="true">
+        <img class="hi-backdrop" src="assets/images/home/home_bg.webp" alt="" draggable="false">
+        <div class="home-intro-stage">
+          <img class="hi-bg" src="assets/images/home/home_bg.webp" alt="" draggable="false">
+          <div class="hi-glow"></div>
+          <img class="hi-hero hi-hero--back" src="assets/images/home/home_hero_back_color.png" alt="" draggable="false">
+          <img class="hi-hero hi-hero--turn" src="assets/images/home/home_hero_turn_color.png" alt="" draggable="false">
+          <div class="hi-fly hi-possum"><img src="assets/images/home/home_possum.png" alt="" draggable="false"></div>
+          <div class="hi-fly hi-status"><img src="assets/images/home/home_status_window.png" alt="" draggable="false"></div>
+        </div>
+        <div class="home-intro-hint">화면을 탭하세요</div>
+      </div>
       <div class="home-container">
         <!-- Hero Title Banner -->
         <div class="home-hero">
-          <div class="home-badge">✦ 인터랙티브 미스터리 비주얼 노벨 ✦</div>
+          <div class="home-badge">✦ 인터랙티브 텍스트 게임 ✦</div>
           <h1 class="home-title">아카데미생의 주머니는<br><span class="home-title-highlight">이세계 오파츠 상점</span></h1>
-          <p class="home-subtitle">오파츠 주머니의 비밀을 풀고, 아카데미에 숨겨진 기묘한 진실을 추리하라</p>
         </div>
 
         <!-- Progress Card -->
-        <div class="home-progress-card">
+        <div class="home-progress-card" id="home-progress-card" role="button" tabindex="0" aria-label="최근 진행 이어하기">
           <div class="progress-card-header">
             <span class="progress-card-tag" id="home-progress-tag">📖 제1화 도입부</span>
             <span id="home-progress-badge" class="progress-badge is-start">시작 대기</span>
@@ -130,32 +149,19 @@
               <p id="home-progress-summary" class="summary-text">노바리스 아카데미 입학식이 끝나고 기숙사로 향하는 길, 뜻밖의 룸메이트를 마주하게 됩니다.</p>
             </div>
           </div>
+          <div class="progress-card-cta"><span id="home-continue-subtext">▶ 눌러서 이어하기</span></div>
         </div>
 
         <!-- Menu Action Buttons -->
         <div class="home-menu-actions">
-          <button type="button" id="btn-home-continue" class="home-btn btn-continue">
-            <span class="btn-icon">▶</span>
-            <span class="btn-text-wrap">
-              <span class="btn-title" id="home-continue-title">이야기 시작하기</span>
-              <span class="btn-subtext" id="home-continue-subtext">제1화 도입부부터 읽기</span>
-            </span>
+          <button type="button" id="btn-home-episode" class="home-thin-btn">
+            <span class="thin-btn-icon">📖</span>
+            <span id="home-episode-title">수상한 약초학 수업</span>
           </button>
 
-          <button type="button" id="btn-home-new-game" class="home-btn btn-new-game">
-            <span class="btn-icon">🔄</span>
-            <span class="btn-text-wrap">
-              <span class="btn-title">제1화부터 새로 시작하기</span>
-              <span class="btn-subtext">처음 도입부부터 다시 플레이</span>
-            </span>
-          </button>
-
-          <button type="button" id="btn-home-start-ep2" class="home-btn btn-new-game" style="border-color: #6366f1; background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);">
-            <span class="btn-icon">🌙</span>
-            <span class="btn-text-wrap">
-              <span class="btn-title" style="color: #312e81;">2회차부터 플레이하기</span>
-              <span class="btn-subtext" style="color: #4338ca;">제2장 기숙사부터 시작 (1회차 단서 해금 · 손전등만 소지)</span>
-            </span>
+          <button type="button" id="btn-home-new-game" class="home-thin-btn">
+            <span class="thin-btn-icon">🔄</span>
+            <span>새로 시작하기</span>
           </button>
 
           <div class="home-sub-actions">
@@ -176,20 +182,46 @@
         <div id="story-content" class="story-content">
           <!-- Dynamically populated novel paragraphs and choice buttons -->
         </div>
-        <div class="story-reading-hint">
-          <span>💡 본문 여백을 탭/클릭하면 상하단 바를 숨기고 몰입 독서를 즐길 수 있습니다.</span>
-        </div>
       </div>
     </article>
 
     <!-- Mode B: Layton-Style Investigation Mode -->
     <section id="investigation-view" class="investigation-view hidden" aria-label="현장 조사 모드">
+      <!-- Top 8-Bit Vintage Dial Horizontal Minimap Bar -->
+      <div id="investigation-minimap-bar" class="investigation-minimap-bar" aria-label="가로 미니맵">
+        <div id="investigation-minimap-viewport" class="investigation-minimap-viewport">
+          <div id="investigation-minimap-track" class="investigation-minimap-track">
+            <img src="images/minimap_bg_bar_560x64.png" alt="노바리스 아카데미 미니맵" class="investigation-minimap-bg" draggable="false">
+            <div class="minimap-rail minimap-rail-top" aria-hidden="true"></div>
+            <div class="minimap-rail minimap-rail-bottom" aria-hidden="true"></div>
+            <div id="investigation-minimap-zones" class="investigation-minimap-zones"></div>
+          </div>
+
+          <!-- Top & Bottom Brass Pointers (No vertical line across buildings) -->
+          <div id="minimap-pointer-top" class="minimap-pointer minimap-pointer-top" aria-hidden="true">▼</div>
+          <div id="minimap-pointer-bottom" class="minimap-pointer minimap-pointer-bottom" aria-hidden="true">▲</div>
+
+          <!-- Conditional Edge Fade Gradients -->
+          <div id="minimap-fade-left" class="minimap-edge-fade minimap-edge-fade-left" aria-hidden="true"></div>
+          <div id="minimap-fade-right" class="minimap-edge-fade minimap-edge-fade-right" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <!-- Current Location Plaque Below Bottom Pointer (Centered & Compact) -->
+      <div id="investigation-location-pill-wrap" class="investigation-location-pill-wrap">
+        <div id="investigation-location-pill" class="investigation-location-pill">
+          <span class="loc-star-icon" aria-hidden="true">✦</span>
+          <h2 id="investigation-title" class="investigation-title">중앙 서고 - 금서 구역</h2>
+          <span id="investigation-pill-hint" class="investigation-pill-hint hidden"></span>
+          <span class="loc-star-icon" aria-hidden="true">✦</span>
+        </div>
+      </div>
+
       <!-- Investigation Stage Area -->
       <div class="investigation-stage">
         <div class="investigation-hud-top">
           <div class="investigation-header-text">
             <span class="investigation-badge">현장 탐색 모드</span>
-            <h2 id="investigation-title" class="investigation-title scene-title-pill">중앙 서고 - 금서 구역</h2>
             <p id="investigation-subtitle" class="investigation-subtitle">조사 지점을 눌러 단서를 찾거나 인물과 대화해 보세요.</p>
           </div>
         </div>
@@ -199,16 +231,31 @@
         <div id="investigation-hotspots" class="investigation-hotspots-layer">
           <!-- Hotspots dynamically pinned via percentage coordinates -->
         </div>
+        <!-- Inline Character Portrait & Dialogue Choices Layer -->
+        <div id="investigation-portrait-layer" class="investigation-portrait-layer hidden" aria-hidden="true">
+          <img id="investigation-portrait-img" class="investigation-portrait-img" src="" alt="" />
+          <div id="investigation-dialogue-options" class="investigation-dialogue-options"></div>
+        </div>
+        <!-- Directional Stage Navigation Arrows -->
+        <button type="button" id="inv-nav-up" class="inv-nav-arrow inv-nav-up hidden" aria-label="세부 구역으로 들어가기">▲</button>
+        <button type="button" id="inv-nav-down" class="inv-nav-arrow inv-nav-down hidden" aria-label="상위 구역으로 나가기">▼</button>
+        <button type="button" id="inv-nav-left" class="inv-nav-arrow inv-nav-left hidden" aria-label="이전 구역으로 이동">◀</button>
+        <button type="button" id="inv-nav-right" class="inv-nav-arrow inv-nav-right hidden" aria-label="다음 구역으로 이동">▶</button>
         <div class="investigation-top-actions">
           <button type="button" id="leave-investigation-btn" class="investigation-exit-btn" aria-label="지도 열기: 장소 이동하기">
             <span aria-hidden="true">🗺️</span>
-            <span>이동하기</span>
+            <span>전체 지도</span>
           </button>
         </div>
       </div>
 
-      <div class="investigation-hint-bar">
-        <span>조사 지점을 눌러 단서를 수첩에 기록하세요. 찾아낸 단서는 다음 선택에 도움이 됩니다.</span>
+      <!-- Bottom Boxed Description / Dialogue Panel -->
+      <div id="investigation-hint-bar" class="investigation-hint-box">
+        <div class="investigation-box-header">
+          <span id="investigation-box-badge" class="investigation-box-badge">현장 설명</span>
+          <button type="button" id="investigation-dialogue-close" class="investigation-dialogue-close hidden" aria-label="대화 종료">닫기 ✕</button>
+        </div>
+        <div id="investigation-box-text" class="investigation-box-text">조사 지점을 눌러 단서를 수첩에 기록하세요. 찾아낸 단서는 다음 선택에 도움이 됩니다.</div>
       </div>
     </section>
 
@@ -217,10 +264,9 @@
   <!-- 3. Bottom Floating Pocket & Rotary Wheel Menu ("주머니") -->
   <div id="pocket-scrim" class="pocket-scrim" aria-hidden="true"></div>
 
-  <!-- Floating Pocket Handle Anchor -->
+  <!-- Floating Pocket Handle Anchor (Bottom-Right Icon Only) -->
   <button type="button" id="pocket-handle" class="pocket-handle is-hidden" aria-label="주머니 메뉴 열기" aria-expanded="false" aria-hidden="true" tabindex="-1" disabled>
     <span class="handle-icon">👜</span>
-    <span class="handle-text">주머니</span>
     <span id="pocket-badge" class="pocket-badge" aria-label="새로운 알림"></span>
   </button>
 
@@ -234,46 +280,6 @@
   </div>
 
   <!-- 4. Modals & Overlays -->
-
-  <!-- A. NPC Dialogue Overlay (Layton-Style Bottom Conversation Panel) -->
-  <div id="npc-dialogue-overlay" class="npc-dialogue-overlay hidden" role="dialog" aria-modal="true">
-    <div class="dialogue-box">
-      <div class="dialogue-header">
-        <div class="dialogue-speaker-meta">
-          <div class="dialogue-avatar">👩‍🏫</div>
-          <div class="dialogue-speaker-info">
-            <div style="display:flex; align-items:center; gap:6px;">
-              <strong id="dialogue-char-name" class="dialogue-char-name">사서 엘레나</strong>
-              <span id="dialogue-char-badge" class="dialogue-char-badge" style="display:none;">✨ 새 인물 등록!</span>
-            </div>
-            <span id="dialogue-char-role" class="dialogue-char-role">서고 보존 사서</span>
-          </div>
-        </div>
-        <button type="button" id="dialogue-close-btn" class="btn-close-box" aria-label="대화 종료">✕</button>
-      </div>
-
-      <div id="dialogue-new-char-widget" class="dialogue-new-char-widget"></div>
-
-      <!-- Protagonist Monologue/Observation for NPC -->
-      <div id="dialogue-monologue-box" class="inspect-modal-monologue hidden">
-        <span class="monologue-icon">💭</span>
-        <div class="monologue-content">
-          <span class="monologue-speaker">레이든의 독백</span>
-          <div id="dialogue-monologue-text" class="monologue-text"></div>
-        </div>
-      </div>
-
-      <div id="dialogue-speech-container" class="dialogue-speech-container">
-        <div id="dialogue-speech-text" class="dialogue-speech-text">
-          규율단 수사관님이시군요. 자정에 갑자기 서고 결계 경보가 울려서 달려왔는데... 벌써 금서가 사라져 있었어요.
-        </div>
-      </div>
-
-      <div id="dialogue-options-list" class="dialogue-options-list">
-        <!-- Interactive branching dialogue options -->
-      </div>
-    </div>
-  </div>
 
   <!-- B. Hotspot Inspect Detail Modal (Visual Novel Style Bottom Panel) -->
   <div id="inspect-detail-modal" class="inspect-detail-modal hidden" role="dialog" aria-modal="true">
@@ -507,10 +513,6 @@
               인물
               <span class="category-unread-badge hidden" data-category-badge="character"></span>
             </button>
-            <button type="button" class="codex-filter-btn" data-category="magic" aria-pressed="false">
-              마법
-              <span class="category-unread-badge hidden" data-category-badge="magic"></span>
-            </button>
           </div>
           <div class="codex-toolbar-actions">
             <div class="codex-search-box">
@@ -566,7 +568,7 @@
                 <span>어떻게 할까?</span>
               </button>
             </header>
-            <svg id="academy-map-svg" class="academy-map-svg" viewBox="-290 -175 580 340" preserveAspectRatio="xMidYMid meet" role="group" aria-label="노바리스 아카데미의 등각 지도">
+            <svg id="academy-map-svg" class="academy-map-svg" viewBox="-290 -210 580 410" preserveAspectRatio="xMidYMid meet" role="group" aria-label="노바리스 아카데미의 등각 지도">
               <g id="academy-map-layer"></g>
             </svg>
           </div>
@@ -587,7 +589,7 @@
       <section id="panel-inventory" class="drawer-panel-view hidden" role="tabpanel">
         <div class="inventory-layout">
           <div class="inventory-header-row">
-            <h4 class="inventory-heading">소지품</h4>
+            <h4 class="inventory-heading">주머니</h4>
             <span id="inventory-capacity-label" class="inventory-capacity-label">1 / 7</span>
           </div>
           <div class="honeycomb-inventory-wrapper">
@@ -606,11 +608,6 @@
         <div class="stats-layout">
           <div id="player-stats-content" class="player-stats-content">
             <!-- Player profile & progress bars -->
-          </div>
-          <div class="stats-actions-row">
-            <button type="button" id="btn-reset-game" class="btn-danger-outline">
-              🔄 전체 진행 데이터 초기화 (다시 시작)
-            </button>
           </div>
         </div>
       </section>
@@ -727,6 +724,6 @@
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
   <!-- Main ES6 Entry Point -->
-  <script type="module" src="js/app.js?v=20261128_1300"></script>
+  <script type="module" src="js/app.js?v=20261212_type"></script>
 </body>
 </html>

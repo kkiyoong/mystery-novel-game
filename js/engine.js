@@ -2,11 +2,14 @@
  * Narrative Branching Engine & Layton-Style Investigation Controller
  */
 
-import { state } from './state.js?v=20261121_1900';
-import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261121_1900';
-import { INVESTIGATION_SCENES, MAP_LOCATIONS } from './data/mapData.js?v=20261121_1900';
-import { CODEX_DATA, INVENTORY_ITEMS } from './data/codexData.js?v=20261121_1900';
-import { loadEpisodeToLive } from './data/episodeStore.js?v=20261121_1900';
+import { state } from './state.js?v=20261212_prologue';
+import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_scroll2';
+import { INVESTIGATION_SCENES, MAP_LOCATIONS } from './data/mapData.js?v=20261212_group';
+import { CODEX_DATA, INVENTORY_ITEMS } from './data/codexData.js?v=20261212_scroll';
+import { loadEpisodeToLive } from './data/episodeStore.js?v=20261212_0332';
+import { playChapterTransition, chapterLabelFor } from './chapterTransition.js?v=20261212_prologue';
+import { getActiveMapSet } from './data/mapSets.js?v=20261212_prologue';
+import { maybeShowInvestigationTutorial, maybeShowPocketTutorial } from './investigationTutorial.js?v=20261212_tut3';
 import { HexAlchemyBoard } from './alchemyBoard.js?v=20261128_2205';
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
@@ -236,9 +239,81 @@ export class GameEngine {
           osc.start(now + idx * 0.08);
           osc.stop(now + idx * 0.08 + 0.3);
         });
+      } else if (type === 'footsteps') {
+        this.playFootsteps(now);
       }
     } catch (e) {
       console.warn('Audio playback error:', e);
+    }
+  }
+
+  // 장소 이동 발자국 소리 (나무 마루, 3걸음, 간격 0.24초, 음량 50%)
+  playFootsteps(now) {
+    const ctx = this.audioCtx;
+    if (!this.footstepNoise) {
+      const len = Math.floor(ctx.sampleRate * 0.5);
+      this.footstepNoise = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = this.footstepNoise.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const s = { thudF: 600, thudD: 0.09, thudG: 0.8, bodyF: 140, bodyD: 0.09, bodyG: 0.5, scF: 1800, scQ: 1, scD: 0.04, scG: 0.15, echo: 0.08 };
+    const steps = 3, gap = 0.24, vol = 0.5 * 0.5;
+    const r = (a) => 1 + (Math.random() * 2 - 1) * a;
+    const env = (g, t, peak, a, dec) => {
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(peak, t + a);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec);
+    };
+
+    const master = ctx.createGain();
+    master.connect(ctx.destination);
+    const dl = ctx.createDelay();
+    dl.delayTime.value = 0.085;
+    const fb = ctx.createGain();
+    fb.gain.value = s.echo;
+    const elp = ctx.createBiquadFilter();
+    elp.type = 'lowpass';
+    elp.frequency.value = 2500;
+    master.connect(dl);
+    dl.connect(elp).connect(fb).connect(dl);
+    fb.connect(ctx.destination);
+
+    const t0 = now + 0.03;
+    for (let i = 0; i < steps; i++) {
+      const t = t0 + i * gap * r(0.05);
+      const v = vol * (i === steps - 1 ? 0.8 : 1);
+      let out = master;
+      if (ctx.createStereoPanner) {
+        const pan = ctx.createStereoPanner();
+        pan.pan.value = i % 2 ? 0.15 : -0.15;
+        pan.connect(master);
+        out = pan;
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = this.footstepNoise;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = s.thudF * r(0.15);
+      const tg = ctx.createGain();
+      env(tg, t, s.thudG * v * r(0.15), 0.004, s.thudD * r(0.2));
+      src.connect(lp).connect(tg).connect(out);
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = s.scF * r(0.2);
+      bp.Q.value = s.scQ;
+      const sg = ctx.createGain();
+      env(sg, t + 0.01, s.scG * v * r(0.2), 0.002, s.scD * r(0.25));
+      src.connect(bp).connect(sg).connect(out);
+      src.start(t, Math.random() * 0.3, 0.4);
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(s.bodyF * r(0.1), t);
+      o.frequency.exponentialRampToValueAtTime(s.bodyF * 0.6, t + s.bodyD);
+      const og = ctx.createGain();
+      env(og, t, s.bodyG * v, 0.003, s.bodyD);
+      o.connect(og).connect(out);
+      o.start(t);
+      o.stop(t + s.bodyD + 0.05);
     }
   }
 
@@ -466,7 +541,7 @@ export class GameEngine {
 
     let html = `
       <header class="story-node-header">
-        <span class="chapter-badge">${escapeHtml(node.chapter)}</span>
+        ${node.chapter && node.chapter !== node.title ? `<span class="chapter-badge">${escapeHtml(node.chapter)}</span>` : ''}
         <h2 class="node-title">${escapeHtml(node.title)}</h2>
       </header>
       <div class="novel-paragraphs">
@@ -656,48 +731,68 @@ export class GameEngine {
       `;
     }
 
+    // 같은 회차의 다음 장면으로 바로 이어지기: node.nextNodeId  →  "→ 다음: 장면 제목"
+    if (node.nextNodeId && STORY_NODES[node.nextNodeId]) {
+      const nextNode = STORY_NODES[node.nextNodeId];
+      html += `
+        <section class="story-choices-container next-episode-container" style="margin-top: 14px;">
+          <div class="choices-list">
+            ${this.renderNextButtonHtml(nextNode.title || nextNode.id, `data-hub-action="goto-next-node" data-next-node-id="${escapeHtml(nextNode.id)}"`)}
+          </div>
+        </section>
+      `;
+    }
+
     if (node.nextEpisodeId && STORY_EPISODES[node.nextEpisodeId]) {
       const nextEp = STORY_EPISODES[node.nextEpisodeId];
       html += `
         <section class="story-choices-container next-episode-container" style="margin-top: 14px;">
           <div class="choices-list">
-            <button type="button" class="story-choice-btn next-episode-btn is-conclusion-ready" data-hub-action="goto-next-episode" data-next-episode-id="${escapeHtml(nextEp.id)}">
-              <div class="choice-main">
-                <span class="choice-marker">⏭️</span>
-                <span class="choice-text">다음 회차로 이동: ${escapeHtml(nextEp.title || nextEp.id)}</span>
-              </div>
-              <div class="choice-desc-subline">
-                <span class="choice-desc-icon">📖</span>
-                <span class="choice-desc-text">${escapeHtml(nextEp.chapter || '다음 에피소드로 이어집니다.')}</span>
-              </div>
-            </button>
+            ${this.renderNextButtonHtml(nextEp.title || nextEp.id, `data-hub-action="goto-next-episode" data-next-episode-id="${escapeHtml(nextEp.id)}"`)}
           </div>
         </section>
       `;
     }
 
     contentContainer.innerHTML = html;
+    this.bindFeatureUnlockMarkers(contentContainer);
+    this.bindBlackoutMarkers(contentContainer);
 
     const hubActionBtns = contentContainer.querySelectorAll('[data-hub-action]');
     hubActionBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         const action = btn.dataset.hubAction;
-        if (action === 'goto-next-episode') {
+        if (action === 'goto-next-node') {
+          const nextNodeId = btn.dataset.nextNodeId;
+          if (nextNodeId && STORY_NODES[nextNodeId]) {
+            this.playAudio?.('click');
+            state.setMode('story');
+            state.setCurrentNode(nextNodeId);
+            this.renderStoryNode(nextNodeId);
+          }
+        } else if (action === 'goto-next-episode') {
           const nextEpId = btn.dataset.nextEpisodeId;
           const nextEp = STORY_EPISODES[nextEpId];
           if (nextEp) {
             if (node.episodeId && !state.isEpisodeCompleted(node.episodeId)) {
               state.setEpisodeCompleted(node.episodeId, true);
             }
-            state.setCurrentEpisodeId(nextEpId);
-            loadEpisodeToLive(nextEpId);
-            const startNodeId = nextEp.startNode || Object.values(STORY_NODES).find((n) => n.episodeId === nextEpId)?.id;
-            if (startNodeId && STORY_NODES[startNodeId]) {
-              state.setMode('story');
-              state.setCurrentNode(startNodeId);
-              this.renderStoryNode(startNodeId);
-              this.showToast(`📖 ${nextEp.title || nextEpId} 회차를 시작합니다!`, 'success', '✨');
-            }
+            playChapterTransition({
+              label: chapterLabelFor(STORY_EPISODES, nextEpId),
+              title: nextEp.title || nextEpId,
+              sound: this.soundEnabled,
+              onCovered: () => {
+                state.setCurrentEpisodeId(nextEpId);
+                loadEpisodeToLive(nextEpId);
+                const startNodeId = nextEp.startNode || Object.values(STORY_NODES).find((n) => n.episodeId === nextEpId)?.id;
+                if (startNodeId && STORY_NODES[startNodeId]) {
+                  state.setMode('story');
+                  state.setCurrentNode(startNodeId);
+                  this.renderStoryNode(startNodeId);
+                  window.scrollTo(0, 0);
+                }
+              }
+            });
           }
         } else if (action === 'return-to-hub') {
           this.returnToExplorationHub(node.locationName || node.locationId);
@@ -1483,6 +1578,209 @@ export class GameEngine {
     return html;
   }
 
+  /** 본문의 [기능해금: …] 줄이 화면에 들어오면 해금 + (주머니는) 안내 말풍선 */
+  bindFeatureUnlockMarkers(container) {
+    this._featureUnlockObserver?.disconnect();
+    const markers = container ? Array.from(container.querySelectorAll('[data-feature-unlock]')) : [];
+    if (markers.length === 0) return;
+
+    const fire = (el) => {
+      if (el.dataset.fired) return;
+      el.dataset.fired = 'true';
+      this._featureUnlockObserver?.unobserve(el);
+      const featureName = el.dataset.featureUnlock;
+      const wasNew = state.unlockFeature(featureName);
+      const isPocket = ['주머니', 'pocket'].includes(featureName);
+      // 주머니는 '받은 상태'도 함께 켜야 손잡이가 나타납니다.
+      if (isPocket) state.setHasPocket(true);
+      if (wasNew) {
+        this.showToast?.(`${featureName}${this.getKoreanPostposition(featureName, '이', '가')} 열렸습니다!`, 'success', '🎒');
+        this.playAudio?.('itemPickup');
+      }
+      if (isPocket) setTimeout(() => maybeShowPocketTutorial(), 500);
+    };
+
+    if (!('IntersectionObserver' in window)) {
+      markers.forEach(fire);
+      return;
+    }
+    this._featureUnlockObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => { if (entry.isIntersecting) fire(entry.target); });
+    }, { rootMargin: '0px 0px -25% 0px' });
+    markers.forEach((el) => this._featureUnlockObserver.observe(el));
+  }
+
+  /**
+   * 본문의 [암전] 줄
+   *  1) [암전] 앞의 본문이 타이핑 효과로 한 문단씩 나타납니다. (화면을 탭하면 타이핑을 건너뜁니다)
+   *  2) 타이핑이 끝나면 화면이 검게 덮이고, [암전] 바로 뒤의 상태창 줄들만 차례로 뜹니다.
+   *  3) 검은 화면을 탭하면 나머지 본문과 선택지가 나타납니다.
+   */
+  bindBlackoutMarkers(container) {
+    this._blackoutTyping?.cancel?.();
+    this._blackoutTyping = null;
+    const marker = container?.querySelector('[data-blackout]');
+    if (!marker) return;
+
+    // 상태창 줄 모으기
+    const lines = [];
+    let sib = marker.nextElementSibling;
+    while (sib && sib.classList.contains('novel-status-line')) {
+      lines.push(sib.querySelector('.novel-status-text')?.innerHTML || sib.innerHTML);
+      sib = sib.nextElementSibling;
+    }
+
+    // [암전] 뒤의 모든 요소(본문 나머지 + 선택지)를 잠시 숨김
+    const hidden = [];
+    let node = marker;
+    while (node && node !== container) {
+      let next = node.nextElementSibling;
+      while (next) {
+        next.classList.add('is-blackout-hidden');
+        hidden.push(next);
+        next = next.nextElementSibling;
+      }
+      node = node.parentElement;
+    }
+
+    // [암전] 앞 본문: 타이핑 준비
+    const before = [];
+    let prev = marker.previousElementSibling;
+    while (prev) { before.unshift(prev); prev = prev.previousElementSibling; }
+    const jobs = before.map((el) => {
+      const plain = el.matches('p.novel-p') && !el.classList.contains('novel-status-line') && el.children.length === 0;
+      const job = { el, plain, text: plain ? el.textContent : '' };
+      if (plain) el.textContent = '';
+      el.classList.add('is-typing-pending');
+      return job;
+    });
+
+    let cancelled = false;
+    let skip = false;
+    let timer = null;
+    const scroller = this.getStoryScroller?.(container) || null;
+    const onTap = () => { skip = true; };
+    container.addEventListener('click', onTap);
+
+    const finishTyping = () => {
+      container.removeEventListener('click', onTap);
+      jobs.forEach((j) => {
+        if (j.plain) j.el.textContent = j.text;
+        j.el.classList.remove('is-typing-pending', 'is-typing');
+      });
+    };
+    const reveal = () => {
+      hidden.forEach((el) => {
+        el.classList.remove('is-blackout-hidden');
+        el.classList.add('is-blackout-revealed');
+      });
+    };
+    const afterTyping = () => {
+      finishTyping();
+      if (cancelled) return;
+      timer = setTimeout(() => {
+        if (cancelled) return;
+        if (lines.length) this.showBlackoutOverlay(lines, reveal);
+        else reveal();
+      }, 700);
+    };
+
+    let ji = 0;
+    const typeNext = () => {
+      if (cancelled) return;
+      if (skip || ji >= jobs.length) { afterTyping(); return; }
+      const job = jobs[ji++];
+      job.el.classList.remove('is-typing-pending');
+      job.el.classList.add('is-typing');
+      this.keepInView(job.el, scroller);
+      if (!job.plain) {
+        timer = setTimeout(() => { job.el.classList.remove('is-typing'); typeNext(); }, 350);
+        return;
+      }
+      const chars = Array.from(job.text);
+      let ci = 0;
+      const step = () => {
+        if (cancelled) return;
+        if (skip) { afterTyping(); return; }
+        ci += 1;
+        job.el.textContent = chars.slice(0, ci).join('');
+        if (ci % 12 === 0) this.keepInView(job.el, scroller);
+        if (ci < chars.length) {
+          timer = setTimeout(step, 38);
+        } else {
+          job.el.classList.remove('is-typing');
+          timer = setTimeout(typeNext, 320);
+        }
+      };
+      step();
+    };
+
+    this._blackoutTyping = {
+      cancel: () => {
+        cancelled = true;
+        clearTimeout(timer);
+        container.removeEventListener('click', onTap);
+      }
+    };
+    timer = setTimeout(typeNext, 400);
+  }
+
+  getStoryScroller(el) {
+    let e = el;
+    while (e && e !== document.body) {
+      const cs = getComputedStyle(e);
+      if (/(auto|scroll)/.test(cs.overflowY) && e.scrollHeight > e.clientHeight) return e;
+      e = e.parentElement;
+    }
+    return null;
+  }
+
+  keepInView(el, scroller) {
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const viewBottom = scroller ? scroller.getBoundingClientRect().bottom : window.innerHeight;
+    if (r.bottom > viewBottom - 120) {
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  }
+
+  showBlackoutOverlay(lines = [], onClose = null) {
+    document.querySelector('.story-blackout-overlay')?.remove();
+    const STEP = 1100;
+    const overlay = document.createElement('div');
+    overlay.className = 'story-blackout-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.innerHTML = `
+      <div class="story-blackout-lines">
+        ${lines.map((html, i) => `<p class="novel-p novel-status-line story-blackout-line" style="animation-delay:${600 + i * STEP}ms"><span class="novel-status-text">${html}</span></p>`).join('')}
+      </div>
+      <div class="story-blackout-hint" style="animation-delay:${600 + lines.length * STEP + 300}ms">화면을 탭하세요</div>
+    `;
+    document.body.appendChild(overlay);
+    this.playAudio?.('codexUnlock');
+    const readyAt = Date.now() + 600 + lines.length * STEP;
+    const close = () => {
+      if (Date.now() < readyAt) return;
+      if (overlay.classList.contains('is-leaving')) return;
+      overlay.classList.add('is-leaving');
+      if (typeof onClose === 'function') onClose();
+      setTimeout(() => overlay.remove(), 600);
+    };
+    overlay.addEventListener('click', close);
+  }
+
+  /** "→ 다음: 제목" 버튼 (이모지 없이 화살표만) */
+  renderNextButtonHtml(title, attrs = '') {
+    return `
+      <button type="button" class="story-choice-btn next-episode-btn is-conclusion-ready" ${attrs}>
+        <div class="choice-main">
+          <span class="choice-marker next-arrow" aria-hidden="true">→</span>
+          <span class="choice-text">다음: ${escapeHtml(title)}</span>
+        </div>
+      </button>
+    `;
+  }
+
   parseStoryParagraph(p, index, nodeId) {
     let content = String(p ?? '');
     let trimmed = content.trim();
@@ -1507,20 +1805,10 @@ export class GameEngine {
       const parts = nextEpMatch[1].split('|').map((s) => s.trim());
       const epId = parts[0] || 'ep2';
       const nextEp = STORY_EPISODES[epId];
-      const btnText = parts[1] || `다음 회차로 이동: ${nextEp?.title || epId}`;
-      const subText = nextEp?.chapter || nextEp?.title || '다음 에피소드로 이어집니다.';
+      const nextTitle = parts[1] || nextEp?.title || epId;
       return `
         <div class="story-next-episode-inline" style="margin: 18px 0;">
-          <button type="button" class="story-choice-btn next-episode-btn is-conclusion-ready" data-hub-action="goto-next-episode" data-next-episode-id="${escapeHtml(epId)}" style="width: 100%;">
-            <div class="choice-main">
-              <span class="choice-marker">⏭️</span>
-              <span class="choice-text">${escapeHtml(btnText)}</span>
-            </div>
-            <div class="choice-desc-subline">
-              <span class="choice-desc-icon">📖</span>
-              <span class="choice-desc-text">${escapeHtml(subText)}</span>
-            </div>
-          </button>
+          ${this.renderNextButtonHtml(nextTitle, `data-hub-action="goto-next-episode" data-next-episode-id="${escapeHtml(epId)}" style="width: 100%;"`)}
         </div>
       `;
     }
@@ -2277,6 +2565,77 @@ export class GameEngine {
       `;
     }
 
+    // 본문 이미지: [이미지: 파일경로 | 캡션 | 크기]
+    //  - 파일 이름만 쓰면 assets/images/story/ 폴더에서 찾습니다. 예) [이미지: robe.webp]
+    //  - 크기: 작게 / 중간 / 꽉 (생략하면 본문 폭에 맞춤)
+    const imageMatch = trimmed.match(/^\[(?:이미지|사진|그림|삽화|IMAGE|IMG)\s*:\s*(.+?)\]$/i);
+    if (imageMatch) {
+      const parts = imageMatch[1].split('|').map((s) => s.trim());
+      const rawSrc = parts[0] || '';
+      if (!rawSrc) return '';
+      // 그림이 아직 없을 때: 파일 이름 대신 이모지를 쓰면 네모 칸에 이모지를 띄웁니다. 예) [이미지: 🍞 | 딱딱한 돌빵]
+      if (!/[./]/.test(rawSrc) && /\p{Extended_Pictographic}/u.test(rawSrc)) {
+        const phCaption = parts[1] || '';
+        return `
+          <figure class="novel-figure is-placeholder">
+            <div class="novel-figure-placeholder" role="img" aria-label="${escapeHtml(phCaption || '그림 자리')}">${escapeHtml(rawSrc)}</div>
+            ${phCaption ? `<figcaption>${this.formatNovelText(phCaption)}</figcaption>` : ''}
+          </figure>
+        `;
+      }
+      const src = /^(?:https?:|data:|\.{0,2}\/)/i.test(rawSrc) || rawSrc.includes('/')
+        ? rawSrc
+        : `assets/images/story/${rawSrc}`;
+      const caption = parts[1] || '';
+      const sizeWord = (parts[2] || '').toLowerCase();
+      let sizeClass = '';
+      if (/작게|small|s$/.test(sizeWord)) sizeClass = 'is-small';
+      else if (/중간|보통|medium|m$/.test(sizeWord)) sizeClass = 'is-medium';
+      else if (/꽉|전체|full|wide/.test(sizeWord)) sizeClass = 'is-full';
+      return `
+        <figure class="novel-figure ${sizeClass}">
+          <img src="${escapeHtml(src)}" alt="${escapeHtml(caption || '본문 삽화')}" loading="lazy" decoding="async"
+               onerror="this.closest('figure').classList.add('is-broken')">
+          ${caption ? `<figcaption>${this.formatNovelText(caption)}</figcaption>` : ''}
+          <span class="novel-figure-missing">이미지를 찾을 수 없습니다: ${escapeHtml(rawSrc)}</span>
+        </figure>
+      `;
+    }
+
+    // 암전: [암전] 한 줄 → 바로 뒤의 상태창 줄들을 검은 화면 위에 띄웁니다.
+    if (/^\[(?:암전|BLACKOUT)\]$/i.test(trimmed)) {
+      return `<div class="story-blackout-marker" data-blackout aria-hidden="true"></div>`;
+    }
+
+    // 기능 해금: [기능해금: 주머니] — 튜토리얼에서 잠긴 기능을 여는 줄 (featureLocks.js)
+    //  본문을 읽다가 이 줄이 화면에 들어오는 순간 해금되고, 주머니라면 "주머니를 열어보세요" 안내가 뜹니다.
+    //  (본문이 아닌 곳, 예를 들어 조사 지점 설명 안에 쓰면 바로 해금됩니다.)
+    const featureUnlockMatch = trimmed.match(/^\[(?:기능해금|해금|UNLOCK)\s*:\s*(.+?)\]$/i);
+    if (featureUnlockMatch) {
+      const parts = featureUnlockMatch[1].split('|').map((s) => s.trim());
+      const featureName = parts[0];
+      const message = parts[1];
+      const statusHtml = message
+        ? `<p class="novel-p novel-status-line"><span class="novel-status-text">${this.formatNovelText(message)}</span></p>`
+        : '';
+      if (state.isFeatureUnlocked(featureName) && (!['주머니', 'pocket'].includes(featureName) || state.hasPocket())) {
+        return statusHtml;
+      }
+      return `<div class="story-feature-unlock" data-feature-unlock="${escapeHtml(featureName)}" aria-hidden="true"></div>${statusHtml}`;
+    }
+
+    // 상태창 글씨: 대괄호만으로 감싼 한 줄  예) [좌표를 탐색합니다….]
+    //  - "이름: 내용" 처럼 콜론이 붙은 대괄호는 다른 태그이므로 제외합니다.
+    //  - 콜론을 쓰고 싶으면 [상태창: 내용] 으로 쓰면 됩니다.
+    const statusExplicit = trimmed.match(/^\[(?:상태창|시스템|SYSTEM|STATUS)\s*:\s*([\s\S]+?)\]$/i);
+    const statusBare = trimmed.match(/^\[([^\[\]]+)\]$/);
+    const statusInner = statusExplicit
+      ? statusExplicit[1]
+      : (statusBare && !/^[^\s:：|]{1,15}\s*[:：]/.test(statusBare[1].trim()) ? statusBare[1] : null);
+    if (statusInner !== null && statusInner.trim()) {
+      return `<p class="novel-p novel-status-line"><span class="novel-status-text">${this.formatNovelText(statusInner.trim())}</span></p>`;
+    }
+
     // Check paragraph formatting: Center alignment and Typewriter paragraph
     let isCenter = false;
     let isTypewriter = false;
@@ -2708,7 +3067,7 @@ export class GameEngine {
       if (choice.isResetTrigger) {
         state.reset();
         this.showToast('게임 데이터가 초기화되었습니다. 처음부터 다시 시작합니다.', 'info', '🔄');
-        this.renderStoryNode('ep1_pocket_intro');
+        this.renderStoryNode(state.getCurrentNodeId());
         return;
       }
 
@@ -2722,18 +3081,31 @@ export class GameEngine {
         } else {
           window.app?.openPocketModal('map');
         }
-        this.showToast('노바리스 아카데미 지도를 열었습니다.', 'info', '🗺️');
+        this.showToast(`${getActiveMapSet().title} 지도를 열었습니다.`, 'info', '🗺️');
         return;
       }
 
       if (choice.isInvestigationTrigger) {
         const locId = choice.locationId || state.getCurrentLocationId();
-        if (choice.targetEpisodeId) {
-          state.setCurrentEpisodeId(choice.targetEpisodeId);
-          loadEpisodeToLive(choice.targetEpisodeId);
+        const nextEpId = choice.targetEpisodeId;
+        const goInvestigate = () => {
+          if (nextEpId) {
+            state.setCurrentEpisodeId(nextEpId);
+            loadEpisodeToLive(nextEpId);
+          }
+          state.setMode('investigation', locId);
+          this.startInvestigation(locId);
+        };
+        if (nextEpId && nextEpId !== state.getCurrentEpisodeId() && STORY_EPISODES[nextEpId]) {
+          playChapterTransition({
+            label: chapterLabelFor(STORY_EPISODES, nextEpId),
+            title: STORY_EPISODES[nextEpId].title || nextEpId,
+            sound: this.soundEnabled,
+            onCovered: goInvestigate
+          });
+        } else {
+          goInvestigate();
         }
-        state.setMode('investigation', locId);
-        this.startInvestigation(locId);
         return;
       }
 
@@ -2836,6 +3208,9 @@ export class GameEngine {
     }
 
     this.currentLocationId = locationId;
+    if (this.isInCharacterDialogue) {
+      this.closeCharacterDialogue();
+    }
     state.setCurrentLocationId(locationId);
     state.setMode('investigation', locationId);
 
@@ -2862,11 +3237,29 @@ export class GameEngine {
 
     const titleEl = document.getElementById('investigation-title');
     const subtitleEl = document.getElementById('investigation-subtitle');
+    const pillHintEl = document.getElementById('investigation-pill-hint');
+    const boxBadgeEl = document.getElementById('investigation-box-badge');
+    const boxTextEl = document.getElementById('investigation-box-text');
     if (titleEl) titleEl.textContent = scene.title;
     if (subtitleEl) subtitleEl.textContent = scene.subtitle;
+    if (pillHintEl) {
+      pillHintEl.textContent = '';
+      pillHintEl.classList.add('hidden');
+    }
+    if (boxBadgeEl) boxBadgeEl.textContent = '현장 설명';
+    if (boxTextEl) {
+      const locInfo = MAP_LOCATIONS.find((l) => l.id === locationId);
+      boxTextEl.textContent = scene.subtitle || locInfo?.description || '조사 지점을 눌러 단서를 수첩에 기록하세요.';
+    }
 
+    this.renderInvestigationMinimap(locationId);
+    this.renderInvestigationStageArrows(locationId);
     this.renderSceneIllustration(scene);
     this.renderHotspots(scene);
+
+    // 처음 조사 화면에 들어왔을 때 한 번만 조작 안내를 띄웁니다. (investigationTutorial.js)
+    clearTimeout(this._invTutorialTimer);
+    this._invTutorialTimer = setTimeout(() => maybeShowInvestigationTutorial(), 700);
 
     if (this.alchemyBoard) {
       this.alchemyBoard.unmount();
@@ -2896,6 +3289,402 @@ export class GameEngine {
         }
       };
     }
+  }
+
+  renderInvestigationMinimap(locationId) {
+    const viewport = document.getElementById('investigation-minimap-viewport');
+    const track = document.getElementById('investigation-minimap-track');
+    const zonesEl = document.getElementById('investigation-minimap-zones');
+    const pointerTop = document.getElementById('minimap-pointer-top');
+    const pointerBottom = document.getElementById('minimap-pointer-bottom');
+    const fadeLeft = document.getElementById('minimap-fade-left');
+    const fadeRight = document.getElementById('minimap-fade-right');
+    const pillWrap = document.getElementById('investigation-location-pill-wrap');
+    const pillEl = document.getElementById('investigation-location-pill');
+    const titleEl = document.getElementById('investigation-title');
+    const hintEl = document.getElementById('investigation-pill-hint');
+
+    if (!viewport || !track) return;
+
+    const NATIVE_W = 560;
+    const NATIVE_H = 64;
+
+    // 회차가 쓰는 지도 세트(아카데미 / 변두리 마을 등)에서 미니맵 정보를 가져옵니다. (data/mapSets.js)
+    const mapSet = getActiveMapSet();
+    const MAJOR_ZONES = mapSet.minimap.zones;
+    const ZONE_WIDTH = mapSet.minimap.zoneWidth || 76;
+    const COORD_MAP = Object.fromEntries(MAJOR_ZONES.map((z) => [z.id, z.x]));
+    Object.assign(COORD_MAP, mapSet.minimap.coordMap || {});
+
+    const bgImg = track.querySelector('.investigation-minimap-bg');
+    if (bgImg && bgImg.getAttribute('src') !== mapSet.minimap.image) {
+      bgImg.setAttribute('src', mapSet.minimap.image);
+      bgImg.setAttribute('alt', mapSet.minimap.alt || mapSet.title);
+    }
+
+    const currentLoc = MAP_LOCATIONS.find((l) => l.id === locationId);
+    const currentScene = INVESTIGATION_SCENES[locationId];
+    const parentLoc = currentLoc?.parentLocationId
+      ? MAP_LOCATIONS.find((l) => l.id === currentLoc.parentLocationId)
+      : (locationId.startsWith('loc_main_')
+          ? MAP_LOCATIONS.find((l) => l.id === 'loc_main')
+          : (locationId === 'loc_annex_hallway' || locationId === 'loc_private_lab'
+              ? MAP_LOCATIONS.find((l) => l.id === 'loc_annex')
+              : null));
+    const subName = currentLoc?.name || currentScene?.title || locationId;
+    const topName = currentScene?.title || currentLoc?.name || locationId;
+    const plaqueText = parentLoc ? `${parentLoc.name} (${subName})` : topName;
+
+    if (titleEl) titleEl.textContent = plaqueText;
+    pillEl?.classList.remove('is-preview');
+    if (hintEl) {
+      hintEl.textContent = '';
+      hintEl.classList.add('hidden');
+    }
+
+    const syncPointersAndFades = () => {
+      const viewportWidth = viewport.clientWidth || (window.innerWidth < 640 ? 340 : 740);
+      const totalTrackWidth = track.offsetWidth || viewportWidth;
+      const maxScroll = Math.max(0, totalTrackWidth - viewportWidth);
+      const scrollX = viewport.scrollLeft;
+
+      if (fadeLeft) fadeLeft.classList.toggle('is-visible', scrollX > 1);
+      if (fadeRight) fadeRight.classList.toggle('is-visible', scrollX < maxScroll - 1);
+
+      const targetX = (this._activeMinimapTargetX ?? 0);
+      const pointerX = targetX - scrollX;
+      const inView = pointerX >= 6 && pointerX <= viewportWidth - 6;
+
+      [pointerTop, pointerBottom].forEach((ptr) => {
+        if (!ptr) return;
+        ptr.style.left = `${targetX}px`;
+        ptr.style.opacity = inView ? '1' : '0';
+      });
+    };
+
+    // Move pointers inside the track so they stay locked onto the building during manual scroll!
+    if (pointerTop && pointerTop.parentElement !== track) track.appendChild(pointerTop);
+    if (pointerBottom && pointerBottom.parentElement !== track) track.appendChild(pointerBottom);
+
+    // Keep edge fades pinned to the outer bar (non-scrolling)
+    const barEl = document.getElementById('investigation-minimap-bar');
+    if (barEl) {
+      if (fadeLeft && fadeLeft.parentElement !== barEl) barEl.appendChild(fadeLeft);
+      if (fadeRight && fadeRight.parentElement !== barEl) barEl.appendChild(fadeRight);
+    }
+
+    const updateLayout = (activeNativeX, smooth = true) => {
+      const viewportWidth = viewport.clientWidth || (window.innerWidth < 640 ? 340 : 740);
+      const scale = window.innerWidth < 640 ? 1.35 : 1.65;
+      const totalTrackWidth = Math.round(NATIVE_W * scale);
+      const totalTrackHeight = Math.round(NATIVE_H * scale);
+
+      viewport.style.height = `${totalTrackHeight}px`;
+      track.style.width = `${totalTrackWidth}px`;
+      track.style.height = `${totalTrackHeight}px`;
+
+      const targetX = activeNativeX * scale;
+      this._activeMinimapTargetX = targetX;
+      const maxScroll = Math.max(0, totalTrackWidth - viewportWidth);
+      const scrollX = Math.max(0, Math.min(maxScroll, targetX - viewportWidth / 2));
+
+      if (typeof viewport.scrollTo === 'function') {
+        viewport.scrollTo({ left: scrollX, behavior: smooth ? 'smooth' : 'auto' });
+      } else {
+        viewport.scrollLeft = scrollX;
+      }
+
+      if (pointerTop) pointerTop.style.left = `${targetX}px`;
+      if (pointerBottom) pointerBottom.style.left = `${targetX}px`;
+      syncPointersAndFades();
+    };
+
+    if (!viewport.dataset.minimapScrollBound) {
+      viewport.dataset.minimapScrollBound = 'true';
+      viewport.addEventListener('scroll', () => {
+        syncPointersAndFades();
+      }, { passive: true });
+
+      // Mouse/touch drag-to-scroll support
+      let isDragging = false;
+      let startX = 0;
+      let startScrollLeft = 0;
+      this._minimapDragged = false;
+
+      viewport.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch') return; // native touch pan-x handles touch smoothly
+        isDragging = true;
+        this._minimapDragged = false;
+        startX = e.clientX;
+        startScrollLeft = viewport.scrollLeft;
+        viewport.classList.add('is-dragging');
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - startX;
+        if (Math.abs(dx) > 4) this._minimapDragged = true;
+        viewport.scrollLeft = startScrollLeft - dx;
+      });
+
+      window.addEventListener('pointerup', () => {
+        if (!isDragging) return;
+        isDragging = false;
+        viewport.classList.remove('is-dragging');
+        setTimeout(() => { this._minimapDragged = false; }, 40);
+      });
+    }
+
+    // Build rail ticks (minor every 20px, major gold tick every 80px at building centers)
+    const topRail = track.querySelector('.minimap-rail-top');
+    const bottomRail = track.querySelector('.minimap-rail-bottom');
+    if (topRail && bottomRail && topRail.dataset.ticksBuilt !== mapSet.id) {
+      topRail.dataset.ticksBuilt = mapSet.id;
+      topRail.replaceChildren();
+      bottomRail.replaceChildren();
+      // 작은 눈금은 20px 마다, 금색 큰 눈금은 각 건물 중앙(zone.x)에 정확히
+      const majorXs = MAJOR_ZONES.map((z) => z.x);
+      const tickXs = [];
+      for (let x = 20; x < NATIVE_W; x += 20) {
+        if (!majorXs.some((mx) => Math.abs(mx - x) < 10)) tickXs.push(x);
+      }
+      tickXs.push(...majorXs);
+      for (const x of tickXs) {
+        const isMajor = majorXs.includes(x);
+        const pct = `${(x / NATIVE_W) * 100}%`;
+        const t1 = document.createElement('span');
+        t1.className = `minimap-tick is-top${isMajor ? ' is-major' : ''}`;
+        t1.style.left = pct;
+        topRail.appendChild(t1);
+
+        const t2 = document.createElement('span');
+        t2.className = `minimap-tick is-bottom${isMajor ? ' is-major' : ''}`;
+        t2.style.left = pct;
+        bottomRail.appendChild(t2);
+      }
+    }
+
+    // Build clickable building zones (click to preview name, dblclick to travel)
+    if (zonesEl) {
+      zonesEl.replaceChildren();
+      let lastTappedId = null;
+      let lastTappedAt = 0;
+
+      MAJOR_ZONES.forEach((zone) => {
+        const loc = MAP_LOCATIONS.find((l) => l.id === zone.id);
+        const discovered = typeof state.getDiscoveredLocations === 'function' ? state.getDiscoveredLocations() : [];
+        const isUnlocked = Boolean(
+          zone.id === locationId ||
+          (loc && (!loc.requiresFlag || state.getFlag(loc.requiresFlag)) && (!loc.requiredFlag || state.getFlag(loc.requiredFlag)) && (loc.unlocked !== false || discovered.includes(loc.id)))
+        );
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'minimap-zone-hit';
+        btn.style.left = `${(zone.x / NATIVE_W) * 100}%`;
+        btn.style.width = `${(ZONE_WIDTH / NATIVE_W) * 100}%`;
+        btn.setAttribute('aria-label', loc?.name || zone.name);
+
+        const travelToZone = () => {
+          if (!isUnlocked || !loc) return;
+          if (loc.id === locationId) return;
+          if (window.app && typeof window.app.travelToLocation === 'function') {
+            window.app.travelToLocation(loc);
+          } else if (INVESTIGATION_SCENES[loc.id]) {
+            this.startInvestigation(loc.id);
+          }
+        };
+
+        const previewZone = () => {
+          if (this._minimapDragged) return;
+          const now = Date.now();
+          const isSecondTap = lastTappedId === zone.id && (now - lastTappedAt) < 650;
+          lastTappedId = zone.id;
+          lastTappedAt = now;
+
+          const boxBadgeEl = document.getElementById('investigation-box-badge');
+          const boxTextEl = document.getElementById('investigation-box-text');
+          const displayName = loc?.name || zone.name;
+
+          updateLayout(zone.x);
+
+          if (zone.id === locationId || COORD_MAP[locationId] === zone.x && zone.id === (locationId.startsWith('loc_annex') ? 'loc_annex' : (locationId.startsWith('loc_main') ? 'loc_main' : zone.id))) {
+            if (titleEl) titleEl.textContent = plaqueText;
+            pillEl?.classList.remove('is-preview');
+            if (hintEl) {
+              hintEl.textContent = '';
+              hintEl.classList.add('hidden');
+            }
+            if (boxBadgeEl) boxBadgeEl.textContent = '현장 설명';
+            if (boxTextEl) boxTextEl.textContent = currentScene?.subtitle || currentLoc?.description || '';
+            requestAnimationFrame(() => updateLayout(zone.x));
+            return;
+          }
+
+          if (titleEl) titleEl.textContent = displayName;
+          // 현위치가 아닌 장소는 이름을 노란색으로 (더블클릭 안내 문구는 빼고, 미해금만 표시)
+          pillEl?.classList.add('is-preview');
+          if (hintEl) {
+            hintEl.textContent = isUnlocked ? '' : '· 미해금';
+            hintEl.classList.toggle('hidden', isUnlocked);
+          }
+          if (boxBadgeEl) boxBadgeEl.textContent = `${displayName} 미리보기`;
+          if (boxTextEl) {
+            boxTextEl.textContent = isUnlocked
+              ? (loc?.description || `${displayName}(으)로 이동하려면 더블클릭하세요.`)
+              : (loc?.unlockHint || '아직 해금되지 않은 구역입니다.');
+          }
+          requestAnimationFrame(() => updateLayout(zone.x));
+
+          if (isSecondTap && isUnlocked) {
+            lastTappedId = null;
+            travelToZone();
+          }
+        };
+
+        btn.addEventListener('click', previewZone);
+        btn.addEventListener('dblclick', (e) => {
+          e.preventDefault();
+          travelToZone();
+        });
+
+        zonesEl.appendChild(btn);
+      });
+    }
+
+    const activeNativeX = COORD_MAP[locationId] ?? MAJOR_ZONES[0]?.x ?? 40;
+    this._activeMinimapX = activeNativeX;
+    this._updateMinimapLayout = () => updateLayout(this._activeMinimapX);
+
+    if (!this._minimapResizeBound) {
+      this._minimapResizeBound = true;
+      window.addEventListener('resize', () => {
+        if (this.investigationView && !this.investigationView.classList.contains('hidden')) {
+          this._updateMinimapLayout?.();
+        }
+      });
+    }
+
+    requestAnimationFrame(() => updateLayout(activeNativeX));
+  }
+
+  renderInvestigationStageArrows(locationId) {
+    const upBtn = document.getElementById('inv-nav-up');
+    const downBtn = document.getElementById('inv-nav-down');
+    const leftBtn = document.getElementById('inv-nav-left');
+    const rightBtn = document.getElementById('inv-nav-right');
+    if (!upBtn || !downBtn || !leftBtn || !rightBtn) return;
+
+    [upBtn, downBtn, leftBtn, rightBtn].forEach((b) => {
+      b.classList.add('hidden');
+      b.onclick = null;
+    });
+
+    const discovered = typeof state.getDiscoveredLocations === 'function' ? state.getDiscoveredLocations() : [];
+    const isLocUnlocked = (loc) => {
+      if (!loc) return false;
+      if (loc.id === locationId) return true;
+      if (loc.requiresFlag && !state.getFlag(loc.requiresFlag)) return false;
+      if (loc.requiredFlag && !state.getFlag(loc.requiredFlag)) return false;
+      return loc.unlocked !== false || discovered.includes(loc.id);
+    };
+
+    const navigateTo = (loc) => {
+      if (!loc) return;
+      if (INVESTIGATION_SCENES[loc.id]) {
+        if (window.app && typeof window.app.travelToLocation === 'function' && loc.hasInvestigation) {
+          window.app.travelToLocation(loc, 'investigation');
+        } else {
+          state.setCurrentLocationId(loc.id);
+          state.setMode('investigation', loc.id);
+          this.startInvestigation(loc.id);
+        }
+      } else if (window.app && typeof window.app.travelToLocation === 'function') {
+        window.app.travelToLocation(loc);
+      }
+    };
+
+    const currentLoc = MAP_LOCATIONS.find((l) => l.id === locationId);
+    const parentId = currentLoc?.parentLocationId
+      || (locationId.startsWith('loc_main_') ? 'loc_main'
+        : (locationId === 'loc_annex_hallway' || locationId === 'loc_private_lab' ? 'loc_annex' : null));
+
+    if (parentId) {
+      // Inside a sub-location: Down goes to parent, Left/Right cycle sibling sub-locations
+      const parentLoc = MAP_LOCATIONS.find((l) => l.id === parentId);
+      if (parentLoc) {
+        downBtn.classList.remove('hidden');
+        downBtn.title = `${parentLoc.name}(으)로 돌아가기`;
+        downBtn.onclick = (e) => {
+          e.stopPropagation();
+          navigateTo(parentLoc);
+        };
+      }
+
+      const siblings = MAP_LOCATIONS.filter((l) => l.parentLocationId === parentId && isLocUnlocked(l));
+      const idx = siblings.findIndex((l) => l.id === locationId);
+      if (siblings.length > 1 && idx >= 0) {
+        const prevLoc = siblings[(idx - 1 + siblings.length) % siblings.length];
+        const nextLoc = siblings[(idx + 1) % siblings.length];
+        leftBtn.classList.remove('hidden');
+        leftBtn.title = `${prevLoc.name}(으)로 이동`;
+        leftBtn.onclick = (e) => {
+          e.stopPropagation();
+          navigateTo(prevLoc);
+        };
+        rightBtn.classList.remove('hidden');
+        rightBtn.title = `${nextLoc.name}(으)로 이동`;
+        rightBtn.onclick = (e) => {
+          e.stopPropagation();
+          navigateTo(nextLoc);
+        };
+      }
+      return;
+    }
+
+    // Top-level location: Left/Right cycle major zones; Up enters first unlocked sub-location if any
+    // 좌우 이동 순서는 지금 회차의 지도 세트(아카데미 / 마법도시 노바리스)를 따릅니다. (data/mapSets.js)
+    const activeMapSet = getActiveMapSet();
+    const MAJOR_ORDER = activeMapSet.navOrder || activeMapSet.minimap.zones.map((z) => z.id);
+    const unlockedMajors = MAJOR_ORDER
+      .map((id) => MAP_LOCATIONS.find((l) => l.id === id))
+      .filter((loc) => loc && isLocUnlocked(loc));
+
+    const curIdx = unlockedMajors.findIndex((l) => l.id === locationId || (locationId.startsWith('loc_nebula') && l.id === 'loc_nebula'));
+    if (unlockedMajors.length > 1 && curIdx >= 0) {
+      const prevLoc = unlockedMajors[(curIdx - 1 + unlockedMajors.length) % unlockedMajors.length];
+      const nextLoc = unlockedMajors[(curIdx + 1) % unlockedMajors.length];
+      leftBtn.classList.remove('hidden');
+      leftBtn.title = `${prevLoc.name}(으)로 이동`;
+      leftBtn.onclick = (e) => {
+        e.stopPropagation();
+        navigateTo(prevLoc);
+      };
+      rightBtn.classList.remove('hidden');
+      rightBtn.title = `${nextLoc.name}(으)로 이동`;
+      rightBtn.onclick = (e) => {
+        e.stopPropagation();
+        navigateTo(nextLoc);
+      };
+    }
+
+    const subLocs = MAP_LOCATIONS.filter((l) => l.parentLocationId === locationId && isLocUnlocked(l));
+    if (subLocs.length > 0) {
+      upBtn.classList.remove('hidden');
+      upBtn.title = `${subLocs[0].name}(으)로 들어가기`;
+      upBtn.onclick = (e) => {
+        e.stopPropagation();
+        navigateTo(subLocs[0]);
+      };
+    }
+  }
+
+  goToStoryNodeFromInvestigation(nodeId) {
+    if (!nodeId || !STORY_NODES[nodeId]) return;
+    this.alchemyBoard?.unmount();
+    state.setMode('story');
+    state.setCurrentNode(nodeId);
+    this.renderStoryNode(nodeId);
   }
 
   leaveInvestigation(scene) {
@@ -2936,10 +3725,34 @@ export class GameEngine {
   renderSceneIllustration(scene) {
     if (!this.sceneCanvas) return;
 
-    if (scene.bgImage) {
+    const DEFAULT_SCENE_BG_IMAGES = {
+      loc_main: 'assets/images/scenes/bg_main_gate.webp',
+      loc_library: 'assets/images/scenes/bg_library.webp',
+      loc_garden: 'assets/images/scenes/bg_garden.webp',
+      loc_lab: 'assets/images/scenes/bg_lab.webp',
+      loc_private_lab: 'assets/images/scenes/bg_lab.webp',
+      loc_nebula: 'assets/images/scenes/bg_nebula.webp',
+      loc_nebula_hall: 'assets/images/scenes/bg_nebula.webp',
+      loc_nebula_hall_ep2: 'assets/images/scenes/bg_nebula.webp',
+      loc_main_classroom: 'assets/images/scenes/bg_classroom.webp',
+      loc_main_hallway: 'assets/images/scenes/bg_hallway.webp',
+      loc_annex_hallway: 'assets/images/scenes/bg_hallway.webp',
+      loc_dormitory_hallway: 'assets/images/scenes/bg_hallway.webp',
+      loc_main_stairs: 'assets/images/scenes/bg_stairs.webp',
+      loc_dormitory_204: 'assets/images/scenes/bg_room_204.webp',
+      loc_dormitory: 'assets/images/scenes/bg_dorm_entrance.webp',
+      // 마법도시 노바리스
+      loc_market_bakery: 'assets/images/scenes/bg_market_bakery.webp',
+      loc_market_alley: 'assets/images/scenes/bg_market_alley.webp',
+      loc_market_shop: 'assets/images/scenes/bg_market_shop.webp',
+      loc_market_plaza: 'assets/images/scenes/bg_market_plaza.webp'
+    };
+
+    const resolvedBg = scene.bgImage || DEFAULT_SCENE_BG_IMAGES[scene.id];
+    if (resolvedBg) {
       this.sceneCanvas.innerHTML = `
         <div class="investigation-bg-wrapper">
-          <img src="${escapeHtml(scene.bgImage)}" alt="${escapeHtml(scene.title)}" class="investigation-bg-image" />
+          <img src="${escapeHtml(resolvedBg)}" alt="${escapeHtml(scene.title)}" class="investigation-bg-image" />
           <div class="investigation-bg-vignette"></div>
         </div>
       `;
@@ -3052,21 +3865,18 @@ export class GameEngine {
         if (hs.id === 'hotspot_1795188613657' || hs.characterName === '선배 1' || hs.characterName === '새 인물 1' || hs.title === '선배 1' || hs.title === '새 인물 1') {
           hs.characterName = '에밀리';
           hs.title = '에밀리';
-          if (!hs.image) hs.image = 'images/elena.png';
-          if (!hs.icon || hs.icon === '👤') hs.icon = 'images/elena_avatar.png';
+          if (!hs.image) hs.image = 'assets/images/portraits/portrait_emily.png';
+          if (!hs.icon || hs.icon === '👤') hs.icon = 'assets/images/portraits/portrait_emily.png';
         }
       }
 
-      let characterImage = hs.image;
-      if (!characterImage && hs.avatar && hs.avatar.includes('/')) characterImage = hs.avatar;
-      if (!characterImage && hs.icon && hs.icon.includes('/')) characterImage = hs.icon;
-      if (!characterImage && hs.type === 'character') {
-        const codexChar = (typeof CODEX_DATA !== 'undefined' ? CODEX_DATA : []).find(
-          (c) => c && (c.id === hs.characterId || c.id === hs.memoId || c.title === hs.characterName || c.title === hs.title)
-        );
-        if (codexChar?.image) characterImage = codexChar.image;
-        else if (codexChar?.icon && codexChar.icon.includes('/')) characterImage = codexChar.icon;
-      }
+      const characterImage = hs.type === 'character' ? this.resolveCharacterSprite(hs) : null;
+      // 여러 인물을 한 조사지점에 겹쳐 그리기: sprites 배열 또는 spriteCount(같은 스프라이트 반복)
+      const groupSprites = hs.type === 'character'
+        ? (Array.isArray(hs.sprites) && hs.sprites.length > 1
+          ? hs.sprites
+          : (Number(hs.spriteCount) > 1 ? Array(Number(hs.spriteCount)).fill(characterImage) : null))
+        : null;
 
       const spot = document.createElement('button');
       spot.type = 'button';
@@ -3090,8 +3900,10 @@ export class GameEngine {
 
       const hotspotMarker = hs.type === 'character'
         ? `
-          <span class="hotspot-character-art">
-            ${characterImage
+          <span class="hotspot-character-art ${groupSprites ? 'is-group' : ''}">
+            ${groupSprites
+              ? groupSprites.map((src, gi) => `<img class="hotspot-character-image hotspot-group-sprite" style="--gi:${gi}" src="${escapeHtml(src)}" alt="">`).join('')
+              : characterImage
               ? `<img class="hotspot-character-image" src="${escapeHtml(characterImage)}" alt="">`
               : `<svg class="hotspot-character-placeholder" viewBox="0 0 64 112" aria-hidden="true">
                   <circle cx="32" cy="15" r="9" fill="#FFFFFF" stroke="#111111" stroke-width="2.5"/>
@@ -3474,7 +4286,7 @@ export class GameEngine {
             <span class="reward-icon">${escapeHtml(itemGranted.icon || '🎁')}</span>
             <div class="reward-info">
               <strong>${escapeHtml(itemGranted.name)}</strong> 획득!
-              <span class="reward-sub">소지품에 추가되었습니다.</span>
+              <span class="reward-sub">주머니에 추가되었습니다.</span>
             </div>
           </div>
         `;
@@ -3528,13 +4340,152 @@ export class GameEngine {
     };
   }
 
+  resolveCharacterAssetKey(hs = {}) {
+    const raw = `${hs.characterId || ''} ${hs.characterName || ''} ${hs.title || ''} ${hs.id || ''}`.toLowerCase();
+    if (raw.includes('calix') || raw.includes('칼릭스')) return 'calix';
+    if (raw.includes('emily') || raw.includes('에밀리')) return 'emily';
+    if (raw.includes('julia') || raw.includes('줄리아')) return 'julia';
+    if (raw.includes('jun') || raw.includes('준') || raw.includes('선배')) return 'jun';
+    if (raw.includes('lyla') || raw.includes('라일라')) return 'lyla';
+    if (raw.includes('prama') || raw.includes('프라마') || raw.includes('프라미')) return 'prama';
+    return 'unknown';
+  }
+
+  resolveCharacterPortrait(hs = {}) {
+    const key = this.resolveCharacterAssetKey(hs);
+    if (key === 'unknown' && hs.image && hs.image.includes('portraits/')) return hs.image;
+    return `assets/images/portraits/portrait_${key}.png`;
+  }
+
+  resolveCharacterSprite(hs = {}) {
+    const key = this.resolveCharacterAssetKey(hs);
+    if (key === 'unknown' && hs.sprite && hs.sprite.includes('sprites/')) return hs.sprite;
+    return `assets/images/sprites/sprite_${key}.png`;
+  }
+
+  parseInlineDialogueSteps(rawText, hs, node, isStartNode) {
+    const npcName = hs?.characterName || node?.speaker || hs?.title || '상대';
+    const playerName = state.getPlayer()?.name?.split(' ')[0] || '레이든';
+    const steps = [];
+
+    if (isStartNode && hs?.monologue && String(hs.monologue).trim()) {
+      steps.push({
+        speaker: 'player',
+        label: playerName,
+        html: this.formatNovelText(String(hs.monologue).trim())
+      });
+    }
+
+    if (this.currentDialoguePromptText) {
+      steps.push({
+        speaker: 'player',
+        label: playerName,
+        html: this.formatNovelText(this.currentDialoguePromptText)
+      });
+    }
+
+    const rawLines = String(rawText || '')
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    const isQuoteLine = (str) => /^[“"‘'「『]/.test(str) || /[”"’'」』]$/.test(str);
+    const hasAnyQuotes = rawLines.some((l) => isQuoteLine(l));
+    const stripOuterQuotes = (str) => {
+      const m = str.match(/^([“"'])(.+?)([”"'])$/);
+      if (m) {
+        const inner = m[2].trim();
+        if (!/[“”"']/.test(inner)) return inner;
+      }
+      return str;
+    };
+
+    let nextSpeaker = 'npc';
+
+    rawLines.forEach((line, idx) => {
+      const playerPrefix = line.match(/^(?:\[(?:레이든|주인공|나)\]|(?:레이든|주인공|나)\s*[:：])\s*(.+)$/);
+      if (playerPrefix) {
+        steps.push({
+          speaker: 'player',
+          label: playerName,
+          html: this.formatNovelText(stripOuterQuotes(playerPrefix[1].trim()))
+        });
+        nextSpeaker = 'npc';
+        return;
+      }
+
+      const npcPrefix = line.match(/^(?:\[(?:상대|인물|NPC)\]|(?:상대|인물|NPC)\s*[:：])\s*(.+)$/i);
+      if (npcPrefix) {
+        steps.push({
+          speaker: 'npc',
+          label: npcName,
+          html: this.formatNovelText(stripOuterQuotes(npcPrefix[1].trim()))
+        });
+        nextSpeaker = 'player';
+        return;
+      }
+
+      // 이름 있는 화자: "아저씨 2: “…”" 처럼 이름 + 콜론 + 따옴표 대사
+      const namedPrefix = line.match(/^([가-힣A-Za-z0-9 ]{1,12}?)\s*[:：]\s*([“"‘「『].+)$/);
+      if (namedPrefix) {
+        steps.push({
+          speaker: 'npc',
+          label: namedPrefix[1].trim(),
+          html: this.formatNovelText(stripOuterQuotes(namedPrefix[2].trim()))
+        });
+        nextSpeaker = 'player';
+        return;
+      }
+
+      const parsedHtml = this.parseStoryParagraph(line, idx, `dlg_${this.currentDialogueNodeKey || 'start'}`);
+      if (!parsedHtml) return;
+      if (parsedHtml.trim().startsWith('<div ')) {
+        steps.push({
+          speaker: 'widget',
+          label: '알림',
+          html: parsedHtml
+        });
+        nextSpeaker = 'npc';
+        return;
+      }
+
+      if (isQuoteLine(line) || (!hasAnyQuotes && rawLines.length <= 2)) {
+        const speaker = nextSpeaker;
+        nextSpeaker = speaker === 'npc' ? 'player' : 'npc';
+        steps.push({
+          speaker,
+          label: speaker === 'player' ? playerName : npcName,
+          html: this.formatNovelText(stripOuterQuotes(line))
+        });
+        return;
+      }
+
+      steps.push({
+        speaker: 'narration',
+        label: `${playerName}의 생각`,
+        html: parsedHtml
+      });
+      nextSpeaker = 'npc';
+    });
+
+    if (steps.length === 0) {
+      steps.push({
+        speaker: 'npc',
+        label: npcName,
+        html: '...'
+      });
+    }
+
+    return steps;
+  }
+
   openCharacterDialogue(hs, isFirstEncounter = false) {
-    if (!this.dialogueModal) return;
+    if (!this.investigationView) return;
     if (hs.id === 'hotspot_1795188613657' || hs.characterName === '선배 1' || hs.characterName === '새 인물 1' || hs.title === '선배 1' || hs.title === '새 인물 1') {
       hs.characterName = '에밀리';
       hs.title = '에밀리';
-      if (!hs.image) hs.image = 'images/elena.png';
-      if (!hs.icon || hs.icon === '👤') hs.icon = 'images/elena_avatar.png';
+      if (!hs.image) hs.image = 'assets/images/portraits/portrait_emily.png';
+      if (!hs.icon || hs.icon === '👤') hs.icon = 'assets/images/portraits/portrait_emily.png';
     }
 
     this.currentDialogueHotspot = hs;
@@ -3547,114 +4498,166 @@ export class GameEngine {
     this.currentDialogueNodeKey = shouldRepeat ? hs.repeatStartNode : 'start';
     this.currentDialoguePromptText = '';
     this.dialogueHadInteraction = false;
+    this.isInCharacterDialogue = true;
+    this.dialogueOpenedAt = Date.now();
 
-    const charNameEl = document.getElementById('dialogue-char-name');
-    const charRoleEl = document.getElementById('dialogue-char-role');
-    const avatarEl = document.querySelector('.dialogue-avatar');
-    const badgeEl = document.getElementById('dialogue-char-badge');
-    const widgetEl = document.getElementById('dialogue-new-char-widget');
-    const monologueBox = document.getElementById('dialogue-monologue-box');
-    const monologueTextEl = document.getElementById('dialogue-monologue-text');
-
-    if (charNameEl) charNameEl.textContent = hs.characterName || hs.title || '인물';
-    if (charRoleEl) charRoleEl.textContent = hs.characterRole || '';
-    let avatarSrc = hs.avatar || (hs.icon && hs.icon.includes('/') ? hs.icon : (hs.image && hs.image.includes('/') ? hs.image : ''));
-    if (!avatarSrc) {
-      const codexChar = (typeof CODEX_DATA !== 'undefined' ? CODEX_DATA : []).find(
-        (c) => c && (c.id === hs.characterId || c.id === hs.memoId || c.title === hs.characterName || c.title === hs.title)
-      );
-      if (codexChar?.icon && codexChar.icon.includes('/')) avatarSrc = codexChar.icon;
-      else if (codexChar?.image && codexChar.image.includes('/')) avatarSrc = codexChar.image;
-    }
-    if (avatarEl) {
-      if (avatarSrc) {
-        avatarEl.innerHTML = `<img src="${escapeHtml(avatarSrc)}" alt="${escapeHtml(hs.characterName || '인물')}" class="dialogue-avatar-img">`;
-      } else {
-        avatarEl.textContent = hs.icon || '👤';
-      }
-    }
-
-    if (badgeEl) {
-      badgeEl.textContent = isFirstEncounter ? '✨ 새 인물 등록!' : '✔️ 도감 등록 인물';
-      badgeEl.style.display = 'inline-flex';
-    }
-
-    if (monologueBox && monologueTextEl) {
-      if (hs.monologue && String(hs.monologue).trim()) {
-        this.renderRichTextInto(monologueTextEl, String(hs.monologue).trim(), `char_mono_${hs.id || 'char'}`);
-        monologueBox.classList.remove('hidden');
-      } else {
-        monologueTextEl.innerHTML = '';
-        monologueBox.classList.add('hidden');
-      }
-    }
-
-    let unlockedSubHtml = '';
     const targetSubItemId = hs.grantsSubItemId || hs.unlockSubItemId || hs.subItemId;
     if (targetSubItemId) {
-      const unlockedSub = this.unlockSubItem(targetSubItemId);
-      if (unlockedSub) {
-        const s = unlockedSub.sub || unlockedSub;
-        const p = unlockedSub.parent;
-        const parentTitle = p?.title || '';
-        unlockedSubHtml = `
-          <div class="story-game-widget widget-subitem ${unlockedSub.isNew ? 'is-new-anim' : ''}" style="margin: 0 0 12px 0;">
-            <div class="widget-header">
-              <span class="widget-badge" style="background:#1E293B; color:#E2E8F0; border:1px solid rgba(226, 232, 240, 0.4);">⬜ 새로운 정보</span>
-              <span class="widget-status">${unlockedSub.isNew ? '✨ 새로 등록됨' : '✔️ 수첩에 등록됨'}</span>
-            </div>
-            <div class="widget-body">
-              <div class="widget-icon" style="background:#F8FAFC; color:#0F172A; border-radius:8px; width:44px; height:44px; display:grid; place-items:center; font-size:20px; font-weight:800; border:2px solid #CBD5E1; box-shadow:0 2px 8px rgba(0,0,0,0.15);">⬜</div>
-              <div class="widget-details">
-                <div class="widget-name" style="display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;">
-                  <strong style="color:var(--text-main); font-size:15px;">${escapeHtml(s.label || '새로운 정보')}</strong>
-                  ${parentTitle ? `<span style="font-size:12px; font-weight:500; color:#94A3B8;">${escapeHtml(parentTitle)}</span>` : ''}
-                </div>
-                <p class="widget-desc" style="margin:4px 0 0 0; font-size:13px; line-height:1.5; color:var(--text-muted);">${escapeHtml(s.desc || `${s.label}에 대한 세부 정보입니다.`)}</p>
-              </div>
-            </div>
-          </div>
-        `;
-      }
+      this.unlockSubItem(targetSubItemId);
     }
 
-    if (widgetEl) {
-      const charCodex = CODEX_DATA.find((c) => c.id === hs.characterId || c.title === hs.characterName);
-      const charDesc = hs.characterDesc || hs.desc || charCodex?.summary || charCodex?.description || '인물 도감에 정보가 등록되었습니다.';
-      widgetEl.innerHTML = `
-        <div class="story-game-widget widget-character ${isFirstEncounter ? 'is-new-anim' : ''}" style="margin: 0 0 12px 0;">
-          <div class="widget-header">
-            <span class="widget-badge" style="background:#1E293B; color:#60A5FA; border:1px solid rgba(96, 165, 250, 0.4);">👤 인물 등록</span>
-            <span class="widget-status">${isFirstEncounter ? '✨ 새 인물 등록!' : '✔️ 도감 등록됨'}</span>
-          </div>
-          <div class="widget-body">
-            <div class="widget-icon" style="background:rgba(30, 41, 59, 0.85); color:#60A5FA; border-radius:50%; width:44px; height:44px; display:grid; place-items:center; font-size:22px; border:2px solid #60A5FA; overflow:hidden;">
-              ${avatarSrc ? `<img src="${escapeHtml(avatarSrc)}" style="width:100%; height:100%; object-fit:contain; border-radius:50%;">` : escapeHtml(hs.icon || '👤')}
-            </div>
-            <div class="widget-details">
-              <strong class="widget-name">${escapeHtml(hs.characterName || '인물')}</strong>
-              <p class="widget-desc">${escapeHtml(hs.characterRole ? `${hs.characterRole} · ` : '')}${escapeHtml(charDesc)}</p>
-            </div>
-          </div>
-        </div>
-        ${unlockedSubHtml}
-      `;
+    if (isFirstEncounter) {
+      this.showToast(`✨ 새 인물 등록: ${hs.characterName || hs.title || '인물'}`, 'success', '👤');
     }
 
-    this.dialogueModal.classList.remove('hidden');
-    this.renderDialogueStep();
+    const portraitLayer = document.getElementById('investigation-portrait-layer');
+    const portraitImg = document.getElementById('investigation-portrait-img');
+    const closeBtn = document.getElementById('investigation-dialogue-close');
 
-    const closeBtn = document.getElementById('dialogue-close-btn');
+    if (portraitImg) {
+      portraitImg.src = this.resolveCharacterPortrait(hs);
+      portraitImg.alt = hs.characterName || hs.title || '인물';
+      portraitImg.classList.remove('is-dimmed');
+    }
+    if (portraitLayer) {
+      portraitLayer.classList.remove('hidden');
+      portraitLayer.setAttribute('aria-hidden', 'false');
+    }
     if (closeBtn) {
-      closeBtn.onclick = () => {
+      closeBtn.classList.remove('hidden');
+      closeBtn.onclick = (e) => {
+        e.stopPropagation();
         this.finishCharacterDialogue(this.dialogueHadInteraction);
       };
     }
-    this.dialogueModal.onclick = (e) => {
-      if (e.target === this.dialogueModal) {
-        this.finishCharacterDialogue(this.dialogueHadInteraction);
+
+    this.investigationView.classList.add('is-in-dialogue');
+
+    if (!this.investigationView.dataset.inlineDlgTapBound) {
+      this.investigationView.dataset.inlineDlgTapBound = 'true';
+      this.investigationView.addEventListener('click', (e) => {
+        if (!this.isInCharacterDialogue) return;
+        if (Date.now() - (this.dialogueOpenedAt || 0) < 80) return;
+        if (e.target.closest('button, a, input, select, textarea, .dialogue-option-btn, .story-game-widget, #investigation-dialogue-close, #pocket-handle, #pocket-wheel-container, .top-viewer-bar, .investigation-minimap-bar')) {
+          return;
+        }
+        this.advanceInlineDialogue();
+      });
+    }
+
+    this.renderDialogueStep();
+  }
+
+  advanceInlineDialogue() {
+    if (!this.isInCharacterDialogue) return;
+    const steps = this.inlineDialogueSteps || [];
+    if (this.inlineDialogueStepIndex < steps.length - 1) {
+      this.playAudio('click');
+      this.inlineDialogueStepIndex += 1;
+      this.showInlineDialogueStep();
+      return;
+    }
+
+    const node = this.currentDialogueTree?.[this.currentDialogueNodeKey];
+    const hasOptions = Boolean(node?.options && node.options.length > 0);
+    if (!hasOptions) {
+      this.playAudio('click');
+      this.finishCharacterDialogue(true);
+    }
+  }
+
+  showInlineDialogueStep() {
+    const steps = this.inlineDialogueSteps || [];
+    const step = steps[this.inlineDialogueStepIndex] || steps[0];
+    if (!step) return;
+
+    const badgeEl = document.getElementById('investigation-box-badge');
+    const textEl = document.getElementById('investigation-box-text');
+    const portraitImg = document.getElementById('investigation-portrait-img');
+    const optionsContainer = document.getElementById('investigation-dialogue-options');
+
+    if (badgeEl) {
+      badgeEl.textContent = step.label;
+    }
+    if (textEl) {
+      textEl.innerHTML = step.html;
+      this.initNovelTypewriters?.(textEl);
+      this.bindInlineStoryWidgets?.(textEl);
+      textEl.scrollTop = 0;
+    }
+    if (portraitImg) {
+      const isPlayerSpeaking = step.speaker === 'player' || step.speaker === 'narration';
+      portraitImg.classList.toggle('is-dimmed', isPlayerSpeaking);
+    }
+
+    if (optionsContainer) {
+      const isLastStep = this.inlineDialogueStepIndex >= steps.length - 1;
+      optionsContainer.innerHTML = '';
+      if (isLastStep) {
+        const node = this.currentDialogueTree?.[this.currentDialogueNodeKey];
+        (node?.options || []).forEach((opt) => {
+          const evaluation = this.evaluateCondition(opt.condition);
+          if (!evaluation.met && opt.condition && opt.condition.hasItem) return;
+
+          const statReqText = this.getConditionStatText(opt.condition) || opt.requirementText || '';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `dialogue-option-btn ${evaluation.met ? '' : 'is-locked'}`;
+          if (!evaluation.met) btn.disabled = true;
+
+          const formattedStatReq = statReqText.startsWith('[') && statReqText.endsWith(']') ? statReqText.slice(1, -1) : statReqText;
+          const reqBadgeHtml = statReqText
+            ? `<span class="opt-stat-badge ${evaluation.met ? 'req-met' : 'req-unmet'}">[${escapeHtml(formattedStatReq)}]</span>`
+            : '';
+          const lockHintHtml = (!evaluation.met && evaluation.reason)
+            ? `<span class="opt-lock-hint">(${escapeHtml(evaluation.reason)})</span>`
+            : '';
+          const puzzleBadgeHtml = opt.puzzleId
+            ? `<span class="opt-puzzle-badge">🧩 퍼즐</span>`
+            : (opt.memoryGameId ? `<span class="opt-puzzle-badge">🃏 카드 대결</span>` : '');
+
+          btn.innerHTML = `
+            <span class="opt-bullet">${opt.puzzleId ? '🧩' : (opt.memoryGameId ? '🃏' : (evaluation.met ? '💬' : '🔒'))}</span>
+            <span class="opt-text">${escapeHtml(opt.text)}</span>
+            ${puzzleBadgeHtml}
+            ${reqBadgeHtml}
+            ${lockHintHtml}
+          `;
+
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.playAudio('click');
+            if (opt.unlockCardTab && state.setHasCardTab(true)) {
+              this.playAudio('codexUnlock');
+              this.showToast('🃏 주머니에 [카드] 탭이 열렸습니다! 약초 카드 도감과 짝 맞추기 게임을 즐길 수 있습니다.', 'success', '🃏');
+            }
+            if (opt.puzzleId) {
+              this.openSlidingPuzzle(opt);
+              return;
+            }
+            if (opt.memoryGameId) {
+              this.openMemoryCardMatch(opt);
+              return;
+            }
+            if (opt.goToStoryNode && STORY_NODES[opt.goToStoryNode]) {
+              this.finishCharacterDialogue(true);
+              this.goToStoryNodeFromInvestigation(opt.goToStoryNode);
+              return;
+            }
+            if (opt.nextNode === 'exit') {
+              this.finishCharacterDialogue(true);
+            } else {
+              this.dialogueHadInteraction = true;
+              this.currentDialoguePromptText = opt.nextNode === 'start' ? '' : (opt.text || '');
+              this.currentDialogueNodeKey = opt.nextNode;
+              this.renderDialogueStep();
+            }
+          });
+
+          optionsContainer.appendChild(btn);
+        });
       }
-    };
+    }
   }
 
   renderMessengerDialogueInto(container, rawText, contextId = 'dlg') {
@@ -3927,22 +4930,8 @@ export class GameEngine {
       return;
     }
 
-    // On follow-up question nodes, collapse character registration & initial monologue to maximize messenger height
     const hs = this.currentDialogueHotspot;
     const isStartNode = this.currentDialogueNodeKey === 'start' || this.currentDialogueNodeKey === hs?.repeatStartNode;
-    const widgetEl = document.getElementById('dialogue-new-char-widget');
-    const monologueBox = document.getElementById('dialogue-monologue-box');
-    if (widgetEl) {
-      widgetEl.style.display = isStartNode ? '' : 'none';
-    }
-    if (monologueBox) {
-      const hasMono = Boolean(hs?.monologue && String(hs.monologue).trim());
-      if (isStartNode && hasMono) {
-        monologueBox.classList.remove('hidden');
-      } else {
-        monologueBox.classList.add('hidden');
-      }
-    }
 
     if (node.unlockCardTab) {
       if (state.setHasCardTab(true)) {
@@ -3966,81 +4955,9 @@ export class GameEngine {
       }
     }
 
-    const textEl = document.getElementById('dialogue-speech-text');
-    const optionsContainer = document.getElementById('dialogue-options-list');
-
-    if (textEl) {
-      this.renderMessengerDialogueInto(textEl, node.text || '', `dlg_${this.currentDialogueNodeKey}`);
-    }
-
-    if (optionsContainer) {
-      optionsContainer.innerHTML = '';
-
-      (node.options || []).forEach((opt) => {
-        const evaluation = this.evaluateCondition(opt.condition);
-        if (!evaluation.met && opt.condition && opt.condition.hasItem) {
-          return;
-        }
-
-        const statReqText = this.getConditionStatText(opt.condition) || opt.requirementText || '';
-
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `dialogue-option-btn ${evaluation.met ? '' : 'is-locked'}`;
-        if (!evaluation.met) {
-          btn.disabled = true;
-        }
-
-        const formattedStatReq = statReqText.startsWith('[') && statReqText.endsWith(']') ? statReqText.slice(1, -1) : statReqText;
-        const reqBadgeHtml = statReqText
-          ? `<span class="opt-stat-badge ${evaluation.met ? 'req-met' : 'req-unmet'}">[${escapeHtml(formattedStatReq)}]</span>`
-          : '';
-
-        const lockHintHtml = (!evaluation.met && evaluation.reason)
-          ? `<span class="opt-lock-hint">(${escapeHtml(evaluation.reason)})</span>`
-          : '';
-
-        const puzzleBadgeHtml = opt.puzzleId
-          ? `<span class="opt-puzzle-badge">🧩 퍼즐</span>`
-          : (opt.memoryGameId ? `<span class="opt-puzzle-badge">🃏 카드 대결</span>` : '');
-
-        btn.innerHTML = `
-          <span class="opt-bullet">${opt.puzzleId ? '🧩' : (opt.memoryGameId ? '🃏' : (evaluation.met ? '💬' : '🔒'))}</span>
-          <span class="opt-text">${escapeHtml(opt.text)}</span>
-          ${puzzleBadgeHtml}
-          ${reqBadgeHtml}
-          ${lockHintHtml}
-        `;
-
-        btn.addEventListener('click', () => {
-          this.playAudio('click');
-          if (opt.unlockCardTab) {
-            if (state.setHasCardTab(true)) {
-              this.playAudio('codexUnlock');
-              this.showToast('🃏 주머니에 [카드] 탭이 열렸습니다! 약초 카드 도감과 짝 맞추기 게임을 즐길 수 있습니다.', 'success', '🃏');
-            }
-          }
-          if (opt.puzzleId) {
-            this.openSlidingPuzzle(opt);
-            return;
-          }
-          if (opt.memoryGameId) {
-            this.openMemoryCardMatch(opt);
-            return;
-          }
-          if (opt.nextNode === 'exit') {
-            this.finishCharacterDialogue(true);
-          } else {
-            this.dialogueHadInteraction = true;
-            this.currentDialoguePromptText = opt.nextNode === 'start' ? '' : (opt.text || '');
-            this.currentDialogueNodeKey = opt.nextNode;
-            this.renderDialogueStep();
-          }
-        });
-
-        optionsContainer.appendChild(btn);
-      });
-    }
+    this.inlineDialogueSteps = this.parseInlineDialogueSteps(node.text || '', hs, node, isStartNode);
+    this.inlineDialogueStepIndex = 0;
+    this.showInlineDialogueStep();
   }
 
   openSlidingPuzzle(opt) {
@@ -4181,9 +5098,40 @@ export class GameEngine {
       this.messengerRevealTimers.forEach((t) => clearTimeout(t));
       this.messengerRevealTimers = [];
     }
-    if (this.dialogueModal) {
-      this.dialogueModal.classList.add('hidden');
+    this.isInCharacterDialogue = false;
+    this.inlineDialogueSteps = [];
+    this.inlineDialogueStepIndex = 0;
+
+    if (this.investigationView) {
+      this.investigationView.classList.remove('is-in-dialogue');
     }
+
+    const portraitLayer = document.getElementById('investigation-portrait-layer');
+    const portraitImg = document.getElementById('investigation-portrait-img');
+    const optionsContainer = document.getElementById('investigation-dialogue-options');
+    const closeBtn = document.getElementById('investigation-dialogue-close');
+    const badgeEl = document.getElementById('investigation-box-badge');
+    const textEl = document.getElementById('investigation-box-text');
+
+    if (portraitLayer) {
+      portraitLayer.classList.add('hidden');
+      portraitLayer.setAttribute('aria-hidden', 'true');
+    }
+    if (portraitImg) {
+      portraitImg.classList.remove('is-dimmed');
+    }
+    if (optionsContainer) {
+      optionsContainer.innerHTML = '';
+    }
+    if (closeBtn) {
+      closeBtn.classList.add('hidden');
+    }
+
+    const scene = this.currentLocationId ? INVESTIGATION_SCENES[this.currentLocationId] : null;
+    const locInfo = this.currentLocationId ? MAP_LOCATIONS.find((l) => l.id === this.currentLocationId) : null;
+    if (badgeEl) badgeEl.textContent = '현장 설명';
+    if (textEl) textEl.textContent = scene?.subtitle || locInfo?.description || '조사 지점을 눌러 단서를 수첩에 기록하세요.';
+
     this.currentDialogueHotspot = null;
     this.currentDialogueTree = null;
     this.currentDialogueNodeKey = null;

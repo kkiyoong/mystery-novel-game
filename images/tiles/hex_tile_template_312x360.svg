@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="312" height="360" viewBox="0 0 312 360">
+  <!-- Safe building/object zone guide -->
+  <rect x="12" y="10" width="288" height="296" fill="none" stroke="#3B82F6" stroke-width="1" stroke-dasharray="4 4" opacity="0.45" />
+
+  <!-- 48px Stone Plinth Side Faces -->
+  <polygon points="12,244.5 156,306 156,354 12,292.5" fill="#C9B79C" stroke="#5C432C" stroke-width="1.5" stroke-linejoin="round" />
+  <polygon points="156,306 300,244.5 300,292.5 156,354" fill="#AE997C" stroke="#5C432C" stroke-width="1.5" stroke-linejoin="round" />
+
+  <!-- Pointy-Top Hex Top Surface (width 288px, ISO_Y 0.74) -->
+  <polygon points="156,60 300,121.5 300,244.5 156,306 12,244.5 12,121.5" fill="#E8DCC8" stroke="#5C432C" stroke-width="2" stroke-linejoin="round" />
+
+  <!-- Center & alignment guides -->
+  <line x1="156" y1="60" x2="156" y2="354" stroke="#8F7960" stroke-width="1" stroke-dasharray="3 3" opacity="0.6" />
+  <line x1="12" y1="183" x2="300" y2="183" stroke="#8F7960" stroke-width="1" stroke-dasharray="3 3" opacity="0.6" />
+  <circle cx="156" cy="354" r="3" fill="#EF4444" />
+</svg>
