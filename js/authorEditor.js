@@ -1,14 +1,14 @@
-import { state } from './state.js?v=20261212_prologue';
-import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_scroll2';
-import { INVESTIGATION_SCENES, MAP_LOCATIONS } from './data/mapData.js?v=20261212_fix';
+import { state } from './state.js?v=20261212_portal';
+import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_portal';
+import { INVESTIGATION_SCENES, MAP_LOCATIONS } from './data/mapData.js?v=20261212_senior';
 import {
   CODEX_CATEGORIES,
   CODEX_DATA,
   CLUE_RECIPES,
   INVENTORY_ITEMS
-} from './data/codexData.js?v=20261212_bag';
-import { MAP_TILES } from './isometricMap.js?v=20261212_fix';
-import { EPISODE_DATA } from './data/mapData.js?v=20261212_fix';
+} from './data/codexData.js?v=20261212_novaris';
+import { MAP_TILES } from './isometricMap.js?v=20261212_letter';
+import { EPISODE_DATA } from './data/mapData.js?v=20261212_senior';
 import {
   syncLiveToEpisode,
   loadEpisodeToLive,
@@ -18,7 +18,7 @@ import {
   initEpisodeStore
 } from './data/episodeStore.js?v=20261212_0332';
 
-export const CODE_BUILD_ID = '20261212_0620';
+export const CODE_BUILD_ID = '20261212_0950';
 const STORAGE_KEY = 'mystery_novel_author_data_v1';
 const STAT_FIELDS = [
   { id: 'magic', label: '마법' },
@@ -3431,6 +3431,18 @@ export class AuthorEditor {
       }
       return false;
     }
+    // 상단바 퀘스트 이름: 회차 기본값 / 장면별 덮어쓰기 (비우면 회차 기본값)
+    if (name === 'episodeQuest' || name === 'storyQuest') {
+      const node = STORY_NODES[targetNodeId];
+      if (!node) return false;
+      const v = String(value || '').trim();
+      if (name === 'episodeQuest') {
+        const episode = STORY_EPISODES[node.episodeId];
+        if (episode) { if (v) episode.quest = v; else delete episode.quest; }
+      } else if (v) node.quest = v;
+      else delete node.quest;
+      return false;
+    }
     if (name === 'episodeTitle' || name === 'storyNodeTitle' || name === 'storyChapter' ||
         name === 'storyLocationName' || name === 'storySummary' || name === 'storyParagraphs' || name === 'storyIsHubNode') {
       const node = STORY_NODES[targetNodeId];
@@ -3780,6 +3792,13 @@ export class AuthorEditor {
       const scene = INVESTIGATION_SCENES[sceneId];
       if (!scene) return false;
       const key = name.split(':')[1];
+      if (key === 'spriteScale') {
+        const pctValue = Number(value);
+        if (Number.isFinite(pctValue) && pctValue > 0 && pctValue !== 100) scene.spriteScale = pctValue / 100;
+        else delete scene.spriteScale;
+        this.engine?.refreshInvestigationScene?.();
+        return false;
+      }
       scene[key] = value;
       return false;
     }
@@ -4000,6 +4019,10 @@ export class AuthorEditor {
       } else if (key === 'requiresItem') {
         if (value) hotspot.requiresItem = value;
         else delete hotspot.requiresItem;
+      } else if (key === 'spriteScale') {
+        const pctValue = Number(value);
+        if (Number.isFinite(pctValue) && pctValue > 0 && pctValue !== 100) hotspot.spriteScale = pctValue / 100;
+        else delete hotspot.spriteScale;
       } else if (key === 'x' || key === 'y') {
         const coordinate = Number(value);
         if (Number.isFinite(coordinate)) hotspot.coords[key] = coordinate;
@@ -4541,6 +4564,8 @@ export class AuthorEditor {
             ${field('회차 제목', 'episodeTitle', episode.title || '')}
             ${field('장면 제목', 'storyNodeTitle', node.title || '')}
             ${field('장·절 제목', 'storyChapter', node.chapter || '')}
+            ${field('상단바 퀘스트 (회차 기본값)', 'episodeQuest', episode.quest || '', 'text', { attributes: 'placeholder="예: 입학 준비"' })}
+            ${field('상단바 퀘스트 (이 장면만 · 비우면 회차 기본값)', 'storyQuest', node.quest || '', 'text', { attributes: 'placeholder="예: 무슨 일이 있나 보기"' })}
             ${field('현위치 장소명 (홈/탐사 허브 요약용)', 'storyLocationName', node.locationName || '', 'text', { attributes: 'list="author-story-location-datalist" placeholder="예: 시계탑 도서관, 온실"' })}
             ${field('이 장면에 도달하면 회차 완료 처리', 'storyCompletesEpisode', Boolean(node.completesEpisode), 'checkbox')}
             <div>
@@ -5907,6 +5932,7 @@ export class AuthorEditor {
               ${field('인물 이름', 'hotspot:characterName', charName, 'text', { attributes: `data-hotspot-index="${index}" placeholder="예: 사서 엘레나"` })}
               ${field('인물 직책 / 신분', 'hotspot:characterRole', charRole, 'text', { attributes: `data-hotspot-index="${index}" placeholder="예: 중앙 서고 관리 사서"` })}
               ${field('인물 초상화 이미지 URL (선택)', 'hotspot:image', charImage, 'url', { attributes: `data-hotspot-index="${index}" placeholder="images/elena.png"` })}
+              ${field('스프라이트 크기 (%, 장소 크기에 곱해짐)', 'hotspot:spriteScale', Math.round((Number(hotspot.spriteScale) || 1) * 100), 'number', { attributes: `data-hotspot-index="${index}" min="20" max="300" step="5"` })}
             </div>
             <label style="display: flex; align-items: center; gap: 7px; margin-top: 10px; font-size: 12px; color: #e2e8f0; font-weight: 700; cursor: pointer; background: rgba(15, 23, 42, 0.6); padding: 7px 10px; border-radius: 6px; border: 1.5px solid rgba(96, 165, 250, 0.35);">
               <input type="checkbox" data-author-field="hotspot:hideAfterDialogue" data-hotspot-index="${index}" ${hotspot.hideAfterDialogue === true ? 'checked' : ''} style="cursor: pointer; width: 16px; height: 16px;" />
@@ -6711,6 +6737,7 @@ export class AuthorEditor {
             ${type === 'character' ? field('인물 이름', `hotspot:characterName`, hotspot.characterName || hotspot.title || '', 'text', { attributes: `data-hotspot-index="${index}"` }) : ''}
             ${type === 'character' ? field('인물 역할', `hotspot:characterRole`, hotspot.characterRole || '', 'text', { attributes: `data-hotspot-index="${index}"` }) : ''}
             ${type === 'character' ? field('인물 그림 URL (선택)', `hotspot:image`, hotspot.image || '', 'url', { attributes: `data-hotspot-index="${index}" placeholder="https://..."` }) : ''}
+            ${type === 'character' ? field('스프라이트 크기 (%, 장소 크기에 곱해짐)', `hotspot:spriteScale`, Math.round((Number(hotspot.spriteScale) || 1) * 100), 'number', { attributes: `data-hotspot-index="${index}" min="20" max="300" step="5"` }) : ''}
             ${type === 'character' ? `
               <div style="grid-column: 1 / -1;">
                 <label style="display: flex; align-items: center; gap: 7px; font-size: 12px; color: #e2e8f0; font-weight: 700; cursor: pointer; background: rgba(15, 23, 42, 0.6); padding: 6px 10px; border-radius: 6px; border: 1.5px solid rgba(96, 165, 250, 0.35);">
@@ -6883,6 +6910,7 @@ export class AuthorEditor {
           ${field('장면 제목', 'scene:title', scene.title || '')}
           ${field('안내 문구', 'scene:subtitle', scene.subtitle || '')}
           ${field('배경 이미지 경로 (비워두면 선화 스케치)', 'scene:bgImage', scene.bgImage || '', 'text', { placeholder: 'assets/images/scenes/library_bg.jpg' })}
+          ${field('이 장소의 인물 크기 (%)', 'scene:spriteScale', Math.round((Number(scene.spriteScale) || 1) * 100), 'number', { attributes: 'min="20" max="300" step="5"' })}
           ${selectField('배경 기본 스케치', 'scene:layout', scene.layout || 'library', [
             { value: 'library', label: '도서관' },
             { value: 'clocktower', label: '시계탑' },

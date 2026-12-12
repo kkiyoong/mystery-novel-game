@@ -2,7 +2,7 @@
  * Centralized Game State Manager with localStorage Persistence
  */
 
-import { FEATURE_LOCKS, FEATURE_ALIASES } from './data/featureLocks.js?v=20261212_prologue';
+import { FEATURE_LOCKS, FEATURE_ALIASES } from './data/featureLocks.js?v=20261212_portal';
 
 const STORAGE_KEY = 'mystery_novel_game_state_v1';
 
@@ -40,6 +40,8 @@ const DEFAULT_STATE = {
   },
   // 새 게임은 빈 주머니로 시작합니다. (예전 시작 아이템: 손전등 item_inquisitor_badge)
   inventory: [],
+  // 주머니의 돈 (단위는 골드 하나)
+  money: { gold: 0 },
   unlockedCodex: {},
   unlockedTileRecords: {},
   discoveredLocations: ['loc_main'],
@@ -235,9 +237,23 @@ class GameState {
     return this.data.currentEpisodeId || 'ep1';
   }
 
-  setCurrentEpisodeId(episodeId) {
+  setCurrentEpisodeId(episodeId, { fresh = false } = {}) {
     if (!episodeId) return;
+    // 회차를 처음부터 시작하면 그 회차의 안내(튜토리얼)를 다시 보여준다.
+    const REPLAY_TUTORIALS = { prologue2: ['tutorial_map_done', 'tutorial_memo_done'], ep_portal: ['tutorial_stats_done'] };
+    if ((fresh || this.data.currentEpisodeId !== episodeId) && REPLAY_TUTORIALS[episodeId]) {
+      this.data.flags ||= {};
+      REPLAY_TUTORIALS[episodeId].forEach((f) => { delete this.data.flags[f]; });
+    }
     this.data.currentEpisodeId = episodeId;
+    // 입학 추천장은 프롤로그·입학 준비 회차에서만 주머니에 남는다.
+    if (!['prologue', 'prologue2'].includes(episodeId) && Array.isArray(this.data.inventory)) {
+      const before = this.data.inventory.length;
+      this.data.inventory = this.data.inventory.filter(i => i.id !== 'item_admission_letter');
+      if (this.data.inventory.length !== before) this.emit('inventoryChanged', this.data.inventory);
+    }
+    const letter = (this.data.inventory || []).find(i => i.id === 'item_admission_letter');
+    if (letter) letter.desc = '노인이 쥐여 준 두루마리. 노바리스 아카데미의 입학 추천장이다.';
     this.save();
     this.emit('episodeChanged', episodeId);
   }
@@ -498,6 +514,21 @@ class GameState {
 
   getItem(itemId) {
     return this.data.inventory.find(item => item.id === itemId) || null;
+  }
+
+  getMoney() {
+    const m = this.data.money && typeof this.data.money === 'object' ? this.data.money : {};
+    this.data.money = { gold: Number(m.gold) || 0 };
+    return this.data.money;
+  }
+
+  /** delta 예: { gold: 75 } / { gold: -5 } */
+  addMoney(delta = {}) {
+    const money = this.getMoney();
+    money.gold = Math.max(0, money.gold + (Number(delta.gold) || 0));
+    this.save?.();
+    this.emit('moneyChanged', money);
+    return money;
   }
 
   addItem(item) {

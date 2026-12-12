@@ -2,20 +2,21 @@
  * Main Application Controller
  */
 
-import { state, NEW_GAME_NODE_ID } from './state.js?v=20261212_prologue';
-import { GameEngine } from './engine.js?v=20261212_fix';
-import { RotaryWheel } from './wheel.js?v=20261212_prologue';
+import { state, NEW_GAME_NODE_ID } from './state.js?v=20261212_portal';
+import { GameEngine } from './engine.js?v=20261212_portal2';
+import { RotaryWheel } from './wheel.js?v=20261212_portal';
 import { HexBoard } from './hexBoard.js?v=20261121_1900';
 import { MemoBoard } from './memoBoard.js?v=20261212_0245';
-import { IsometricMap, MAP_TILES } from './isometricMap.js?v=20261212_fix';
-import { CODEX_CATEGORIES, CODEX_DATA, CLUE_RECIPES } from './data/codexData.js?v=20261212_bag';
-import { MAP_LOCATIONS, INVESTIGATION_SCENES } from './data/mapData.js?v=20261212_fix';
-import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_scroll2';
-import { AuthorEditor, applySavedAuthorData } from './authorEditor.js?v=20261212_fix';
+import { IsometricMap, MAP_TILES } from './isometricMap.js?v=20261212_letter';
+import { CODEX_CATEGORIES, CODEX_DATA, CLUE_RECIPES } from './data/codexData.js?v=20261212_novaris';
+import { MAP_LOCATIONS, INVESTIGATION_SCENES } from './data/mapData.js?v=20261212_senior';
+import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_portal';
+import { onMapPanelOpened, onStatsPanelOpened } from './investigationTutorial.js?v=20261212_portal';
+import { AuthorEditor, applySavedAuthorData } from './authorEditor.js?v=20261212_scale';
 import { initEpisodeStore, loadEpisodeToLive } from './data/episodeStore.js?v=20261212_0332';
 import { SlidingBlockPuzzle, PUZZLE_DEFINITIONS } from './slidingPuzzle.js?v=20261121_1900';
 import { HerbCardPanel, MemoryCardMatchModal } from './memoryCardGame.js?v=20261121_1900';
-import { HomeBgm } from './bgm.js?v=20261212_bgm2';
+import { HomeBgm } from './bgm.js?v=20261212_bgm3';
 
 const AUTHOR_DATA_LOAD_RESULT = applySavedAuthorData();
 // 저장된 진행 회차에 맞는 지도 / 조사 / 인물 데이터를 불러옵니다.
@@ -99,6 +100,7 @@ class App {
     }, 'wheel');
 
     this.engine.onOpenMap = (targetLocationId = null) => {
+      if (this.blockMapIfLocked()) return;
       this.openPocketModal('map');
       if (targetLocationId && this.isometricMap) {
         const tile = this.isometricMap.tilesByKey
@@ -443,6 +445,16 @@ class App {
   // --- Home Screen View & Navigation ---
 
   initHomeView() {
+    // 홈 화면이 보이는 동안 body에 home-active를 붙여 상단바를 접습니다 (css/homeIntro.css).
+    const homeViewEl = document.getElementById('home-view');
+    if (homeViewEl) {
+      const syncHomeActive = () => {
+        document.body.classList.toggle('home-active', !homeViewEl.classList.contains('hidden'));
+      };
+      new MutationObserver(syncHomeActive).observe(homeViewEl, { attributes: true, attributeFilter: ['class'] });
+      syncHomeActive();
+    }
+
     const continueBtn = document.getElementById('btn-home-continue');
     const newGameBtn = document.getElementById('btn-home-new-game');
     const settingsBtn = document.getElementById('btn-home-settings');
@@ -483,18 +495,20 @@ class App {
     // 플레이 가능한 회차 버튼 (지금은 제1화 '수상한 약초학 수업' 시작 장면으로 이동)
     const episodeBtn = document.getElementById('btn-home-episode');
     const episodeTitleEl = document.getElementById('home-episode-title');
-    const homeEpisodeId = 'ep1';
+    const homeEpisodeId = 'prologue2'; // 홈 회차 버튼: '입학 준비'로 이동
     if (episodeTitleEl && STORY_EPISODES[homeEpisodeId]?.title) {
       episodeTitleEl.textContent = STORY_EPISODES[homeEpisodeId].title;
     }
     if (episodeBtn) {
       episodeBtn.addEventListener('click', () => {
-        this.resumeGame(STORY_EPISODES[homeEpisodeId]?.startNode || 'ep1_pocket_intro');
+        if (STORY_EPISODES[homeEpisodeId]) this.startEpisode(homeEpisodeId);
+        else this.resumeGame('ep1_pocket_intro');
       });
     }
 
     if (settingsBtn) {
-      settingsBtn.addEventListener('click', () => {
+      settingsBtn.addEventListener('click', (e) => {
+        e.stopPropagation(); // 바깥 클릭으로 보고 팝업을 바로 닫지 않도록
         const toggle = document.getElementById('btn-reader-settings-toggle');
         if (toggle) toggle.click();
       });
@@ -897,7 +911,7 @@ class App {
       return;
     }
     // 아이템 · 단서 · 스탯 · 완료 목록은 state 하나로 유지되므로 회차를 바꿔도 초기화되지 않습니다.
-    state.setCurrentEpisodeId(episodeId);
+    state.setCurrentEpisodeId(episodeId, { fresh: true });
     loadEpisodeToLive(episodeId);
     this.resumeGame(startNode);
   }
@@ -1329,9 +1343,18 @@ class App {
     }
   }
 
+  /** 회차에 mapLockedMessage 가 있으면 지도를 열지 않고 그 문구를 띄움 (예: 입학식) */
+  blockMapIfLocked() {
+    const ep = STORY_EPISODES[state.getCurrentEpisodeId?.()];
+    if (!ep?.mapLockedMessage) return false;
+    this.engine.showToast(ep.mapLockedMessage, 'info', '🗺️');
+    return true;
+  }
+
   openPocketModal(panelId = 'codex') {
     const modal = document.getElementById('pocket-drawer-modal');
     if (!modal) return;
+    if (panelId === 'map' && this.blockMapIfLocked()) return;
 
     if (modal.classList.contains('is-open') && this.currentActivePanel === panelId) {
       this.closePocketModal();
@@ -1382,6 +1405,7 @@ class App {
   }
 
   switchPocketPanel(panelId) {
+    if (panelId === 'map' && this.blockMapIfLocked()) return;
     this.currentActivePanel = panelId;
     this.wheel?.setActivePanel(panelId);
     const modal = document.getElementById('pocket-drawer-modal');
@@ -1404,10 +1428,12 @@ class App {
       this.renderCodexList();
     } else if (panelId === 'map') {
       this.renderMapLocations();
+      onMapPanelOpened();
     } else if (panelId === 'inventory') {
       this.renderInventory();
     } else if (panelId === 'stats') {
       this.renderStats();
+      onStatsPanelOpened();
     } else if (panelId === 'cards') {
       this.herbCardPanel?.render();
     }
@@ -1471,6 +1497,13 @@ class App {
         existingIds.add(id);
       }
     });
+
+    // 회차에 memoOnly 목록이 있으면 그 회차 메모에는 그 항목만 보여준다. (예: 입학 준비)
+    const memoOnly = STORY_EPISODES[state.getCurrentEpisodeId()]?.memoOnly;
+    if (Array.isArray(memoOnly)) {
+      const keep = allEntries.filter((entry) => memoOnly.includes(entry.id));
+      allEntries.splice(0, allEntries.length, ...keep);
+    }
 
     this.updateCategoryUnreadBadges(allEntries);
 
@@ -2215,7 +2248,8 @@ class App {
     const isInvActive = !document.getElementById('investigation-view')?.classList.contains('hidden');
     if (isInvActive && this.engine?.currentLocationId) {
       currentLocId = this.engine.currentLocationId;
-      state.setCurrentLocationId(currentLocId);
+      // 같은 값이면 다시 저장하지 않는다. (저장 → change → 지도 다시 그리기가 끝없이 돌아 타일 선택이 풀리던 문제)
+      if (state.getCurrentLocationId() !== currentLocId) state.setCurrentLocationId(currentLocId);
     } else if (!currentLocId && this.engine?.resolveLocationIdForStoryNode) {
       const currentNodeId = state.getCurrentNodeId();
       const node = STORY_NODES[currentNodeId];
@@ -2238,6 +2272,8 @@ class App {
 
   travelToLocation(loc, preferredMode = null) {
     if (!loc) return;
+    // 이야기 진행 전에는 갈 수 없는 장소 (장소 데이터의 blockedUntilNode / blockedMessage)
+    if (this.engine?.checkTravelBlocked?.(loc)) return;
     this.engine.playAudio('footsteps');
     this.closePocketModal({ silent: true });
     state.setCurrentLocationId(loc.id);
@@ -2315,6 +2351,17 @@ class App {
 
     if (capLabel) {
       capLabel.textContent = `${items.length} / ${totalSlots}`;
+    }
+    const headingEl = document.querySelector('#panel-inventory .inventory-heading');
+    if (headingEl) headingEl.textContent = state.isFeatureUnlocked('inventory_portal') ? '주머니 인벤토리' : '주머니';
+    const moneyEl = document.getElementById('inventory-money');
+    if (moneyEl) {
+      const money = state.getMoney();
+      moneyEl.innerHTML = `
+        <span class="inventory-money-title">💰 돈</span>
+        <span class="inventory-money-coins">
+          <span class="coin coin-gold">${money.gold}<small>골드</small></span>
+        </span>`;
     }
 
     layer.innerHTML = '';

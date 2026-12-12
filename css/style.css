@@ -10624,3 +10624,109 @@ button,
 .is-blackout-revealed { animation: story-blackout-line-in 0.6s ease-out both; }
 .is-typing-pending { visibility: hidden; }
 .typing-rest { visibility: hidden; }
+
+/* 주머니 - 돈 */
+.inventory-money {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 6px 0 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(120, 85, 40, 0.10);
+  border: 1px solid rgba(120, 85, 40, 0.25);
+  font-size: 14px;
+}
+.inventory-money-title { font-weight: 700; }
+.inventory-money-coins { display: flex; gap: 12px; font-weight: 700; }
+.inventory-money .coin small { margin-left: 2px; font-weight: 500; font-size: 0.8em; opacity: 0.8; }
+.inventory-money .coin-gold { color: #b7791f; }
+.inventory-money .coin-silver { color: #718096; }
+.inventory-money .coin-copper { color: #9c4221; }
+
+/* ===== 주머니 톤 맞추기: 메모 · 지도를 본문/주머니의 따뜻한 양피지 색으로 ===== */
+#pocket-drawer-modal .drawer-panel-container {
+  background: #f1e6d4;
+  color: #3b2d22;
+}
+/* 메모: 육각 타일 */
+#pocket-drawer-modal .memo-hex { fill: #fbf4e8; stroke: #6b4a2f; }
+#pocket-drawer-modal .memo-node.is-main .memo-hex,
+#pocket-drawer-modal .memo-node.is-main:hover .memo-hex { fill: #5b3f28; stroke: #3b2a1b; }
+#pocket-drawer-modal .memo-node.is-main.is-selected .memo-hex { stroke: #d4a64a; stroke-width: 2.5; }
+#pocket-drawer-modal .memo-node.is-sub .memo-hex { fill: #fbf4e8; }
+#pocket-drawer-modal .memo-label { fill: #3b2d22; }
+#pocket-drawer-modal .memo-sub { fill: #7a5d43; }
+#pocket-drawer-modal .memo-node.is-main .memo-label { fill: #fdf6ea; }
+#pocket-drawer-modal .memo-node.is-main .memo-sub { fill: #e8d3b0; }
+#pocket-drawer-modal .memo-empty-slot { stroke: rgba(120, 85, 40, 0.3); fill: transparent; }
+/* 메모: 위쪽 버튼 · 검색 · 안내 줄 */
+#pocket-drawer-modal .codex-filter-btn,
+#pocket-drawer-modal .memo-rearrange-btn {
+  background: #f8efe0;
+  border-color: rgba(120, 85, 40, 0.45);
+  color: #5b3f28;
+}
+#pocket-drawer-modal .codex-filter-btn.is-active {
+  background: #8b5e34;
+  border-color: #8b5e34;
+  color: #fdf6ea;
+}
+#pocket-drawer-modal .search-input {
+  background: #f8efe0;
+  border-color: rgba(120, 85, 40, 0.35);
+  color: #3b2d22;
+}
+#pocket-drawer-modal .memo-deduction-guide-bar {
+  background: rgba(120, 85, 40, 0.06);
+  border-color: rgba(120, 85, 40, 0.35);
+  color: #7a5d43;
+}
+/* 메모: 아래 상세 카드 */
+#pocket-drawer-modal .codex-entry-detail,
+#pocket-drawer-modal .codex-detail-content {
+  background: #f8efe0;
+  border-color: rgba(120, 85, 40, 0.35);
+  color: #3b2d22;
+}
+#pocket-drawer-modal .detail-summary {
+  border-left-color: #8b5e34;
+  color: #5b3f28;
+}
+#pocket-drawer-modal .detail-footer { border-top-color: rgba(120, 85, 40, 0.3); color: #5b3f28; }
+/* 지도: 아래 장소 설명 카드 · 상태 칩 */
+#pocket-drawer-modal .academy-map-description {
+  background: #f8efe0;
+  border: 1px solid rgba(120, 85, 40, 0.4);
+  border-radius: 12px;
+  color: #3b2d22;
+}
+#pocket-drawer-modal .academy-map-status-chip.is-current {
+  background: rgba(183, 121, 31, 0.14);
+  border-color: rgba(183, 121, 31, 0.45);
+  color: #8b5e34;
+}
+#pocket-drawer-modal .map-container { border-color: rgba(120, 85, 40, 0.35); }
+#pocket-drawer-modal .drawer-panel-view { background: #f1e6d4; color: #3b2d22; }
+#pocket-drawer-modal .hex-board-svg { background: #f6ecdc; border-radius: 10px; }
+#pocket-drawer-modal .map-schematic-view { border-color: rgba(120, 85, 40, 0.45); border-radius: 12px; }
+
+/* 인물 스프라이트 크기: --sprite-scale = 장소 크기 × 인물 크기 (기본 1). 발 위치는 그대로 두고 크기만 바뀜 */
+.investigation-hotspot.hotspot-type-character {
+  width: calc(64px * var(--sprite-scale, 1));
+  height: calc(112px * var(--sprite-scale, 1));
+  margin-top: calc(56px * (1 - var(--sprite-scale, 1)));
+}
+.investigation-hotspot.hotspot-type-character .hotspot-character-art {
+  width: calc(64px * var(--sprite-scale, 1));
+  height: calc(112px * var(--sprite-scale, 1));
+}
+.investigation-hotspot.hotspot-type-character .hotspot-character-art.is-group {
+  width: calc(96px * var(--sprite-scale, 1));
+}
+.investigation-hotspot.hotspot-type-character .hotspot-character-art.is-group .hotspot-group-sprite {
+  width: calc(64px * var(--sprite-scale, 1));
+  height: calc(112px * var(--sprite-scale, 1));
+  left: calc(var(--gi) * 32px * var(--sprite-scale, 1));
+}

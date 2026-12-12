@@ -38,13 +38,18 @@ export class HomeBgm {
     });
 
     // 첫 터치/클릭/키 입력에서 오디오를 켭니다.
+    // 사파리(iOS)는 pointerdown만으로는 오디오가 안 켜질 때가 있어서,
+    // 오디오가 실제로 켜질 때까지(running) 매 입력마다 다시 시도합니다.
+    const events = ['pointerdown', 'touchend', 'click', 'keydown'];
     const unlock = () => {
       this.unlocked = true;
-      if (this.ctx.state === 'suspended') this.ctx.resume()?.catch?.(() => {});
-      ['pointerdown', 'touchend', 'keydown'].forEach((t) => window.removeEventListener(t, unlock, true));
+      if (this.ctx.state !== 'running') this.ctx.resume()?.catch?.(() => {});
+      if (this.ctx.state === 'running') events.forEach((t) => window.removeEventListener(t, unlock, true));
       this.sync();
     };
-    ['pointerdown', 'touchend', 'keydown'].forEach((t) => window.addEventListener(t, unlock, true));
+    events.forEach((t) => window.addEventListener(t, unlock, true));
+    // 오디오가 늦게 켜져도(resume 완료) 바로 재생되도록 맞춥니다.
+    this.ctx.addEventListener?.('statechange', () => this.sync());
 
     // 탭을 숨기면 멈추고, 돌아오면 다시 맞춥니다.
     document.addEventListener('visibilitychange', () => this.sync());

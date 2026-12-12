@@ -28,6 +28,37 @@ export const CODEX_CATEGORIES = [
 
 export const CODEX_DATA = [
   {
+    "id": "clue_topic_novaris",
+    "category": "clue",
+    "role": "keyword",
+    "title": "노바리스 아카데미",
+    "icon": "🏰",
+    "summary": "입학 추천장을 받았다. 이게 도대체 무슨 일이람.",
+    "description": "입학 추천장을 받았다. 이게 도대체 무슨 일이람.",
+    "keywords": [
+      "노바리스 아카데미"
+    ],
+    "relatedEpisode": "prologue2",
+    "unlockedByDefault": false,
+    "subClues": [],
+    "subItems": [
+      {
+        "id": "clue_topic_novaris_sub_admission",
+        "label": "입학",
+        "sub": "세부 타일",
+        "desc": "입학 추천장을 받았다. 이게 도대체 무슨 일이람.",
+        "records": [
+          {
+            "id": "rec_novaris_admission",
+            "title": "발견",
+            "text": "입학 추천장을 받았다. 이게 도대체 무슨 일이람."
+          }
+        ],
+        "unlockedByDefault": true
+      }
+    ]
+  },
+  {
     "id": "clue_herb_quiz",
     "category": "clue",
     "role": "keyword",
@@ -398,6 +429,34 @@ export const CODEX_DATA = [
     "subItems": [],
     "subClues": [],
     "unlockedByDefault": true
+  },
+  {
+    "id": "char_paul",
+    "category": "character",
+    "title": "폴",
+    "icon": "assets/images/portraits/portrait_paul.png",
+    "image": "assets/images/portraits/portrait_paul.png",
+    "summary": "마도구 상점 주인",
+    "description": "마도구 상점의 주인.",
+    "relatedEpisode": "prologue2",
+    "unlockedByDefault": false,
+    "keywords": [
+      "폴"
+    ]
+  },
+  {
+    "id": "char_mother",
+    "category": "character",
+    "title": "어머니",
+    "icon": "assets/images/portraits/portrait_mother.png",
+    "image": "assets/images/portraits/portrait_mother.png",
+    "summary": "레이든의 어머니",
+    "description": "브루크 베이커리를 운영하는 레이든의 어머니.",
+    "relatedEpisode": "prologue2",
+    "unlockedByDefault": false,
+    "keywords": [
+      "어머니"
+    ]
   }
 ];
 
@@ -489,7 +548,7 @@ export const INVENTORY_ITEMS = [
     "icon": "📜",
     "category": "key",
     "type": "item",
-    "desc": "사라진 노인이 쥐여 준 두루마리. 입학 추천장이다.",
+    "desc": "노인이 쥐여 준 두루마리. 노바리스 아카데미의 입학 추천장이다.",
     "quantity": 1,
     "source": "story",
     "sourceLocationId": "loc_market_alley",

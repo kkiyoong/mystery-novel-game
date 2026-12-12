@@ -10,8 +10,8 @@
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>아카데미생의 주머니는 이세계 오파츠 상점</title>
-  <link rel="stylesheet" href="css/style.css?v=20261212_fix">
-  <link rel="stylesheet" href="css/homeIntro.css?v=20261212_intro4">
+  <link rel="stylesheet" href="css/style.css?v=20261212_scale">
+  <link rel="stylesheet" href="css/homeIntro.css?v=20261212_nobar">
   <!-- Web Fonts for Korean story text and interface controls -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -156,7 +156,7 @@
         <div class="home-menu-actions">
           <button type="button" id="btn-home-episode" class="home-thin-btn">
             <span class="thin-btn-icon">📖</span>
-            <span id="home-episode-title">수상한 약초학 수업</span>
+            <span id="home-episode-title">입학 준비</span>
           </button>
 
           <button type="button" id="btn-home-new-game" class="home-thin-btn">
@@ -592,6 +592,7 @@
             <h4 class="inventory-heading">주머니</h4>
             <span id="inventory-capacity-label" class="inventory-capacity-label">1 / 7</span>
           </div>
+          <div id="inventory-money" class="inventory-money" aria-label="가진 돈"></div>
           <div class="honeycomb-inventory-wrapper">
             <svg id="honeycomb-inventory-svg" class="honeycomb-inventory-svg" viewBox="-115 -115 230 230" role="group" aria-label="소지품 보관함">
               <g id="honeycomb-slots-layer"></g>
@@ -724,6 +725,6 @@
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
   <!-- Main ES6 Entry Point -->
-  <script type="module" src="js/app.js?v=20261212_startOnly"></script>
+  <script type="module" src="js/app.js?v=20261212_portal"></script>
 </body>
 </html>

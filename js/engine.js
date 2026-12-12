@@ -2,14 +2,14 @@
  * Narrative Branching Engine & Layton-Style Investigation Controller
  */
 
-import { state } from './state.js?v=20261212_prologue';
-import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_scroll2';
-import { INVESTIGATION_SCENES, MAP_LOCATIONS } from './data/mapData.js?v=20261212_fix';
-import { CODEX_DATA, INVENTORY_ITEMS } from './data/codexData.js?v=20261212_bag';
+import { state } from './state.js?v=20261212_portal';
+import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_portal';
+import { INVESTIGATION_SCENES, MAP_LOCATIONS } from './data/mapData.js?v=20261212_senior';
+import { CODEX_DATA, INVENTORY_ITEMS } from './data/codexData.js?v=20261212_novaris';
 import { loadEpisodeToLive } from './data/episodeStore.js?v=20261212_0332';
-import { playChapterTransition, chapterLabelFor } from './chapterTransition.js?v=20261212_prologue';
+import { playChapterTransition, chapterLabelFor } from './chapterTransition.js?v=20261212_gold3';
 import { getActiveMapSet } from './data/mapSets.js?v=20261212_prologue';
-import { maybeShowInvestigationTutorial, maybeShowPocketTutorial } from './investigationTutorial.js?v=20261212_tut3';
+import { maybeShowInvestigationTutorial, maybeShowPocketTutorial, maybeShowMapTutorial, maybeShowMapPanelTutorial, maybeShowMemoTutorial, maybeShowStatsTutorial } from './investigationTutorial.js?v=20261212_portal';
 import { HexAlchemyBoard } from './alchemyBoard.js?v=20261128_2205';
 import { playGameStart } from './gameStartSfx.js?v=20261212_quiet';
 
@@ -527,7 +527,8 @@ export class GameEngine {
     const episode = STORY_EPISODES[node.episodeId];
     const epIndicator = document.getElementById('viewer-episode-title');
     const chIndicator = document.getElementById('viewer-chapter-title');
-    if (epIndicator) epIndicator.textContent = episode?.title || node.title;
+    // 상단바: 회차 제목 대신 지금 진행 중인 퀘스트 이름 (장면 quest → 회차 quest → 회차 제목)
+    if (epIndicator) epIndicator.textContent = this.getQuestName({ node });
     if (chIndicator) chIndicator.textContent = node.chapter;
 
     const contentContainer = document.getElementById('story-content');
@@ -781,8 +782,8 @@ export class GameEngine {
               state.setEpisodeCompleted(node.episodeId, true);
             }
             playChapterTransition({
-              label: chapterLabelFor(STORY_EPISODES, nextEpId),
-              title: nextEp.title || nextEpId,
+              label: nextEp.transitionText ? '' : chapterLabelFor(STORY_EPISODES, nextEpId),
+              title: nextEp.transitionText || nextEp.title || nextEpId,
               sound: this.soundEnabled,
               onCovered: () => {
                 state.setCurrentEpisodeId(nextEpId);
@@ -1596,11 +1597,16 @@ export class GameEngine {
       const isPocket = ['주머니', 'pocket'].includes(featureName);
       // 주머니는 '받은 상태'도 함께 켜야 손잡이가 나타납니다.
       if (isPocket) state.setHasPocket(true);
-      if (wasNew) {
-        this.showToast?.(`${featureName}${this.getKoreanPostposition(featureName, '이', '가')} 열렸습니다!`, 'success', '🎒');
+      if (wasNew && ['인벤토리', '주머니 인벤토리'].includes(featureName)) {
+        this.showToast?.('주머니가 [주머니 인벤토리]가 되었습니다!', 'success', '🎒');
+        this.playAudio?.('itemPickup');
+      } else if (wasNew) {
+        this.showToast?.(`${featureName === '스탯' ? '상태창' : featureName}${this.getKoreanPostposition(featureName === '스탯' ? '상태창' : featureName, '이', '가')} 열렸습니다!`, 'success', '🎒');
         this.playAudio?.('itemPickup');
       }
       if (isPocket) setTimeout(() => maybeShowPocketTutorial(), 500);
+      if (['지도', 'pocket_map'].includes(featureName)) setTimeout(() => maybeShowMapTutorial(), 1200);
+      if (['스탯', 'pocket_stats'].includes(featureName)) setTimeout(() => maybeShowStatsTutorial(), 1200);
     };
 
     if (!('IntersectionObserver' in window)) {
@@ -1647,9 +1653,11 @@ export class GameEngine {
     }
 
     // [암전] 앞 본문: 타이핑 준비
-    const before = [];
+    let before = [];
     let prev = marker.previousElementSibling;
     while (prev) { before.unshift(prev); prev = prev.previousElementSibling; }
+    const typeLast = Number(marker.dataset.typeLast) || 0;
+    if (typeLast > 0) before = before.slice(-typeLast);
     const jobs = before.map((el) => {
       const plain = el.matches('p.novel-p') && !el.classList.contains('novel-status-line') && el.children.length === 0;
       const job = { el, plain, text: plain ? el.textContent : '' };
@@ -1670,11 +1678,15 @@ export class GameEngine {
     let skip = false;
     let timer = null;
     const scroller = this.getStoryScroller?.(container) || null;
-    const onTap = () => { skip = true; };
-    container.addEventListener('click', onTap);
+    // 화면 어디를 탭해도 (위쪽 메뉴 버튼·주머니 제외) 타이핑을 끝까지 채우고 바로 다음으로 넘어갑니다.
+    const onTap = (e) => {
+      if (e.target?.closest?.('button, a, #pocket-handle, .pocket-wheel, header')) return;
+      skip = true;
+    };
+    document.addEventListener('pointerdown', onTap, true);
 
     const finishTyping = () => {
-      container.removeEventListener('click', onTap);
+      document.removeEventListener('pointerdown', onTap, true);
       jobs.forEach((j) => {
         if (j.plain) j.el.textContent = j.text;
         j.el.classList.remove('is-typing-pending', 'is-typing');
@@ -1693,7 +1705,7 @@ export class GameEngine {
         if (cancelled) return;
         if (lines.length) this.showBlackoutOverlay(lines, reveal);
         else reveal();
-      }, 700);
+      }, skip ? 250 : 700);
     };
 
     let ji = 0;
@@ -1727,14 +1739,36 @@ export class GameEngine {
       step();
     };
 
+    let startObserver = null;
     this._blackoutTyping = {
       cancel: () => {
         cancelled = true;
         clearTimeout(timer);
-        container.removeEventListener('click', onTap);
+        startObserver?.disconnect();
+        document.removeEventListener('pointerdown', onTap, true);
       }
     };
-    timer = setTimeout(typeNext, 400);
+    // 회차 전환 연출이 끝난 뒤에 시작하고,
+    // [암전: N] 처럼 일부만 타이핑할 때는 그 첫 문단이 화면에 들어올 때까지 기다린다. (읽는 중에 화면이 끌려 내려가지 않게)
+    const begin = () => {
+      if (cancelled) return;
+      if (document.querySelector('.chapter-transition.is-visible')) { timer = setTimeout(begin, 300); return; }
+      const firstJob = jobs[0]?.el;
+      if (typeLast > 0 && firstJob && 'IntersectionObserver' in window) {
+        startObserver = new IntersectionObserver((entries) => {
+          if (entries.some((en) => en.isIntersecting)) {
+            startObserver.disconnect();
+            startObserver = null;
+            skip = false; // 위에서 본문을 넘기며 탭한 것은 타이핑 건너뛰기로 치지 않음
+            timer = setTimeout(typeNext, 300);
+          }
+        }, { rootMargin: '0px 0px -20% 0px' });
+        startObserver.observe(firstJob);
+        return;
+      }
+      timer = setTimeout(typeNext, 400);
+    };
+    timer = setTimeout(begin, 100);
   }
 
   getStoryScroller(el) {
@@ -1770,9 +1804,16 @@ export class GameEngine {
     `;
     document.body.appendChild(overlay);
     this.playAudio?.('codexUnlock');
-    const readyAt = Date.now() + 600 + lines.length * STEP;
+    let readyAt = Date.now() + 600 + lines.length * STEP;
     const close = () => {
-      if (Date.now() < readyAt) return;
+      // 상태창이 다 뜨기 전에 탭하면: 남은 줄을 바로 모두 띄우고, 한 번 더 탭하면 닫힘
+      if (Date.now() < readyAt) {
+        overlay.querySelectorAll('.story-blackout-line, .story-blackout-hint').forEach((el) => {
+          el.style.animationDelay = '0ms';
+        });
+        readyAt = Date.now() + 250;
+        return;
+      }
       if (overlay.classList.contains('is-leaving')) return;
       overlay.classList.add('is-leaving');
       if (typeof onClose === 'function') onClose();
@@ -2614,9 +2655,52 @@ export class GameEngine {
       `;
     }
 
+    // 돈: [돈: 75골드 | 부모님께 받은 용돈]  (단위는 골드, 빼려면 -5골드)
+    //  처음 읽을 때 한 번만 주머니에 더해집니다.
+    const moneyMatch = trimmed.match(/^\[(?:돈|용돈|MONEY)\s*:\s*(.+?)\]$/i);
+    if (moneyMatch) {
+      const parts = moneyMatch[1].split('|').map((s) => s.trim());
+      const unitKey = { '골드': 'gold' };
+      const delta = {};
+      const labelParts = [];
+      for (const m of parts[0].matchAll(/([+-]?\d+)\s*(골드)?/g)) {
+        if (!m[0].trim()) continue;
+        m[2] = '골드';
+        delta[unitKey[m[2]]] = (delta[unitKey[m[2]]] || 0) + Number(m[1]);
+        labelParts.push(`${m[1].replace('+', '')}${m[2]}`);
+      }
+      const eventKey = `event_money_${nodeId}_${index}`;
+      if (!state.getFlag(eventKey) && labelParts.length) {
+        state.setFlag(eventKey, true);
+        state.addMoney(delta);
+        const isLoss = Object.values(delta).some((v) => v < 0);
+        setTimeout(() => {
+          this.showToast?.(`${labelParts.join(' ')}${isLoss ? '을 썼습니다.' : '이 주머니에 들어왔습니다.'}`, 'success', '💰');
+          this.playAudio?.('itemPickup');
+        }, 300);
+      }
+      return `
+        <div class="story-game-widget widget-item widget-money">
+          <div class="widget-header">
+            <span class="widget-badge">💰 돈</span>
+          </div>
+          <div class="widget-body">
+            <div class="widget-icon">💰</div>
+            <div class="widget-details">
+              <strong class="widget-name">${escapeHtml(labelParts.join(' '))}</strong>
+              ${parts[1] ? `<p class="widget-desc">${escapeHtml(parts[1])}</p>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     // 암전: [암전] 한 줄 → 바로 뒤의 상태창 줄들을 검은 화면 위에 띄웁니다.
-    if (/^\[(?:암전|BLACKOUT)\]$/i.test(trimmed)) {
-      return `<div class="story-blackout-marker" data-blackout aria-hidden="true"></div>`;
+    //  [암전: 8] 처럼 숫자를 붙이면 바로 앞 8문단만 타이핑하고, 그 앞은 그냥 보여 줍니다. (긴 본문용)
+    const blackoutMatch = trimmed.match(/^\[(?:암전|BLACKOUT)(?:\s*:\s*(\d+))?\]$/i);
+    if (blackoutMatch) {
+      const typeLast = blackoutMatch[1] ? ` data-type-last="${Number(blackoutMatch[1])}"` : '';
+      return `<div class="story-blackout-marker" data-blackout${typeLast} aria-hidden="true"></div>`;
     }
 
     // 기능 해금: [기능해금: 주머니] — 튜토리얼에서 잠긴 기능을 여는 줄 (featureLocks.js)
@@ -2630,7 +2714,8 @@ export class GameEngine {
       const statusHtml = message
         ? `<p class="novel-p novel-status-line"><span class="novel-status-text">${this.formatNovelText(message)}</span></p>`
         : '';
-      if (state.isFeatureUnlocked(featureName) && (!['주머니', 'pocket'].includes(featureName) || state.hasPocket())) {
+      const mapTutorialPending = ['지도', 'pocket_map'].includes(featureName) && !state.getFlag('tutorial_map_done');
+      if (!mapTutorialPending && state.isFeatureUnlocked(featureName) && (!['주머니', 'pocket'].includes(featureName) || state.hasPocket())) {
         return statusHtml;
       }
       return `<div class="story-feature-unlock" data-feature-unlock="${escapeHtml(featureName)}" aria-hidden="true"></div>${statusHtml}`;
@@ -3110,8 +3195,8 @@ export class GameEngine {
         };
         if (nextEpId && nextEpId !== state.getCurrentEpisodeId() && STORY_EPISODES[nextEpId]) {
           playChapterTransition({
-            label: chapterLabelFor(STORY_EPISODES, nextEpId),
-            title: STORY_EPISODES[nextEpId].title || nextEpId,
+            label: STORY_EPISODES[nextEpId].transitionText ? '' : chapterLabelFor(STORY_EPISODES, nextEpId),
+            title: STORY_EPISODES[nextEpId].transitionText || STORY_EPISODES[nextEpId].title || nextEpId,
             sound: this.soundEnabled,
             onCovered: goInvestigate
           });
@@ -3212,11 +3297,22 @@ export class GameEngine {
     }
   }
 
+  /** 상단바에 보여줄 퀘스트 이름: 조사 장면 quest → 이야기 장면 quest → 회차 quest → 회차 제목 */
+  getQuestName({ node = null, scene = null } = {}) {
+    const epId = node?.episodeId || state.getCurrentEpisodeId?.();
+    const ep = STORY_EPISODES[epId];
+    return String(scene?.quest || node?.quest || ep?.quest || ep?.title || node?.title || '').trim();
+  }
+
   startInvestigation(locationId) {
     const scene = INVESTIGATION_SCENES[locationId];
     if (!scene) {
       console.error(`Investigation scene not found for location: ${locationId}`);
       return;
+    }
+    const questEl = document.getElementById('viewer-episode-title');
+    if (questEl) {
+      questEl.textContent = this.getQuestName({ node: STORY_NODES[state.getCurrentNodeId?.()], scene });
     }
 
     this.currentLocationId = locationId;
@@ -3500,6 +3596,7 @@ export class GameEngine {
         const travelToZone = () => {
           if (!isUnlocked || !loc) return;
           if (loc.id === locationId) return;
+          if (this.checkTravelBlocked(loc)) return;
           if (window.app && typeof window.app.travelToLocation === 'function') {
             window.app.travelToLocation(loc);
           } else if (INVESTIGATION_SCENES[loc.id]) {
@@ -3543,7 +3640,7 @@ export class GameEngine {
           if (boxBadgeEl) boxBadgeEl.textContent = `${displayName} 미리보기`;
           if (boxTextEl) {
             boxTextEl.textContent = isUnlocked
-              ? (loc?.description || `${displayName}(으)로 이동하려면 더블클릭하세요.`)
+              ? (this.getTravelBlockMessage(loc) || loc?.description || `${displayName}(으)로 이동하려면 더블클릭하세요.`)
               : (loc?.unlockHint || '아직 해금되지 않은 구역입니다.');
           }
           requestAnimationFrame(() => updateLayout(zone.x));
@@ -3580,6 +3677,23 @@ export class GameEngine {
     requestAnimationFrame(() => updateLayout(activeNativeX));
   }
 
+  /**
+   * 장소에 blockedUntilNode 가 있으면, 그 장면을 읽기 전까지는 이동하지 못하게 막고 안내 문구를 띄웁니다.
+   * 막혔으면 true 를 돌려줍니다.
+   */
+  getTravelBlockMessage(loc) {
+    if (!loc?.blockedUntilNode) return '';
+    if (state.hasVisitedNode?.(loc.blockedUntilNode) || state.getCurrentNodeId?.() === loc.blockedUntilNode) return '';
+    return loc.blockedMessage || '아직은 못 가.';
+  }
+
+  checkTravelBlocked(loc) {
+    const msg = this.getTravelBlockMessage(loc);
+    if (!msg) return false;
+    this.showToast(msg, 'info', '🚧');
+    return true;
+  }
+
   renderInvestigationStageArrows(locationId) {
     const upBtn = document.getElementById('inv-nav-up');
     const downBtn = document.getElementById('inv-nav-down');
@@ -3603,6 +3717,7 @@ export class GameEngine {
 
     const navigateTo = (loc) => {
       if (!loc) return;
+      if (this.checkTravelBlocked(loc)) return;
       if (INVESTIGATION_SCENES[loc.id]) {
         if (window.app && typeof window.app.travelToLocation === 'function' && loc.hasInvestigation) {
           window.app.travelToLocation(loc, 'investigation');
@@ -3689,6 +3804,31 @@ export class GameEngine {
         navigateTo(subLocs[0]);
       };
     }
+  }
+
+  /** 회차 전환 화면을 보여주고 다음 회차의 첫 장면으로 이동 (조사 화면 · 대화 중에서도 사용) */
+  goToEpisode(nextEpId) {
+    const nextEp = STORY_EPISODES[nextEpId];
+    if (!nextEp) return;
+    const curEp = state.getCurrentEpisodeId?.();
+    if (curEp && !state.isEpisodeCompleted(curEp)) state.setEpisodeCompleted(curEp, true);
+    this.alchemyBoard?.unmount();
+    playChapterTransition({
+      label: nextEp.transitionText ? '' : chapterLabelFor(STORY_EPISODES, nextEpId),
+      title: nextEp.transitionText || nextEp.title || nextEpId,
+      sound: this.soundEnabled,
+      onCovered: () => {
+        state.setCurrentEpisodeId(nextEpId);
+        loadEpisodeToLive(nextEpId);
+        const startNodeId = nextEp.startNode || Object.values(STORY_NODES).find((n) => n.episodeId === nextEpId)?.id;
+        if (startNodeId && STORY_NODES[startNodeId]) {
+          state.setMode('story');
+          state.setCurrentNode(startNodeId);
+          this.renderStoryNode(startNodeId);
+          window.scrollTo(0, 0);
+        }
+      }
+    });
   }
 
   goToStoryNodeFromInvestigation(nodeId) {
@@ -3900,6 +4040,11 @@ export class GameEngine {
       }
       spot.style.left = `${hs.coords.x}%`;
       spot.style.top = `${hs.coords.y}%`;
+      if (hs.type === 'character') {
+        // 인물 크기 = 장소 크기(scene.spriteScale) × 인물 크기(hs.spriteScale), 기본 1
+        const spriteScale = (Number(scene?.spriteScale) || 1) * (Number(hs.spriteScale) || 1);
+        if (spriteScale !== 1) spot.style.setProperty('--sprite-scale', String(spriteScale));
+      }
       spot.dataset.id = hs.id;
       spot.setAttribute('aria-label', hs.type === 'character'
         ? `${hs.characterName || hs.title} (${isCharDeparted ? '대화 완료' : '대화하기'})`
@@ -4118,14 +4263,28 @@ export class GameEngine {
         this.showToast(`${hs.characterName || hs.title}은(는) 이미 대화를 마치고 자리를 떠났습니다.`, 'info', '👤');
         return;
       }
+      // 초상화가 있는 인물만 인물 도감에 등록합니다. (아저씨들 같은 구경꾼은 등록하지 않음)
+      const canRegister = this.hasCharacterPortrait(hs);
       const isAlreadyUnlocked = linkedMemoId ? state.isCodexUnlocked(linkedMemoId) : false;
       let isFirstEncounter = false;
-      if (linkedMemoId) {
+      if (canRegister && linkedMemoId) {
         isFirstEncounter = state.unlockCodex(linkedMemoId);
       }
-      this.playAudio('codexUnlock');
-      this.showToast(`[${hs.characterName || '인물'}] 인물 도감에 등록되었습니다!`, 'success', (hs.icon && !hs.icon.includes('/')) ? hs.icon : '👤');
-      this.openCharacterDialogue(hs, isFirstEncounter || !isAlreadyUnlocked);
+      let shouldAnnounce = false;
+      if (canRegister) {
+        if (linkedMemoId) {
+          shouldAnnounce = isFirstEncounter;
+        } else {
+          const regFlag = `char_registered_${hs.id}`;
+          shouldAnnounce = !state.getFlag(regFlag);
+          if (shouldAnnounce) state.setFlag(regFlag, true);
+        }
+      }
+      if (shouldAnnounce) {
+        this.playAudio('codexUnlock');
+        this.showToast(`[${hs.characterName || '인물'}] 인물 도감에 등록되었습니다!`, 'success', (hs.icon && !hs.icon.includes('/')) ? hs.icon : '👤');
+      }
+      this.openCharacterDialogue(hs, canRegister && (isFirstEncounter || !isAlreadyUnlocked));
       return;
     }
 
@@ -4353,6 +4512,8 @@ export class GameEngine {
   }
 
   resolveCharacterAssetKey(hs = {}) {
+    // 조사지점에 assetKey 를 적으면 이름과 상관없이 그 그림을 쓴다. (예: 'unknown' = 회색 실루엣)
+    if (hs.assetKey) return hs.assetKey;
     const raw = `${hs.characterId || ''} ${hs.characterName || ''} ${hs.title || ''} ${hs.id || ''}`.toLowerCase();
     if (raw.includes('calix') || raw.includes('칼릭스')) return 'calix';
     if (raw.includes('emily') || raw.includes('에밀리')) return 'emily';
@@ -4361,6 +4522,11 @@ export class GameEngine {
     if (raw.includes('lyla') || raw.includes('라일라')) return 'lyla';
     if (raw.includes('prama') || raw.includes('프라마') || raw.includes('프라미')) return 'prama';
     return 'unknown';
+  }
+
+  hasCharacterPortrait(hs = {}) {
+    if (this.resolveCharacterAssetKey(hs) !== 'unknown') return true;
+    return [hs.image, hs.icon].some((v) => typeof v === 'string' && v.includes('portraits/'));
   }
 
   resolveCharacterPortrait(hs = {}) {
@@ -4500,6 +4666,11 @@ export class GameEngine {
       if (!hs.icon || hs.icon === '👤') hs.icon = 'assets/images/portraits/portrait_emily.png';
     }
 
+    if (Array.isArray(hs.randomLines) && hs.randomLines.length > 0) {
+      // 클릭할 때마다 대사 하나를 무작위로 보여주고, 선택지 없이 탭하면 닫힌다.
+      const line = hs.randomLines[Math.floor(Math.random() * hs.randomLines.length)];
+      hs.dialogueTree = { start: { speaker: hs.characterName || hs.title, text: line, options: [] } };
+    }
     this.currentDialogueHotspot = hs;
     this.currentDialogueTree = hs.dialogueTree;
     const hasRepeat = Boolean(hs.repeatStartNode && hs.dialogueTree?.[hs.repeatStartNode]);
@@ -4649,6 +4820,51 @@ export class GameEngine {
             }
             if (opt.memoryGameId) {
               this.openMemoryCardMatch(opt);
+              return;
+            }
+            // 대화 선택지 효과: 돈 증감(moneyDelta), 아이템 지급(giveItemId), 다음 회차로 이동(goToEpisode)
+            if (opt.moneyDelta) {
+              state.addMoney(opt.moneyDelta);
+              const g = Number(opt.moneyDelta.gold) || 0;
+              if (g) this.showToast(g < 0 ? `${-g}골드를 썼습니다.` : `${g}골드가 주머니에 들어왔습니다.`, 'info', '💰');
+            }
+            if (opt.giveItemId) {
+              const item = INVENTORY_ITEMS.find((it) => it.id === opt.giveItemId);
+              if (item && !state.hasItem(item.id)) {
+                state.addItem(item);
+                this.playAudio('itemPickup');
+                this.showToast(`[${item.name}] 주머니에 넣었습니다.`, 'success', item.icon || '📦');
+              }
+            }
+            if (opt.unlockFeature) {
+              state.unlockFeature(opt.unlockFeature);
+            }
+            if (opt.unlockCodexId) {
+              state.unlockCodex(opt.unlockCodexId);
+            }
+            if (opt.openPocketPanel && window.gameApp?.openPocketModal) {
+              // 주머니의 해당 탭을 열고 안내를 띄운 뒤, 주머니를 닫으면 다음 대사로 이어간다.
+              optionsContainer.innerHTML = '';
+              window.gameApp.openPocketModal(opt.openPocketPanel);
+              if (opt.openPocketPanel === 'codex') setTimeout(() => maybeShowMemoTutorial(), 700);
+              const modal = document.getElementById('pocket-drawer-modal');
+              const goNext = () => {
+                if (opt.nextNode === 'exit' || !opt.nextNode) { this.finishCharacterDialogue(true); return; }
+                this.dialogueHadInteraction = true;
+                this.currentDialoguePromptText = opt.silentPrompt ? '' : (opt.text || '');
+                this.currentDialogueNodeKey = opt.nextNode;
+                this.renderDialogueStep();
+              };
+              const waitClose = () => {
+                if (!modal || modal.classList.contains('hidden')) { goNext(); return; }
+                setTimeout(waitClose, 250);
+              };
+              setTimeout(waitClose, 900);
+              return;
+            }
+            if (opt.goToEpisode && STORY_EPISODES[opt.goToEpisode]) {
+              this.finishCharacterDialogue(true);
+              this.goToEpisode(opt.goToEpisode);
               return;
             }
             if (opt.goToStoryNode && STORY_NODES[opt.goToStoryNode]) {
@@ -5082,7 +5298,6 @@ export class GameEngine {
         }
       }
 
-      this.showToast(`[${hs.characterName || hs.title}] 대화를 마쳤습니다.`, 'info', '👤');
     }
   }
 

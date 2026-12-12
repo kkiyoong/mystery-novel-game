@@ -1,6 +1,7 @@
 /**
- * 회차 전환 연출: 검은 화면 아래의 손전등이 켜지고,
- * 렌즈에서 흰 부채꼴 빛이 퍼지며 "제N장 / 제목"이 검은 글씨로 떠오릅니다.
+ * 회차 전환 연출: 짙은 갈색 화면 아래의 손전등이 켜지고,
+ * 렌즈에서 은은한 금빛 부채꼴 빛이 퍼지며 "제N장 / 제목"이 자주색 글씨로 떠오릅니다.
+ * (색감: 촛불 금빛 시안 B — 본문 양피지 톤에 맞춤)
  *
  * 사용법:
  *   playChapterTransition({
@@ -27,13 +28,14 @@ function ensureDom() {
   const style = document.createElement('style');
   style.id = 'chapter-transition-style';
   style.textContent = `
-.chapter-transition{position:fixed;inset:0;z-index:100000;background:#000;opacity:0;pointer-events:none;transition:opacity .35s ease;display:grid;place-items:center;overflow:hidden;-webkit-tap-highlight-color:transparent}
+.chapter-transition{position:fixed;inset:0;z-index:100000;background:#1E1712;opacity:0;pointer-events:none;transition:opacity .35s ease;display:grid;place-items:center;overflow:hidden;-webkit-tap-highlight-color:transparent}
 .chapter-transition.is-visible{opacity:1;pointer-events:auto}
 .chapter-transition .ct-stage{position:relative;height:100%;aspect-ratio:${VB_W}/${VB_H};max-width:100%}
 .chapter-transition svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.chapter-transition .ct-text{position:absolute;left:0;right:0;top:32%;padding:0 22%;text-align:center;color:#000;opacity:0;transform:translateY(8px);transition:opacity .6s ease,transform .6s ease;font-family:"Nanum Myeongjo","Noto Serif KR","AppleMyungjo",serif}
+.chapter-transition .ct-text{position:absolute;left:0;right:0;top:32%;padding:0 12%;text-align:center;color:#6A2E35;opacity:0;transform:translateY(8px);transition:opacity .6s ease,transform .6s ease;font-family:"Nanum Myeongjo","Noto Serif KR","AppleMyungjo",serif}
 .chapter-transition.is-titled .ct-text{opacity:1;transform:none}
-.chapter-transition .ct-label{display:block;font-size:clamp(14px,2.2vh,17px);font-weight:700;letter-spacing:.08em}
+.chapter-transition .ct-label{display:block;font-size:clamp(14px,2.2vh,17px);font-weight:700;letter-spacing:.08em;margin-bottom:.55em}
+.chapter-transition .ct-label:empty{display:none}
 .chapter-transition .ct-title{display:block;font-size:clamp(22px,3.4vh,30px);font-weight:800;line-height:1.25;word-break:keep-all;text-wrap:balance}
 `;
   document.head.appendChild(style);
@@ -44,9 +46,9 @@ function ensureDom() {
   root.innerHTML = `
     <div class="ct-stage">
       <svg viewBox="0 0 ${VB_W} ${VB_H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-        <polygon class="ct-beam" fill="#fff" points=""/>
-        <g fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" transform="translate(${LENS.x} ${LENS.y})">
-          <ellipse class="ct-lens" cx="0" cy="0" rx="${LENS.r}" ry="4.5" fill="#000"/>
+        <polygon class="ct-beam" fill="#F6E2B3" points="" style="filter:drop-shadow(0 0 22px rgba(246,210,140,.55))"/>
+        <g fill="none" stroke="#E2B866" stroke-width="2.4" stroke-linejoin="round" transform="translate(${LENS.x} ${LENS.y})">
+          <ellipse class="ct-lens" cx="0" cy="0" rx="${LENS.r}" ry="4.5" fill="#1E1712"/>
           <path d="M-${LENS.r} 0 L-13 32 H13 L${LENS.r} 0"/>
           <rect x="-10" y="32" width="20" height="54" rx="3"/>
           <path d="M-10 48 H10"/>
@@ -64,7 +66,7 @@ function setBeam(w) {
   const lens = root.querySelector('.ct-lens');
   if (w <= 0) {
     beam.setAttribute('points', '');
-    lens.setAttribute('fill', '#000');
+    lens.setAttribute('fill', '#1E1712');
     return;
   }
   // 위쪽 끝은 화면 밖까지 길게 뻗어, 넓은 화면에서도 부채꼴이 잘리지 않게 합니다.
@@ -72,7 +74,7 @@ function setBeam(w) {
   const k = (LENS.y - top) / LENS.y;
   const tw = LENS.r + (w - LENS.r) * k;
   beam.setAttribute('points', `${LENS.x - LENS.r},${LENS.y} ${LENS.x + LENS.r},${LENS.y} ${LENS.x + tw},${top} ${LENS.x - tw},${top}`);
-  lens.setAttribute('fill', '#fff');
+  lens.setAttribute('fill', '#F6E2B3');
 }
 
 function clickSound() {
@@ -112,9 +114,9 @@ export function playChapterTransition({ label = '', title = '', sound = true, on
   let wakeSkip = null;
   let width = 0;
 
-  // "제2장. 첫 날" 처럼 한 줄로 보여줍니다.
-  root.querySelector('.ct-label').textContent = '';
-  root.querySelector('.ct-title').textContent = label ? `${label}. ${title}` : title;
+  // "제2장" 아래 줄에 회차 이름을 보여줍니다. 번호 없는 회차(프롤로그 등)는 이름만 보여줍니다.
+  root.querySelector('.ct-label').textContent = label || '';
+  root.querySelector('.ct-title').textContent = title;
   root.classList.remove('is-titled');
   setBeam(0);
 

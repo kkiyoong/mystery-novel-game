@@ -316,3 +316,17 @@
 .home-thin-btn:active { transform: scale(0.985); }
 .home-thin-btn .thin-btn-icon { font-size: 13px; line-height: 1; }
 #btn-home-new-game.home-thin-btn { color: var(--text-muted); }
+
+/* --- 홈 화면에서는 상단바를 접어서 안 보이게 ---
+   body.home-active 는 app.js가 홈 화면이 보일 때 붙입니다. 게임 화면에서는 상단바가 그대로 보입니다.
+   '독서 환경 설정' 팝업은 상단바 안에 있어서, 바 자체는 투명하게 두고 내용만 숨깁니다. */
+body.home-active .top-viewer-bar {
+  background: transparent;
+  border-bottom-color: transparent;
+  pointer-events: none;
+}
+body.home-active .viewer-bar-inner { visibility: hidden; }
+body.home-active .reader-settings-popover.is-visible { pointer-events: auto; }
+body.home-active .home-intro { top: 0; }
+body.home-active .main-stage { padding-top: 22px; }
+body.home-active .home-view { min-height: 100vh; }
