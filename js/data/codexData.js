@@ -624,7 +624,7 @@ export const CODEX_DATA = [
     "icon": "assets/images/portraits/portrait_mother.png",
     "image": "assets/images/portraits/portrait_mother.png",
     "summary": "레이든의 어머니",
-    "description": "브루크 베이커리를 운영하는 레이든의 어머니.",
+    "description": "부루크 베이커리를 운영하는 레이든의 어머니.",
     "relatedEpisode": "prologue2",
     "unlockedByDefault": false,
     "keywords": [
@@ -729,7 +729,7 @@ export const INVENTORY_ITEMS = [
     "source": "investigation",
     "sourceLocationId": "loc_market_bakery",
     "sourceSceneId": "loc_market_bakery",
-    "sourceSceneTitle": "브루크 베이커리"
+    "sourceSceneTitle": "부루크 베이커리"
   },
   {
     "id": "item_admission_letter",

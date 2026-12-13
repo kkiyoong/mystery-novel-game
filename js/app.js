@@ -3,18 +3,18 @@
  */
 
 import { state, NEW_GAME_NODE_ID } from './state.js?v=20261212_sil';
-import { GameEngine } from './engine.js?v=20261212_2330';
+import { GameEngine } from './engine.js?v=20261213_2126';
 import { RotaryWheel } from './wheel.js?v=20261212_inv';
 import { HexBoard } from './hexBoard.js?v=20261121_1900';
-import { MemoBoard } from './memoBoard.js?v=20261212_2310';
+import { MemoBoard } from './memoBoard.js?v=20261213_2126';
 import { IsometricMap, MAP_TILES } from './isometricMap.js?v=20261212_tap2';
-import { CODEX_CATEGORIES, CODEX_DATA, CLUE_RECIPES } from './data/codexData.js?v=20261212_2310';
-import { MAP_LOCATIONS, INVESTIGATION_SCENES } from './data/mapData.js?v=20261212_2310';
-import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_2330';
+import { CODEX_CATEGORIES, CODEX_DATA, CLUE_RECIPES } from './data/codexData.js?v=20261213_2126';
+import { MAP_LOCATIONS, INVESTIGATION_SCENES } from './data/mapData.js?v=20261213_2126';
+import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261213_2126';
 import { onMapPanelOpened, onStatsPanelOpened } from './investigationTutorial.js?v=20261212_2316';
 import { getFeaturesUnlockedBeforeEpisode } from './data/featureLocks.js?v=20261212_2205';
-import { AuthorEditor, applySavedAuthorData } from './authorEditor.js?v=20261212_2330';
-import { initEpisodeStore, loadEpisodeToLive } from './data/episodeStore.js?v=20261212_2330';
+import { AuthorEditor, applySavedAuthorData } from './authorEditor.js?v=20261213_2126';
+import { initEpisodeStore, loadEpisodeToLive } from './data/episodeStore.js?v=20261213_2126';
 import { SlidingBlockPuzzle, PUZZLE_DEFINITIONS } from './slidingPuzzle.js?v=20261121_1900';
 import { HerbCardPanel, MemoryCardMatchModal } from './memoryCardGame.js?v=20261121_1900';
 import { HomeBgm } from './bgm.js?v=20261212_bgm3';

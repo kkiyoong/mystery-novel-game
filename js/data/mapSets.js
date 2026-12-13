@@ -2,7 +2,7 @@
  * 지도 세트 (어떤 지도를 쓸지 회차별로 고르기)
  *
  * - academy : 노바리스 아카데미 (기본값)
- * - market  : 마법도시 노바리스 (브루크 베이커리 · 상점 골목 · 마도구 상점 · 변두리 광장)
+ * - market  : 마법도시 노바리스 (부루크 베이커리 · 상점 골목 · 마도구 상점 · 변두리 광장)
  *
  * 회차에서 쓰려면 storyData.js 의 회차 정보에 "mapSet": "market" 을 넣으면 됩니다.
  * (넣지 않은 회차는 아카데미 지도를 씁니다.)
@@ -59,7 +59,7 @@ export const MAP_SETS = {
       alt: '마법도시 노바리스 미니맵',
       zoneWidth: 110,
       zones: [
-        { id: 'loc_market_bakery', name: '브루크 베이커리', x: 72 },
+        { id: 'loc_market_bakery', name: '부루크 베이커리', x: 72 },
         { id: 'loc_market_alley', name: '상점 골목', x: 213 },
         { id: 'loc_market_shop', name: '마도구 상점', x: 355 },
         { id: 'loc_market_plaza', name: '변두리 광장', x: 497 }

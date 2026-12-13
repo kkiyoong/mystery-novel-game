@@ -25,7 +25,7 @@ const DEFAULT_STATE = {
   unlockedHerbs: ['mandragora', 'dragonscale', 'moonflower', 'starbell', 'hungervine'],
   bestCardTime: null,
   player: {
-    name: '레이든 브루크',
+    name: '레이든 부루크',
     title: '아카데미 신입생',
     stats: {
       magic: 4,      // 마법

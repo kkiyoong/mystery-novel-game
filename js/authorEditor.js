@@ -1,14 +1,14 @@
 import { state } from './state.js?v=20261212_sil';
-import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261212_2330';
-import { INVESTIGATION_SCENES, MAP_LOCATIONS } from './data/mapData.js?v=20261212_2310';
+import { STORY_EPISODES, STORY_NODES } from './data/storyData.js?v=20261213_2126';
+import { INVESTIGATION_SCENES, MAP_LOCATIONS } from './data/mapData.js?v=20261213_2126';
 import {
   CODEX_CATEGORIES,
   CODEX_DATA,
   CLUE_RECIPES,
   INVENTORY_ITEMS
-} from './data/codexData.js?v=20261212_2310';
+} from './data/codexData.js?v=20261213_2126';
 import { MAP_TILES } from './isometricMap.js?v=20261212_tap2';
-import { EPISODE_DATA } from './data/mapData.js?v=20261212_2310';
+import { EPISODE_DATA } from './data/mapData.js?v=20261213_2126';
 import {
   syncLiveToEpisode,
   loadEpisodeToLive,
@@ -16,9 +16,9 @@ import {
   importFromEpisode,
   getLiveEpisodeId,
   initEpisodeStore
-} from './data/episodeStore.js?v=20261212_2330';
+} from './data/episodeStore.js?v=20261213_2126';
 
-export const CODE_BUILD_ID = '20261212_2330';
+export const CODE_BUILD_ID = '20261213_2126';
 const STORAGE_KEY = 'mystery_novel_author_data_v1';
 const STAT_FIELDS = [
   { id: 'magic', label: '마법' },
